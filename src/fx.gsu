@@ -480,8 +480,12 @@ ps3:    from r10
         blt     psk
         lms     r0,(V_BW)
         and     #1
-        lbne    psslow                  ; 3x2 box: general path
-        moves   r7,r7                   ; above the box?  (the bottom was clipped in poly)
+        beq     psfast
+        ibt     r0,#64                  ; 3x2 box: rows that stay in the left 64 px map 1:1
+        from r10                        ; like a 2x3 box (fast, cached); only rows that
+        cmp     r0                      ; reach the third column take the general path
+        lbge    psslow
+psfast: moves   r7,r7                   ; above the box?  (the bottom was clipped in poly)
         bmi     psk
         lms     r1,(V_FB)               ; 2x3 box: plot straight from the row
         with r1

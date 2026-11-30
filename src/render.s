@@ -1038,7 +1038,7 @@ buildOAM:
         bne     :-
         ; hit spark on top
         lda     sparkT
-        beq     @fig
+        beq     @gore
         ldy     #SPARK_TILE
         cmp     #9
         bcs     :+
@@ -1060,6 +1060,24 @@ buildOAM:
         sta     tmp1
         stz     tmp3
         jsr     emitSpr
+@gore:  ; a Fatality's lasting splatter on the ruined head
+        lda     goreJ
+        beq     @fig
+        dec     a
+        dec     a
+        tay
+        lda     jSX,y
+        sec
+        sbc     #8
+        sta     tmp0
+        lda     jSY,y
+        sec
+        sbc     #6
+        sta     tmp1
+        lda     #SPARK_TILE1 | (3 << 9) | $3000
+        sta     tmp2
+        stz     tmp3
+        jsr     emitSpr
 @fig:   ; nearer fighter first (lower OAM index wins); at the same depth the one
         ; attacking goes in front, so the strike reads
         ldx     #0
@@ -1079,7 +1097,8 @@ buildOAM:
         jsr     fighterSprites
         ldx     #0
         jsr     fighterSprites
-@sh:    ldx     #0
+@sh:    jsr     poolSpr                 ; under the bodies, over the shadows
+        ldx     #0
         jsr     shadowOne
         ldx     #JBASE
         jsr     shadowOne
@@ -1257,6 +1276,92 @@ shadowOne:
         lda     #SHADOW_TILE2 | (7 << 9) | $3000
         sta     tmp2
         jmp     emitSpr
+
+; a Fatality's blood pool: wells up on the floor under the ruined head, in four
+; stages (each four 16x16 sprites side by side)
+poolSpr:
+        .a16
+        lda     poolT
+        cmp     #30                     ; the body lands first
+        bcs     :+
+        rts
+:       lda     goreJ
+        dec     a
+        dec     a
+        tax                             ; the head joint
+        lda     jSX,x                   ; centre: halfway from the head to the pelvis
+        clc                             ; (it spreads from under the ruined head and
+        adc     jSX-6,x                 ; the chest, out past the body's outline)
+        lsr     a
+        sec
+        sbc     #32
+        sta     tmp6                    ; left edge
+        txa
+        sec
+        sbc     #3 * 2                  ; the victim's pelvis: its depth gives the floor
+        tax
+        lda     jFW,x
+        lsr     a
+        lsr     a
+        cmp     #255
+        bcc     :+
+        lda     #255
+:       tax
+        sep     #$20
+        .a8
+        lda     f:scale8,x
+        sta     sc
+        rep     #$20
+        .a16
+        lda     #CAMH2
+        jsr     mulSc
+        .a16
+        clc
+        adc     #HORIZON
+        sec
+        sbc     #5                      ; mostly in front of the body, on the floor
+        sta     tmp1
+        ; stage by time since the kill
+        lda     poolT
+        ldy     #0
+        cmp     #50
+        bcc     @st
+        ldy     #8
+        cmp     #80
+        bcc     @st
+        ldy     #16
+        cmp     #125
+        bcc     @st
+        ldy     #24
+@st:    sty     tmp7                    ; stage * 8: offset into poolTiles
+        ldy     #0
+@cell:  phy
+        tya
+        clc
+        adc     tmp7
+        tay
+        lda     poolTiles,y
+        ora     #(3 << 9) | $3000       ; blood palette, opaque
+        sta     tmp2
+        lda     tmp6
+        sta     tmp0
+        stz     tmp3
+        jsr     emitSpr
+        lda     tmp6
+        clc
+        adc     #16
+        sta     tmp6
+        ply
+        iny
+        iny
+        cpy     #8
+        bne     @cell
+        rts
+poolTiles:
+        .word   POOL_0_0, POOL_0_1, POOL_0_2, POOL_0_3
+        .word   POOL_1_0, POOL_1_1, POOL_1_2, POOL_1_3
+        .word   POOL_2_0, POOL_2_1, POOL_2_2, POOL_2_3
+        .word   POOL_3_0, POOL_3_1, POOL_3_2, POOL_3_3
 
 ; tmp0 = x, tmp1 = y, tmp2 = attribute word, tmp3 = large (0/1)
 emitSpr:

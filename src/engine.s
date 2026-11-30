@@ -164,6 +164,8 @@ newRound:
         stz     phaseT
         stz     hitStop
         stz     sparkT
+        stz     goreJ
+        stz     poolT
         stz     comboT
         stz     comboBuf
         stz     finPhase
@@ -212,7 +214,7 @@ gameTick:
         cmp     #SC_SELECT
         bne     :+
         jsr     selectTick
-        bra     @anims
+        jmp     @anims
 :       cmp     #SC_TITLE
         bne     :+
         lda     frameCount
@@ -273,7 +275,8 @@ gameTick:
 :       lda     sparkT
         beq     @cam
         dec     sparkT
-@cam:   MA8
+@cam:   jsr     poolTick                ; (also through slow motion and after the bell)
+        MA8
         jsr     facing
         jsr     cameraFollow
         rts
@@ -1153,6 +1156,8 @@ startFinisher:
         lda     finTab,y
         sta     finPtr
         stz     finWait
+        stz     finVHit
+        stz     finKill
         lda     #$FF
         sta     finHitF
         lda     #SFX_CONFIRM
@@ -1183,7 +1188,11 @@ stFinish:
         lda     finHitOK
         bne     :+
         inc     finHitOK
-        jsr     finHit
+        lda     finKill
+        beq     @nh
+        jsr     finDeath
+        bra     :+
+@nh:    jsr     finHit
 :       lda     finWait
         beq     finStep
         dec     finWait
@@ -1205,7 +1214,7 @@ finStep:
         sta     finP3
         lda     a:0,y
         and     #$00FF
-        cmp     #10
+        cmp     #15
         bcc     :+
         lda     #0
 :       asl     a
@@ -1222,6 +1231,7 @@ finStep:
         jmp     (tmp6)
 finOps: .word   .loword(fopEnd), .loword(fopAnim), .loword(fopWait), .loword(fopDim), .loword(fopLaunch)
         .word   .loword(fopJump), .loword(fopSlow), .loword(fopName), .loword(fopFinal), .loword(fopOrbit)
+        .word   .loword(fopVAnim), .loword(fopVHit), .loword(fopPose), .loword(fopFAnim), .loword(fopKO)
 
 fopEnd: lda     finPtr
         sec
@@ -1230,7 +1240,58 @@ fopEnd: lda     finPtr
         lda     #60
         sta     finWait
         rts
+; ---- Fatality steps
+fopVAnim:                               ; the victim plays one of its base anims
+        phx
+        tyx
+        lda     finP1
+        jsr     setAnim
+        plx
+        jmp     finStep
+fopVHit:                                ; victim's reaction to the scripted blows
+        lda     finP1
+        sta     finVHit
+        jmp     finStep
+fopPose:                                ; an anim with no blow in it
+        lda     finP1
+        jsr     setAnim
+        lda     #$FF
+        sta     finHitF
+        stz     finKill
+        lda     finP3
+        sta     finWait
+        rts
+fopFAnim:                               ; an anim whose blow kills
+        lda     #1
+        sta     finKill
+        bra     fopAnim2
+fopKO:                                  ; the body stays down: the round is over
+        lda     #3
+        sta     finPhase
+        lda     gmode
+        cmp     #GM_PRACT
+        beq     @pr
+        lda     #ST_KO                  ; KO check ends the round ("FATALITY")
+        sta     fState,y
+        jmp     finStep                 ; (the killer holds his pose)
+@pr:    stz     goreJ                   ; practice: the dummy gets back up, cleaned up
+        stz     poolT
+        lda     #HPMAX
+        sta     fHP,y
+        lda     #1
+        sta     hudChg
+        lda     #ST_DOWN
+        sta     fState,y
+        lda     #40
+        sta     fTimer,y
+        stz     fState,x
+        lda     #AN_IDLE
+        jsr     setAnim
+        stz     finVHit
+        jmp     finStep
 fopAnim:
+        stz     finKill
+fopAnim2:
         lda     finP1
         jsr     setAnim
         lda     finP2
@@ -1368,23 +1429,31 @@ fopFinal:
 ; a scripted blow lands on the victim.  X = finisher
 finHit:
         .a16
+        lda     finVHit                 ; a Fatality is not a combo: no hit count
+        bne     :+
         inc     fCombo,x
         lda     fCombo,x
         jsr     showCombo
+:
         txa
         eor     #2
         tay
         lda     #5
         sta     fFlash,y
+        lda     finVHit
+        bne     @held
         lda     #160
         sta     fPush,y
         lda     fFace,x
         and     #$00FF
         sta     fPushA,y
-        lda     #2                      ; spark on the victim's chest
-        cpy     #0
+        lda     #2                      ; blood on the victim's chest
+        bra     @sp
+@held:  lda     #3 * 2                  ; Fatality: held in place, blood from the face
+@sp:    cpy     #0
         beq     :+
-        lda     #JBASE + 2
+        clc
+        adc     #JBASE
 :       sta     sparkJ
         lda     #12
         sta     sparkT
@@ -1401,6 +1470,8 @@ finHit:
         tay
         phx
         tyx
+        lda     finVHit
+        bne     :++
         lda     fAir,x
         beq     :+
         lda     #520                    ; airborne: keep them up there
@@ -1411,6 +1482,47 @@ finHit:
 :       jsr     setAnim
         plx
         rts
+
+; the Fatality blood pool keeps spreading (poolT counts up from the kill)
+poolTick:
+        .a16
+        lda     poolT
+        beq     :+
+        cmp     #255
+        bcs     :+
+        inc     poolT
+:       rts
+
+; the killing blow of a Fatality.  X = killer
+finDeath:
+        .a16
+        jsr     finHit                  ; blood from the face, one more on the count
+        txa
+        eor     #2
+        tay
+        lda     #0
+        sta     fHP,y
+        lda     #1
+        sta     hudChg
+        lda     sparkJ                  ; the ruined head keeps bleeding
+        inc     a
+        inc     a
+        sta     goreJ
+        lda     #1                      ; and the blood starts to pool
+        sta     poolT
+        lda     #10
+        sta     hitStop
+        lda     #40
+        sta     slowmo
+        stz     finVHit
+        stz     finKill
+        phx
+        tyx
+        lda     #AN_V_DEAD
+        jsr     setAnim
+        plx
+        lda     #SFX_HITHV
+        jmp     playSfx
 
 stFinished:
         .a16
@@ -3274,7 +3386,7 @@ tpM2: .byte "> MOVE LIST <", 0
 tpF2: .byte "> FORFEIT <", 0
 tpE2: .byte "> EXIT PRACTICE <", 0
 txtHits:  .byte " HITS", 0
-txtFin:   .byte "FINISHED!", 0
+txtFin:   .byte "FATALITY", 0
 txtFinish: .byte "FINISH THEM!", 0
 txtOver:  .byte "GAME OVER", 0
 txtChamp: .byte "CHAMPION!", 0

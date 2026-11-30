@@ -555,6 +555,53 @@ ANIMS = {
                  (10, P(py=-1))],
     "ko":       [(1, P(py=-36, lean=-90, nhp=80, fhp=85, nkn=30, fkn=10, nsh=170, fsh=160, px=-16, head=10))],
 }
+# ---- Fatality victims (every fighter can be killed, so these are shared) ----
+# Written as absolute joint angles (every fighter's stance differs) and planted: the
+# pelvis drops until the listed joints rest on the floor.  plant "knees" or "body".
+V_HANG = dict(nsh=-8, nsr=6, nel=18, fsh=-14, fsr=6, fel=22)     # arms hanging
+V_KNEEL = dict(nhp=-2, nkn=96, fhp=-8, fkn=100, nhr=0, fhr=0, nan=-46, fan=-46, twist=0)
+V_PRONE = dict(nhp=-86, nkn=8, fhp=-82, fkn=14, nhr=0, fhr=0, nan=-20, fan=-24, twist=0, spin=-8,
+               nsh=-82, nsr=10, nel=8, fsh=-76, fsr=10, fel=12)   # arms flat along the sides
+VICTIM = {
+    # beaten to the knees: the legs give, they drop onto both knees, head down
+    "v_kneel": [(5, "knees", dict(V_HANG, lean=2, head=10, nhp=24, nkn=70, fhp=16, fkn=76, nan=-20, fan=-20, rise=10)),
+                (5, "knees", dict(V_KNEEL, **V_HANG, lean=6, head=22)),
+                (4, "knees", dict(V_KNEEL, **V_HANG, lean=12, head=28))],
+    # held on the knees and struck in the face: the head snaps back, then lolls forward
+    "v_snap":  [(0, "knees", dict(V_KNEEL, **V_HANG, lean=12, head=28)),
+                (2, "knees", dict(V_KNEEL, **dict(V_HANG, fsh=-40, nsh=6), lean=-10, head=-30)),
+                (5, "knees", dict(V_KNEEL, **V_HANG, lean=12, head=28))],
+    # dead: the last blow drives them face first into the floor, and they lie still
+    "v_dead":  [(0, "knees", dict(V_KNEEL, **V_HANG, lean=12, head=28)),
+                (3, "knees", dict(V_KNEEL, **dict(V_HANG, nsh=-30, fsh=-40), lean=46, head=24)),
+                (5, "body", dict(V_PRONE, lean=78, head=6, nhp=-50, nkn=40, fhp=-46, fkn=46, nsh=-50, fsh=-46, rise=3)),
+                (4, "body", dict(V_PRONE, lean=92, head=-4))],
+}
+
+def victim_keys(ch, name):
+    """-> keyframes (dur, delta) for a Fatality victim anim, fitted to this fighter"""
+    st = ch["stance"]; floor = min(j[1] for j in fk(ch, st)); out = []
+    for dur, plant, absq in VICTIM[name]:
+        q = dict(st); q.update({k: v for k, v in absq.items() if k != "rise"})
+        J = fk(ch, q)
+        low = min(J[i][1] for i in ((11, 14) if plant == "knees" else (0, 1, 2, 3, 5, 8)))
+        q["py"] -= low - floor - absq.get("rise", 1.5)
+        out.append((dur, delta(ch, q)))
+    return out
+
+# Fatality victims whose head is destroyed: the head (and hair) joints are pulled
+# down onto the neck in the baked frames, so the head draws as a crushed ruin
+CRUSHED = {"v_dead"}
+
+def post_anim(ch, name, J):
+    if name not in CRUSHED: return J
+    out = []
+    for fr in J:
+        fr = list(fr); nk = fr[2]
+        for j in (3, 16, 17, 18, 19):
+            fr[j] = tuple(nk[i] + (fr[j][i] - nk[i]) * 0.18 for i in range(3))
+        out.append(fr)
+    return out
 
 # a fighter's own versions of the reaction / movement animations (same lengths, so
 # the engine's timings hold): ANIMS_BY[name][anim] = keyframes
@@ -562,6 +609,7 @@ ANIMS_BY = {}
 
 def anims_for(ch):
     a = dict(ANIMS)
+    for k in VICTIM: a[k] = victim_keys(ch, k)
     for k, v in ANIMS_BY.get(key(ch), {}).items():
         assert k in ANIMS, k
         assert k in LOOPING or sum(d for d, _ in v) == sum(d for d, _ in ANIMS[k]), (key(ch), k)
@@ -729,15 +777,21 @@ FINISHERS = {
   "VALKA":  dict(title="VALHALLA FALLS", seq="D B D X", steps=INTRO +
              flurry(["hammer", "hammer2"], 9, 8) + [("anim", "backfist", 16), ("anim", "knee", 14), ("anim", "flyknee", 18),
              ("launch", 1800, 200), ("jump", 1600, 30), ("wait", 12), ("anim", "jkick", 14), ("slow", 60), ("dim", 4, 30), ("final", 300, 2700)]),
-  "JACK":   dict(title="KNOCKOUT KING", seq="F F F Y", steps=INTRO +
-             flurry(["jab", "cross", "hook"], 8, 12) + [("anim", "bodyshot", 12), ("anim", "wrecking", 22), ("anim", "overhand", 16),
-             ("anim", "uppercut", 16), ("launch", 1700, 200), ("jump", 1500, 30), ("wait", 12), ("anim", "jpunch", 14),
-             ("slow", 60), ("dim", 4, 30), ("final", 600, 2600)]),
+  # FATALITY: TEN COUNT.  Drops them to their knees, takes a fistful of the back of
+  # the head and beats the face in with the brass knuckles, then one overhand caves
+  # the skull and drives the body into the floor.  He shakes the blood off over it.
+  "JACK":   dict(title="TEN COUNT", seq="F F F Y", steps=[("name",), ("dim", 7, 60), ("vanim", "v_kneel"),
+             ("pose", "fat_grab", 26), ("vhit", "v_snap")] + flurry(["fat_pound"], 18, 5) + flurry(["fat_pound"], 14, 5) +
+             [("wait", 10), ("fanim", "fat_final", 56, 12), ("dim", 4, 90), ("pose", "fat_win", 70), ("ko",)]),
   "LUNA":   dict(title="CARNAVAL STORM", seq="B D F A", steps=INTRO +
              flurry(["martelo", "armada"], 13, 6) + [("anim", "meialua", 20), ("anim", "meialua", 20), ("anim", "ponteira", 16),
              ("launch", 1700, 200), ("jump", 1500, 30), ("wait", 12), ("anim", "jkick", 14), ("slow", 60), ("dim", 4, 30), ("final", 600, 2600)]),
 }
-FIN_OPS = {"anim": 1, "wait": 2, "dim": 3, "launch": 4, "jump": 5, "slow": 6, "name": 7, "final": 8, "orbit": 9}
+FIN_OPS = {"anim": 1, "wait": 2, "dim": 3, "launch": 4, "jump": 5, "slow": 6, "name": 7, "final": 8, "orbit": 9,
+           # Fatalities: ("vanim", base anim) victim plays it; ("vhit", base anim) the victim's
+           # reaction to blows (held in place, blood from the face); ("pose", name, t) an anim
+           # with no blow; ("fanim", name, t) the killing blow; ("ko",) the body stays down
+           "vanim": 10, "vhit": 11, "pose": 12, "fanim": 13, "ko": 14}
 
 def fin_seq_words(ch):
     toks = []
@@ -755,15 +809,21 @@ def fin_script(ch, base, ms):
     names = {m["name"]: i for i, m in enumerate(ms)}
     for st in FINISHERS[key(ch)]["steps"]:
         op = FIN_OPS[st[0]]
-        if st[0] == "anim":
+        if st[0] in ("vanim", "vhit"):
+            out += [op, (list(ANIMS.keys()) + list(VICTIM.keys())).index(st[1]), 0, 0]
+        elif st[0] in ("anim", "pose", "fanim"):
             nm, t = st[1], st[2]
-            if nm in names:
+            if st[0] == "pose":
+                if nm in names: out += [op, base + names[nm], 255, t]
+                else: out += [op, (list(ANIMS.keys()) + list(VICTIM.keys())).index(nm), 255, t]
+            elif nm in names:
                 mv = ms[names[nm]]; kk = move_keys(ch, mv)
                 a0 = active_window(ch, kk, mv["hj"])[0] if mv["lvl"] != 9 else kk[0][0]
+                if len(st) > 3: a0 = st[3]          # the script says which frame the blow lands on
                 t = max(t, (a0 + 1) * 2 + 1)
                 out += [op, base + names[nm], a0, t]
             else:
-                out += [op, list(ANIMS.keys()).index(nm), 255, t]
+                out += [op, (list(ANIMS.keys()) + list(VICTIM.keys())).index(nm), 255, t]
         elif st[0] in ("launch", "jump", "final"):
             out += [op, st[1] // 16, (st[2] // 16 if st[0] != "jump" else st[2]) & 0xFF, 0]
         elif st[0] in ("wait", "slow", "orbit"):
@@ -774,7 +834,7 @@ def fin_script(ch, base, ms):
             out += [op, 0, 0, 0]
     return out + [0, 0, 0, 0]
 
-LOOPING = {"idle", "walkf", "walkb", "sidestep", "win", "dizzy"}
+LOOPING = {"idle", "walkf", "walkb", "sidestep", "win", "dizzy"}   # (v_*: held on the last frame)
 BTN = {"Y": 1, "X": 2, "B": 3, "A": 4, "L": 5}
 DIRC = {"": 0, "f": 1, "b": 2, "d": 3, "j": 4}
 BTNPAD = {"Y": "PAD_Y", "X": "PAD_X", "B": "PAD_B", "A": "PAD_A", "L": "PAD_L"}
@@ -869,7 +929,7 @@ def main():
     os.makedirs(OUT, exist_ok=True); os.makedirs(PREV, exist_ok=True)
     asm = ['; generated by tools/fighters.py', '.include "consts.inc"', '.include "regs.inc"']
     sheet = Image.new("RGB", (len(ROSTER) * 150, 2 * 240), (30, 26, 40))
-    base = list(ANIMS.keys())
+    base = list(ANIMS.keys()) + list(VICTIM.keys())
     assert 6 <= len(ROSTER) <= 32
     consts = {"NJOINT": NJ, "JBASE": NJ * 2, "NFIGHTER": len(ROSTER), "LADDER_LEN": min(5, len(ROSTER) - 1), "NBASEANIM": len(base),
               "MAXMOVES": MAXMOVES, "MVF_CANCEL": MVF_CANCEL,
@@ -903,7 +963,7 @@ def main():
                 for (x, y, z) in fr: frames.extend((q(x) & 0xFF, q(y) & 0xFF, q(z) & 0xFF))
                 for b in hurt_boxes(ch, fr): frames.extend(v & 0xFF for v in b)
         an_ch = anims_for(ch)
-        for an in base: add_anim(bake(ch, expand(ch, an_ch[an])))
+        for an in base: add_anim(post_anim(ch, an, bake(ch, expand(ch, an_ch[an]))))
         base_size = len(frames)
         rec = []
         for mi, mv in enumerate(ms):
@@ -982,7 +1042,7 @@ def main():
         legend.append("")
         legend.append("| Move | Input | Hits | Notes |")
         legend.append("|---|---|---|---|")
-        for m in ms:
+        for m in [m for m in ms if m["inputs"]]:
             note = {0: "", 1: "knockdown as a combo ender (5+ hits)", 2: "launcher in combos (4+ hits)", 3: "knockdown"}[m["react"]]
             if m["lvl"] == 9: note = "throw (unblockable, close)"
             legend.append("| %s | %s | %s | %s |" % (m["label"].title(), " / ".join(legend_inputs(m, ms)),

@@ -64,7 +64,7 @@ lib.retro_set_controller_port_device(0, 1); lib.retro_set_controller_port_device
 holds, shots, pokes = [], set(), []
 for ln in open(script):
     p = ln.split()
-    if not p: continue
+    if not p or p[0].startswith("#"): continue
     if p[0] == "shot": shots.add(int(p[1])); continue
     if p[0] == "poke": pokes.append((int(p[1]), p[2], int(p[3], 0))); continue   # address: number or sym[+n]
     port = 0; b = p[2] if len(p) > 2 else ""

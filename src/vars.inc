@@ -210,6 +210,10 @@ finPtr: .res 2
 finWait: .res 2
 finHitF: .res 2
 finHitOK: .res 2
+finVHit: .res 2         ; Fatality: victim's reaction anim to scripted blows (0 = normal hits)
+finKill: .res 2
+goreJ:  .res 2
+poolT:  .res 2          ; ticks since the Fatality kill (blood pool under the corpse), 0 = none          ; Fatality: joint (index + 2) wearing a lasting splatter, 0 = none         ; Fatality: the current anim's blow is the killing one
 camOrbit: .res 2
 dimT:   .res 2
 aiSeqI: .res 4

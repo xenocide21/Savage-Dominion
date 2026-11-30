@@ -1,0 +1,14 @@
+# Jack's Fatality (TEN COUNT) in practice: Jack vs Jack dummy, SELECT dizzies, then F F F Y
+220 222 S
+280 282 S
+300 302 D
+320 322 a
+360 362 a
+400 402 L
+430 432 a
+590 625 R
+650 653 e
+680 683 R
+687 690 R
+694 697 R
+701 704 y
