@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SPC700 sound program for the arena fighter: a tiny assembler, a driver
+"""SPC700 sound program for Savage Dominion: a tiny assembler, a driver
 (sound effects + 4-channel music sequencer), synthesized BRR samples and a song.
 
 Output: build/spc.bin (image loaded at $0200 through the IPL boot ROM) and

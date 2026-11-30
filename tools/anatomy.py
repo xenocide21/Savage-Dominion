@@ -37,7 +37,7 @@ from model import Part, Bone, MAT, SKIN_D, SKIN, SKIN_L, HAIR_D, HAIR, HAIR_L, A
 # profiles: (t along the bone, front, back).  t = 0 at the proximal joint, 1 at the
 # distal one.  Torso t runs pelvis joint (0) -> chest/shoulder line (1).
 
-# athletic woman (VALKA): strong legs, narrow waist, full hips and glutes, slimmer
+# athletic woman (base female): strong legs, narrow waist, full hips and glutes, slimmer
 # shoulders and arms than the men, small hands and feet
 FEMALE = dict(
     headk=0.86, neckw=2.5,
@@ -58,7 +58,7 @@ FEMALE = dict(
     foot=0.86,
 )
 
-# athletic man (KAZE): deeper chest and broad back (lats), flatter glutes, straight
+# athletic man (base male): deeper chest and broad back (lats), flatter glutes, straight
 # waist, thicker arms with a real deltoid, quads and calves
 MALE = dict(
     headk=0.88, neckw=3.0,
@@ -109,14 +109,6 @@ def body(base, chest=1.0, waist=1.0, belly=0.0, hips=1.0, glute=1.0, bust=1.0, a
     return B
 
 PHYSIQUE = {
-    "VALKA": FEMALE,
-    "KAZE": MALE,
-    # wiry kung-fu woman: smaller, slimmer, light bust, long-line limbs
-    "LIN": body(FEMALE, chest=0.90, waist=0.92, hips=0.92, glute=0.90, bust=0.88, arms=0.86, legs=0.88, calf=0.86,
-                fist=0.92, foot=0.84, headk=0.92),
-    # heavyweight wrestler: barrel chest, belly, thick neck, huge arms and thighs
-    "BRUTUS": body(MALE, chest=1.30, waist=1.38, belly=2.4, hips=1.28, glute=1.18, arms=1.40, fore=1.32, legs=1.30,
-                   calf=1.30, neck=1.45, fist=1.22, foot=1.22, headk=0.90),
     # lean boxer: built-up shoulders and arms, lighter legs
     "JACK": body(MALE, chest=1.04, waist=0.96, arms=1.10, fore=1.04, legs=0.94, calf=0.94, glute=0.92, headk=0.88),
     # capoeirista: long powerful legs and glutes, slim upper body

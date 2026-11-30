@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fighter definitions for the SNES arena fighter (ball-jointed 3D).
+"""Fighter definitions for Savage Dominion (ball-jointed 3D skeletons).
 
 Everything about a fighter lives here, in plain data:
   * proportions, colours (4 materials x 7 shades), stance, speed
@@ -220,46 +220,7 @@ def key(ch):
 def fighter(**kw):
     ROSTER.append(kw)
 
-# 1 KAZE - karate master: white gi, black belt, red headband tails, spiky black hair
-fighter(name="KAZE", caption="KARATE", styleName="Karate", mats=dict(top=2, hip=2, thigh=2, shin=2, feet=0, uarm=2, farm=0, hand=0), male=True,
-        body=dict(leg=21, torso=24, neck=5, headr=8, shw=11, hipw=6.5, uarm=15, farm=14, chestr=10.5, headsz=8.5),
-        colors=[SKIN["tan"], (40, 36, 44), (236, 234, 226), (200, 40, 40)],   # skin, hair, gi, red
-        extra=[(3, (-2, 8, 0)), (3, (-9, 4, 2)), (3, (-14, -2, 3)), (0, (2, 3, 0))],
-        style=dict(hair="spikes", acc="headband"),
-        stance=pose(py=-5, lean=8, nsh=55, nel=60, fsh=35, fel=95, nhp=28, nkn=18, fhp=-22, fkn=14, head=-4),
-        speed=1.0, power=1.0, weight=1.0)
-
-# 2 LIN - kung fu: red tunic, twin buns, gold trim, light and quick
-fighter(name="LIN", caption="KUNG FU", styleName="Kung Fu", mats=dict(top=2, hip=2, thigh=2, shin=2, feet=1, uarm=2, farm=0, hand=0), male=False,
-        body=dict(leg=19, torso=21, neck=5, headr=7.5, shw=9, hipw=6, uarm=13, farm=12, chestr=9, headsz=7.8, hipr=8.5, waist=7.5),
-        colors=[SKIN["light"], (30, 24, 30), (210, 40, 54), (232, 190, 80)],
-        extra=[(3, (-1, 5, 5.5)), (3, (-1, 5, -5.5)), (3, (-6, -3, 0)), (0, (3, -6, 0))],
-        style=dict(hair="buns", acc="sash"),
-        stance=pose(py=-3, lean=4, nsh=80, nel=40, fsh=60, fel=100, nhp=18, nkn=26, fhp=-14, fkn=8, nhr=4, head=-2),
-        speed=1.18, power=0.82, weight=0.85)
-
-# 3 BRUTUS - heavyweight wrestler: huge, bald with beard, red trunks, wristbands
-fighter(name="BRUTUS", caption="WRESTLING", styleName="Pro Wrestling", mats=dict(top=0, hip=2, thigh=0, shin=3, feet=3, uarm=0, farm=0, hand=0), male=True,
-        body=dict(leg=22, torso=26, neck=4, headr=8, shw=14, hipw=8, uarm=16, farm=15, chestr=14, headsz=8.8, hipr=12, waist=12.5, shr=8, thighr=8.5),
-        colors=[SKIN["brown"], (40, 30, 24), (190, 30, 40), (240, 210, 70)],
-        extra=[(3, (4, -5, 0)), (3, (2, -8, 0)), (6, (0, 2, 0)), (9, (0, 2, 0))],
-        style=dict(hair="beard", acc="wristbands"),
-        stance=pose(py=-8, lean=14, nsh=40, nel=70, fsh=30, fel=80, nhp=24, nkn=24, fhp=-18, fkn=20, nhr=8, fhr=8, head=-8),
-        speed=0.78, power=1.32, weight=1.4)
-
-# 4 VALKA - Nordic warrior: long blonde braid, silver shoulder guards, fur boots
-fighter(name="VALKA", caption="VIKING", styleName="Viking Brawler", mats=dict(top=2, hip=2, thigh=2, shin=3, feet=3, uarm=0, farm=0, hand=0, shoulder=3), male=False,
-        body=dict(leg=22, torso=23, neck=5, headr=7.8, shw=10.5, hipw=6.5, uarm=15, farm=14, chestr=10, headsz=8, hipr=9.5),
-        colors=[SKIN["light"], (240, 206, 110), (70, 110, 180), (200, 206, 214)],
-        extra=[(3, (-8, 0, 0)), (3, (-12, -9, 0)), (3, (-14, -19, 0)), (1, (-2, -2, 0))],
-        style=dict(hair="braid", acc="shoulders"),
-        stance=pose(py=-4, lean=6, nsh=50, nel=55, fsh=70, fel=70, nhp=24, nkn=14, fhp=-20, fkn=16, head=-2),
-        speed=0.95, power=1.12, weight=1.1)
-
-# 5 JACK MERCER (rough stand-in, to be remodelled) - boxer: beard, bare torso, black trunks, red gloves
-# JACK MERCER "The Wrecking Ball" - heavyweight boxer, the reference character for the
-# sculpted modeling standard (tools/sculpt.py).  Built big: broad back and shoulders,
-# thick neck, heavy arms; bladed 3/4 stance with the chest turned to the camera, lead
+# JACK MERCER - "Wrecking Ball", heavyweight boxer (the reference fighter): bladed 3/4 stance, lead
 # (far) hand out front, rear (near) hand at the chin.
 fighter(name="JACK", caption="BOXING", styleName="Boxing", mats=dict(top=0, hip=2, thigh=0, shin=0, feet=2, uarm=0, farm=0, hand=3), male=True,
         body=dict(leg=21, ankle=3.0, footl=8.0, torso=25, neck=4.5, headr=8.5, shw=12.5, hipw=6.8, uarm=15, farm=13.5, chestr=12, headsz=8.6),
@@ -470,71 +431,6 @@ K["jknee"]    = [(3, P(**TUCK)), (3, P(nhp=110, nkn=130, fhp=10, fkn=100, lean=-
 K["jstomp"]   = [(3, P(**TUCK)), (3, P(nhp=40, nkn=0, fhp=50, fkn=0, lean=14, py=-6)), (10, P(**TUCK))]
 
 MOVESETS = {
-  "KAZE": [   # Shotokan karate: straight-line power, crisp three-hit strings
-    M("jab",        "Y",          K["jab"],       6, 0,  6, 0,  2, 3, "KIZAMI JAB"),
-    M("reverse",    "X jab>X frontkick>X", K["reverse"], 9, 0, 14, 0, -4, 5, "GYAKU ZUKI"),
-    M("frontkick",  "B jab>B",    K["frontkick"], 12, 1, 12, 0, -3, 4, "MAE GERI"),
-    M("roundhouse", "A reverse>A", K["highkick"], 12, 0, 18, 1, -8, 2, "MAWASHI GERI"),
-    M("lowkick",    "dB",         K["lowkick"],   12, 2,  9, 0, -2, 2, "GEDAN KICK"),
-    M("uppercut",   "dX",         K["uppercut"],  9, 1, 15, 2, -12, 4, "RISING PUNCH"),
-    M("sweep",      "dA",         K["sweep"],     12, 2, 14, 3, -14, 0, "ASHI BARAI"),
-    M("sidekick",   "fB",         K["sidekick"],  12, 1, 18, 1, -10, 6, "YOKO GERI"),
-    M("lunge",      "fX",         K["lunge"],     9, 1, 20, 1, -10, 9, "OI ZUKI"),
-    M("flyside",    "fA",         K["flyside"],   12, 0, 22, 1, -12, 8, "FLYING SIDE KICK"),
-    M("axe",        "bA",         K["axe"],       12, 1, 20, 1, -12, 4, "KAKATO OTOSHI"),
-    M("throw",      "L",          K["throw"],     6, 9, 24, 1, 0, 0, "SHOULDER THROW"),
-    M("jpunch",     "jY jX",      K["jpunch"],    6, 1, 12, 0, 0, 0, "AIR PUNCH"),
-    M("jkick",      "jB jA",      K["jkick"],     12, 1, 16, 0, 0, 0, "FLYING KICK"),
-  ],
-  "LIN": [    # Wing chun / long fist: lightning palm flurries, spinning kicks
-    M("palm",       "Y",          K["palm"],      6, 0,  5, 0,  3, 2, "CHAIN PALM"),
-    M("palm2",      "palm>Y",     K["palm2"],     9, 0,  6, 0,  2, 2, "CHAIN PALM 2"),
-    M("palm3",      "palm2>Y",    K["palm3"],     9, 1, 14, 1, -6, 5, "TWIN DRAGON PALM", box=(14, 8, 24, 9)),
-    M("tiger",      "X palm>X",   K["tiger"],     9, 1, 12, 0, -3, 4, "TIGER CLAW"),
-    M("snapkick",   "B palm>B palm2>B", K["snapkick"], 12, 1, 10, 0, -2, 3, "SNAP KICK"),
-    M("crescent",   "A snapkick>A", K["crescent"], 12, 0, 16, 1, -8, 2, "CRESCENT KICK"),
-    M("lowkick",    "dB",         K["lowkick"],   12, 2,  8, 0, -2, 2, "SHIN KICK"),
-    M("uppercut",   "dX",         K["uppercut"],  9, 1, 13, 2, -12, 4, "RISING PALM"),
-    M("sweep",      "dA",         K["sweep"],     12, 2, 13, 3, -14, 0, "DRAGON SWEEP"),
-    M("dragon",     "fX",         K["lunge"],     9, 1, 18, 1, -10, 9, "DRAGON FIST"),
-    M("tornado",    "fA",         K["tornado"],   12, 0, 20, 1, -12, 6, "TORNADO KICK"),
-    M("throw",      "L",          K["throw"],     6, 9, 22, 1, 0, 0, "WHEEL THROW"),
-    M("jpunch",     "jY jX",      K["jpunch"],    6, 1, 11, 0, 0, 0, "AIR PALM"),
-    M("jkick",      "jB jA",      K["jkick"],     12, 1, 14, 0, 0, 0, "FLYING KICK"),
-  ],
-  "BRUTUS": [ # Pro wrestler / grappler: slow, crushing strikes and two big throws
-    M("forearm",    "Y",          K["forearm"],   6, 0,  9, 0,  0, 3, "FOREARM SMASH"),
-    M("headbutt",   "forearm>Y",  K["headbutt"],  3, 0, 18, 0, -6, 4, "HEADBUTT"),
-    M("clothes",    "X forearm>X bigboot>X", K["clothes"], 9, 0, 20, 1, -10, 9, "CLOTHESLINE"),
-    M("bigboot",    "B",          K["bigboot"],   12, 1, 15, 0, -6, 4, "BIG BOOT"),
-    M("dropkick",   "A",          K["dropkick"],  12, 1, 22, 1, -16, 6, "DROPKICK"),
-    M("stomp",      "dB",         K["stomp"],     12, 2, 11, 0, -4, 2, "LEG STOMP"),
-    M("uppercut",   "dX",         K["uppercut"],  9, 1, 17, 2, -12, 4, "EURO UPPERCUT"),
-    M("spear",      "dA",         K["spear"],     6, 1, 20, 1, -16, 12, "SPEAR"),
-    M("charge",     "fX",         K["charge"],    9, 1, 22, 1, -10, 10, "SHOULDER CHARGE"),
-    M("heeldrop",   "fA",         K["heeldrop"],  12, 1, 20, 1, -12, 4, "LEG DROP"),
-    M("suplex",     "L",          K["suplex"],    6, 9, 30, 1, 0, 0, "SUPLEX"),
-    M("takedown",   "fL",         K["takedown"],  6, 9, 22, 1, 0, 0, "DOUBLE LEG"),
-    M("jpunch",     "jY jX",      K["jpunch"],    6, 1, 14, 0, 0, 0, "AXE HANDLE"),
-    M("jkick",      "jB jA",      K["jstomp"],    12, 1, 18, 0, 0, 0, "BODY DROP"),
-  ],
-  "VALKA": [  # Viking brawler: hammer fists, spinning backfist, knees and heel drops
-    M("hammer",     "Y",          K["hammer"],    6, 1, 10, 0,  0, 3, "HAMMER FIST", box=(14, 8, 30, 9)),
-    M("hammer2",    "hammer>Y",   K["hammer2"],   9, 1, 12, 0, -2, 3, "HAMMER FIST 2", box=(14, 8, 30, 9)),
-    M("straight",   "X",          K["straight"],  9, 0, 14, 0, -4, 5, "STRAIGHT RIGHT"),
-    M("knee",       "B straight>B", K["knee"],    11, 1, 15, 0, -3, 4, "KNEE STRIKE"),
-    M("roundhouse", "A hammer2>A", K["highkick"], 12, 0, 18, 1, -8, 2, "ROUNDHOUSE"),
-    M("lowkick",    "dB",         K["lowkick"],   12, 2, 10, 0, -2, 2, "LOW KICK"),
-    M("uppercut",   "dX knee>X",  K["uppercut"],  9, 1, 15, 2, -12, 4, "UPPERCUT"),
-    M("sweep",      "dA",         K["sweep"],     12, 2, 14, 3, -14, 0, "SWEEP"),
-    M("dhammer",    "fX",         K["dhammer"],   6, 1, 22, 1, -10, 6, "DOUBLE HAMMER", box=(14, 8, 30, 9)),
-    M("flyknee",    "fB",         K["flyknee"],   11, 1, 20, 2, -14, 10, "FLYING KNEE"),
-    M("backfist",   "bX",         K["backfist"],  6, 0, 18, 0, -6, 4, "SPIN BACKFIST"),
-    M("heeldrop",   "bA",         K["heeldrop"],  12, 1, 20, 1, -12, 4, "HEEL DROP"),
-    M("throw",      "L",          K["throw"],     6, 9, 26, 1, 0, 0, "BEAR HUG SLAM"),
-    M("jpunch",     "jY jX",      K["jpunch"],    6, 1, 13, 0, 0, 0, "AIR HAMMER"),
-    M("jkick",      "jB jA",      K["jknee"],     11, 1, 16, 0, 0, 0, "AIR KNEE"),
-  ],
   "JACK": [   # boxer: the jab-cross-hook-uppercut, leg kicks, superman punch
     M("jab",        "Y",          K["jab"],       6, 0,  6, 0,  3, 3, "JAB"),
     M("cross",      "X jab>X",    K["straight"],  9, 0, 13, 0, -2, 5, "CROSS"),
@@ -824,18 +720,6 @@ def flurry(names, t, n):
     return [("anim", names[i % len(names)], t) for i in range(n)]
 INTRO = [("name",), ("orbit", 1), ("dim", 7, 50), ("anim", "win", 34)]
 FINISHERS = {
-  "KAZE":   dict(title="THOUSAND FISTS", seq="B F F X", steps=INTRO +
-             flurry(["jab", "reverse"], 9, 10) + [("anim", "lunge", 16), ("anim", "uppercut", 16), ("launch", 1700, 200),
-             ("jump", 1500, 30), ("wait", 12), ("anim", "jkick", 14), ("slow", 60), ("dim", 4, 30), ("final", 600, 2600)]),
-  "LIN":    dict(title="DRAGON TEMPEST", seq="D D F A", steps=INTRO +
-             flurry(["palm", "palm2"], 7, 12) + [("anim", "crescent", 14), ("anim", "tornado", 18), ("anim", "uppercut", 16),
-             ("launch", 1700, 200), ("jump", 1500, 30), ("wait", 12), ("anim", "jkick", 14), ("slow", 60), ("dim", 4, 30), ("final", 500, 2600)]),
-  "BRUTUS": dict(title="TITAN BOMB", seq="F B F L", steps=INTRO +
-             flurry(["forearm", "headbutt"], 12, 6) + [("anim", "clothes", 18), ("anim", "uppercut", 16), ("launch", 2000, 100),
-             ("jump", 1800, 20), ("wait", 16), ("anim", "jpunch", 14), ("slow", 70), ("dim", 3, 40), ("final", 100, 2800)]),
-  "VALKA":  dict(title="VALHALLA FALLS", seq="D B D X", steps=INTRO +
-             flurry(["hammer", "hammer2"], 9, 8) + [("anim", "backfist", 16), ("anim", "knee", 14), ("anim", "flyknee", 18),
-             ("launch", 1800, 200), ("jump", 1600, 30), ("wait", 12), ("anim", "jkick", 14), ("slow", 60), ("dim", 4, 30), ("final", 300, 2700)]),
   # FATALITY: TEN COUNT.  Drops them to their knees, takes a fistful of the back of
   # the head and beats the face in with the brass knuckles, then one overhand caves
   # the skull and drives the body into the floor.  He shakes the blood off over it.
@@ -1004,27 +888,34 @@ def main():
     asm = ['; generated by tools/fighters.py', '.include "consts.inc"', '.include "regs.inc"']
     sheet = Image.new("RGB", (len(ROSTER) * 150, 2 * 240), (30, 26, 40))
     base = list(ANIMS.keys()) + list(VICTIM.keys())
-    assert 6 <= len(ROSTER) <= 32
-    consts = {"NJOINT": NJ, "JBASE": NJ * 2, "NFIGHTER": len(ROSTER), "LADDER_LEN": min(5, len(ROSTER) - 1), "NBASEANIM": len(base),
+    assert 2 <= len(ROSTER) <= 32
+    names_ = [c["name"] for c in ROSTER]
+    consts = {"DEF_P1": names_.index("JACK"), "DEF_P2": names_.index("LUNA"), "NJOINT": NJ, "JBASE": NJ * 2, "NFIGHTER": len(ROSTER), "LADDER_LEN": min(5, len(ROSTER) - 1), "NBASEANIM": len(base),
               "MAXMOVES": MAXMOVES, "MVF_CANCEL": MVF_CANCEL, "MVF_SHOT": MVF_SHOT,
               "FRAMESZ": FRAMESZ}
     for i, n in enumerate(base): consts["AN_" + n.upper()] = i
     banks = Packer()
-    legend = ["# Move lists", "", "Controls: D-pad moves; Up jumps (Up+toward / Up+away jump in / out);",
-              "Down crouches; R guards;",
-              "double-tap toward / away dashes in / backdashes.  Y punch, X power punch,",
-              "B kick, A power kick, L throw.  'after Jab: X' = press X while the jab is",
-              "still out to chain into the next hit of the string.", "",
+    legend = ["# Savage Dominion - move lists", "",
+              "*Generated by `tools/fighters.py` (`build/movelist.md`); do not edit by hand.*", "",
+              "Controls: D-pad moves; Up jumps (Up+toward / Up+away jump in / out);",
+              "Down crouches; R guards; double-tap toward / away dashes in / backdashes.",
+              "Y punch, X power punch, B kick, A power kick, L throw.  'after Jab: X' = press X",
+              "while the jab is still out to chain into the next hit of the string.", "",
+              "Weapons: every fighter carries a signature weapon that can't be dropped or",
+              "knocked away.  Weapon moves sit in the normal combo chains and reach a little",
+              "further than punches and kicks.", "",
               "Combos: when a hit connects, ANY ground move can cancel into any other",
               "(each move up to 3 times per combo), so mix strings and cancels for long",
               "combos.  Damage grows with every hit: single hits are weak, big combos",
               "are devastating.  Knockdowns only happen as combo enders (5+ hits),",
               "launchers (4+ hits), sweeps, throws, or when the target is in the air.",
+              "Every hit draws blood.",
               "COMBO BREAKER: press L while being hit (3rd hit onward), once per round.", "",
-              "FINISHERS: when the KO would decide the match, the loser is left dizzy at a",
+              "FATALITIES: when the KO would decide the match, the loser is left dizzy at a",
               "sliver of health for 5 seconds (FINISH THEM!).  Get close and enter your",
-              "fighter's finisher code (one press each, in order, quickly) for a cinematic",
-              "finishing move.  Any normal hit just knocks them out.", ""]
+              "fighter's Fatality code (one press each, in order, quickly).  The victim is",
+              "killed on screen, a pool of blood spreads under the body and the winner",
+              "strikes a victory pose.  Any normal hit just knocks them out.", ""]
     for ci, ch in enumerate(ROSTER):
         name = "ch%d" % ci
         ms = moves_for(ch)
@@ -1119,9 +1010,10 @@ def main():
         for m in [m for m in ms if m["inputs"]]:
             note = {0: "", 1: "knockdown as a combo ender (5+ hits)", 2: "launcher in combos (4+ hits)", 3: "knockdown"}[m["react"]]
             if m["lvl"] == 9: note = "throw (unblockable, close)"
+            if m.get("shot"): note = ("pistol, medium-close range; " + note).rstrip("; ")
             legend.append("| %s | %s | %s | %s |" % (m["label"].title(), " / ".join(legend_inputs(m, ms)),
                           {0: "high", 1: "mid", 2: "low", 9: "throw"}[m["lvl"]], note))
-        legend.append("| **FINISHER: %s** | %s | - | only on a dizzy opponent, close range |" % (FINISHERS[key(ch)]["title"].title(), fin_legend(ch)))
+        legend.append("| **FATALITY: %s** | %s | - | only on a dizzy opponent, close range |" % (FINISHERS[key(ch)]["title"].title(), fin_legend(ch)))
         legend.append("")
         # preview: stance + a kick (ball model, base colours)
         cols = [c[1] if isinstance(c[0], (tuple, list)) else c for c in ch["colors"]]

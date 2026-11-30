@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sculpted polygon models for the arena fighters.
+"""Sculpted polygon models for the Savage Dominion fighters.
 
 Each fighter is a set of PARTS.  A part rides on one bone (joint A -> joint B) and
 holds a list of convex polygons drawn in order, each with one palette colour:
@@ -427,26 +427,6 @@ STYLES = {
     # every fighter uses the two-layer builder (anatomy.py): v2=True; the costume dict
     # describes the clothing layer over that fighter's PHYSIQUE.  The legacy keys
     # (torso / sleeve / baggy ...) still drive the head, hair and accessory chains.
-    "KAZE": dict(v2=True, simplify=0.8, mats=dict(torso="a", sleeve="a", legs="a", shins="a", feet="skin"),
-                 costume=dict(top_inflate=0.7, lapel=True, belt="hair", belt_inflate=0.6, sleeve="a", sleeve_inflate=1.0, cuff=0.70,
-                              pants="a", pants_inflate=1.2, hem=0.86),
-                 torso=["lapel", "belt"], beltmat="hair", hair="spikes", head=["headband"], sleeve="long", baggy=True,
-                 chains=[(17, 18, 1.5, 1.1, "b", -2), (0, 19, 1.4, 1.2, "hair", 1)]),
-    "LIN": dict(v2=True, simplify=0.8, mats=dict(torso="a", sleeve="a", legs="hair", shins="hair", feet="hair"),
-                costume=dict(top_inflate=0.4, belt="b", sleeve="a", sleeve_inflate=0.7, cuff=0.72,
-                             pants="hair", pants_inflate=1.3, hem=0.90, gathered=True),
-                torso=["bust", "belt"], beltmat="b", hair="buns", sleeve="long", lips="a", baggy=True,
-                chains=[(0, 19, 1.8, 1.4, "b", 1)]),
-    "BRUTUS": dict(v2=True, simplify=0.8, mats=dict(torso="skin", legs="skin", shins="skin", feet="b"),
-                   costume=dict(abs=True, trunks="a", wrist="b", wrist_t0=0.60, boots="b", boot_top=0.45),
-                   torso=["abs", "trunks"], hair="beard", wrist="b", boots="b", brow="hair",
-                   chains=[]),
-    # VALKA was the reference character for the two-layer builder
-    "VALKA": dict(v2=True, simplify=0.8, mats=dict(torso="a", legs="a", shins="b", feet="b"),
-                  costume=dict(guard="b", neckline=True, belt="hair", pads="b", wrist="b", boots="b", boot_top=0.10, fur="hair", pants="a"),
-                  torso=["bust", "armor", "belt"], beltmat="hair", hair="braid", pads="b", wrist="b", lips="a",
-                  chains=[(3, 16, 2.8, 2.6, "hair", -2), (16, 17, 2.6, 2.0, "hair", -2), (17, 18, 2.0, 1.2, "hair", -2)]),
-    # JACK: the reference for the sculpted standard (sculpt.py)
     "JACK": dict(sculpt=True, simplify=0.8, far_simplify=1.6),
     "VERA": dict(sculpt=True, simplify=0.8, far_simplify=1.6),
     "LUNA": dict(v2=True, simplify=0.8, mats=dict(torso="a", legs="a", shins="a", feet="skin"),

@@ -936,7 +936,7 @@ splashTick:
         adc     #36
         inx
         inx
-        cpx     #12
+        cpx     #LINE_N * 2
         bne     @f
 @ease:  lda     mT
         lsr     a
@@ -950,17 +950,17 @@ splashTick:
         sta     fadeChg
 :       inx
         inx
-        cpx     #(G_FIGHT + 6) * 2
+        cpx     #(G_FIGHT + LINE_N) * 2
         bne     :--
 @title: lda     mT
-        cmp     #50 + 6 * 36
+        cmp     #50 + LINE_N * 36
         bne     :+
         lda     #1
         jsr     scrLogo
         lda     #SFX_GONG
         jsr     playSfx
 :       lda     mT
-        cmp     #50 + 6 * 36
+        cmp     #50 + LINE_N * 36
         bcc     @inp
         and     #3
         bne     :+
@@ -975,7 +975,7 @@ splashTick:
         jsr     fadeToward
 :       ; PRESS START blink
         lda     mT
-        cmp     #50 + 6 * 36 + 70
+        cmp     #50 + LINE_N * 36 + 70
         bcc     @inp
         and     #$1F
         bne     @inp
@@ -1081,7 +1081,7 @@ menuLook:
         lda     #16
         jsr     fadeAll
         ldx     #G_FIGHT * 2
-        ldy     #(G_FIGHT + 5) * 2
+        ldy     #(G_FIGHT + LINE_N - 1) * 2
         lda     #5
         jsr     fadeSet
         ldx     #G_SCEN * 2
@@ -1628,7 +1628,7 @@ bandClear:
 :       sta     f:bandBuf,x
         inx
         inx
-        cpx     #5 * 32 * 2
+        cpx     #7 * 32 * 2
         bne     :-
         lda     #1
         sta     bandDirty
@@ -1663,7 +1663,7 @@ bandCompose:
         lda     frameCount
         and     #$20
         bne     @done
-        ldx     #(4 * 32 + 10) * 2
+        ldx     #(LOGO_H * 32 + 10) * 2
         ldy     #0
 :       lda     txtStart,y
         and     #$00FF

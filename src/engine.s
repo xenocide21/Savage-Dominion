@@ -3053,9 +3053,9 @@ toSelect:
         stz     selDone+2
         stz     selT
         stz     ladder
-        lda     #4                      ; the picker opens on JACK (and LUNA for player 2)
+        lda     #DEF_P1                 ; the picker opens on JACK (and LUNA for player 2)
         sta     fChar
-        lda     #5
+        lda     #DEF_P2
         sta     fChar+2
         lda     gmode
         bne     :+
@@ -3453,7 +3453,7 @@ txtFin:   .byte "FATALITY", 0
 txtFinish: .byte "FINISH THEM!", 0
 txtOver:  .byte "GAME OVER", 0
 txtChamp: .byte "CHAMPION!", 0
-txtTitle: .byte "ARENA FIGHTER", 0
+txtTitle: .byte "SAVAGE DOMINION", 0
 txtStart: .byte "PRESS START", 0
 txtSel:   .byte "SELECT YOUR FIGHTER", 0
 txtP1:    .byte "P1", 0

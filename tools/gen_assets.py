@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Asset generator for the SNES arena fighter.
+"""Asset generator for Savage Dominion.
 
 Produces ../build/assets.s (+ .bin blobs) with:
   * the side-view stage (stage_pit.py): BG1 / BG2 tiles, maps, palettes, floor scroll factors
@@ -176,11 +176,11 @@ consts["BAR_TILE0"] = 64
 
 # BG palettes (CGRAM 0..127): 0 backdrop/HUD, 1 panorama
 bgpal = [0] * 128
-bgpal[0] = c5(8, 4, 24)
+bgpal[0] = c5(12, 2, 6)          # backdrop: near-black red
 bgpal[1] = c5(250, 246, 230); bgpal[2] = c5(20, 16, 30); bgpal[3] = c5(255, 214, 90)   # BG3 pal0: text
 bgpal[5] = c5(250, 90, 70); bgpal[6] = c5(20, 16, 30); bgpal[7] = c5(255, 170, 120)   # BG3 pal1: P1 bar
 bgpal[9] = c5(90, 170, 250); bgpal[10] = c5(20, 16, 30); bgpal[11] = c5(170, 220, 255) # BG3 pal2: P2 bar
-bgpal[13] = c5(255, 196, 40); bgpal[14] = c5(20, 16, 30); bgpal[15] = c5(255, 250, 190) # BG3 pal3: logo
+bgpal[13] = c5(186, 14, 20); bgpal[14] = c5(18, 6, 10); bgpal[15] = c5(255, 86, 62)   # BG3 pal3: logo (blood)
 for base, pal in ((32, far_pal), (48, near_pal), (64, floor_pal)):
     for i, c in enumerate(pal): bgpal[base + i] = c5(*c)
 blob("bg_pal", b"".join(bytes([c & 0xFF, c >> 8]) for c in bgpal))
