@@ -1,27 +1,30 @@
 ; =============================================================================
 ; game: pads, palettes, line-of-fight angle, joint-frame pointers, camera
 ; =============================================================================
-readPads:
+readPads:                           ; take the oldest queued sample (one per logic tick)
         .a8
-:       lda     HVBJOY              ; wait for auto-joypad read to finish
-        and     #$01
-        bne     :-
         rep     #$20
         .a16
-        lda     JOY1L
+        lda     padTail
+        and     #PADQ_LEN - 1
+        asl     a
+        asl     a
         tax
+        lda     padQ,x
+        sta     pad
         eor     padOld
-        and     JOY1L
+        and     pad
         sta     padP
-        stx     padOld
-        stx     pad
-        lda     JOY2L
-        tax
+        lda     pad
+        sta     padOld
+        lda     padQ+2,x
+        sta     pad+2
         eor     padOld+2
-        and     JOY2L
+        and     pad+2
         sta     padP+2
-        stx     padOld+2
-        stx     pad+2
+        lda     pad+2
+        sta     padOld+2
+        inc     padTail
         sep     #$20
         .a8
         rts
@@ -29,7 +32,7 @@ readPads:
 ; palettes: fighter 0 -> OBJ 0,1 ; fighter 1 -> OBJ 2,3 (alt costume if same character)
 loadFighterPalettes:
         .a8
-        ; OBJ palette 2: hit flash (white-hot)
+        ; OBJ palette 2: hit flash (blood-red tint)
         lda     #$A0
         sta     CGADD
         ldx     #0
@@ -77,9 +80,8 @@ onePal:
         rts
 flashPal: .word 0
         .repeat 15, i
-        .word   ((31 - (14 - i) / 3) << 10) | ((31 - (14 - i) / 4) << 5) | 31
+        .word   ((i / 4) << 10) | ((i / 4) << 5) | (16 + i)
         .endrepeat
-palTab: .faraddr ch0_pal, ch1_pal, ch2_pal, ch3_pal, ch4_pal, ch5_pal
 
 ; lineAng = angle of (p2 - p1)
 facing:
@@ -135,7 +137,7 @@ facing:
         stz     lineAng+1
         rts
 
-; X = fighter*2 -> fPtr = anim frame data + frame * 60 (each anim entry: addr, count, bank)
+; X = fighter*2 -> fPtr = anim frame data + frame * FRAMESZ (each anim entry: addr, count, bank)
 framePtr:
         .a8
         stx     tmp7
@@ -161,18 +163,14 @@ framePtr:
         ldy     #0
         lda     [tmp0],y            ; frame data address
         sta     tmp2
-        lda     fFrame,x
+        lda     #0                  ; fFrame * FRAMESZ (shift and add)
+        .repeat 8, i
         asl     a
-        asl     a                   ; *4
-        sta     tmp4
-        asl     a
-        asl     a                   ; *16
+        .if (FRAMESZ >> (7 - i)) & 1
         clc
-        adc     tmp4                ; *20
-        sta     tmp4
-        asl     a
-        clc
-        adc     tmp4                ; *60
+        adc     fFrame,x
+        .endif
+        .endrepeat
         clc
         adc     tmp2
         ldy     tmp7                ; slot -> fPtr offset (0 or 3)
@@ -189,80 +187,29 @@ framePtr:
         ldx     tmp7
         rts
 
-; per character anim table (lo word, bank), 4 bytes per char
-animTabLo: .word .loword(ch0_anim)
-animTabBk: .byte ^ch0_anim, 0
-           .word .loword(ch1_anim)
-           .byte ^ch1_anim, 0
-           .word .loword(ch2_anim)
-           .byte ^ch2_anim, 0
-           .word .loword(ch3_anim)
-           .byte ^ch3_anim, 0
-           .word .loword(ch4_anim)
-           .byte ^ch4_anim, 0
-           .word .loword(ch5_anim)
-           .byte ^ch5_anim, 0
 
-; camera: yaw eases toward fighter 0's facing (so P1 is on the left), position =
-; midpoint - forward * distance
+; camera: side on, tracking the midpoint between the fighters, stopping near the walls
 cameraFollow:
         .a8
-        lda     lineAng
-        clc
-        adc     camOrbit                ; finishers swing the camera around
-        sec
-        sbc     camYaw
-        beq     @pos
-        bmi     @dec
-        inc     camYaw
-        cmp     #8
-        bcc     @pos
-        inc     camYaw
-        bra     @pos
-@dec:   dec     camYaw
-        cmp     #$F8
-        bcs     @pos
-        dec     camYaw
-@pos:   ; distance grows with separation
         rep     #$20
         .a16
+        stz     camYaw
+        lda     camDist
+        sta     camZ
         lda     fX
         clc
         adc     fX+2
         cmp     #$8000
-        ror     a
-        sta     tmp0                ; mid x
-        lda     fZ
-        clc
-        adc     fZ+2
-        cmp     #$8000
-        ror     a
-        sta     tmp1                ; mid z
-        ; camX = midx - sin(a)*dist >> 7 ; camZ = midz + cos(a)*dist >> 7
-        lda     camDist
-        sta     mBw
-        sep     #$20
-        .a8
-        ldx     camYaw
-        lda     sin8,x
-        sta     mB
-        jsr     smul16x8
-        .a16
-        sta     tmp2
-        lda     tmp0
-        sec
-        sbc     tmp2
-        sta     camX
-        sep     #$20
-        .a8
-        ldx     camYaw
-        lda     cos8,x
-        sta     mB
-        jsr     smul16x8
-        .a16
-        clc
-        adc     tmp1
-        sta     camZ
+        ror     a                   ; mid x
+        bmi     @neg
+        cmp     #CAMX_MAX
+        bcc     @st
+        lda     #CAMX_MAX
+        bra     @st
+@neg:   cmp     #.loword(-CAMX_MAX)
+        bcs     @st
+        lda     #.loword(-CAMX_MAX)
+@st:    sta     camX
         sep     #$20
         .a8
         rts

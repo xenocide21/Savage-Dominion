@@ -8,11 +8,12 @@ Everything about a fighter lives here, in plain data:
 Animations are keyframed poses -> forward kinematics -> per-frame joint positions,
 written to ROM as int8 (x forward, y up, z left) in half-texel units.
 
-Joint list (20):
+Joint list (22):
   0 pelvis 1 chest 2 neck 3 head
   4 sh_n 5 el_n 6 hand_n   7 sh_f 8 el_f 9 hand_f     (n = near/left side, f = far/right)
   10 hip_n 11 knee_n 12 foot_n   13 hip_f 14 knee_f 15 foot_f
   16 hair1 17 hair2 18 hair3 19 acc (accessory / weapon tip / scarf end)
+  20 toe_n 21 toe_f  (ball of the foot: feet plant and point on their own)
 """
 import math, os, copy, sys
 from PIL import Image, ImageDraw
@@ -20,7 +21,7 @@ from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "build")
 PREV = os.path.join(HERE, "..", "preview")
-NJ = 20
+NJ = 22
 FPS = 30            # animation frames per second (engine advances one every 2 ticks)
 
 # ------------------------------------------------------------------ vector helpers
@@ -39,7 +40,8 @@ def rot_x(v, deg):      # roll: rotates +y toward +z
 # ------------------------------------------------------------------ pose
 POSE_KEYS = ["py", "px", "pz", "lean", "twist", "head",
              "nsh", "nsr", "nel", "fsh", "fsr", "fel",
-             "nhp", "nhr", "nkn", "fhp", "fhr", "fkn", "spin"]
+             "nhp", "nhr", "nkn", "fhp", "fhr", "fkn", "spin",
+             "nan", "fan"]      # ankle: extra toe-down angle on top of the automatic rule
 def pose(**kw):
     p = {k: 0.0 for k in POSE_KEYS}
     p.update(kw)
@@ -52,12 +54,12 @@ def add(a, d):
     return r
 
 def fk(ch, p, hairlag=(0, 0, 0)):
-    """character proportions + pose -> 20 joint positions (world units, x fwd, y up, z left)"""
+    """character proportions + pose -> 22 joint positions (world units, x fwd, y up, z left)"""
     B = ch["body"]
     J = [None] * NJ
     spin = p["spin"]
     def S(v): return rot_y(v, spin)         # whole-body spin (spinning kicks)
-    pel = (p["px"], B["leg"] * 2 + p["py"], p["pz"])
+    pel = (p["px"], B["leg"] * 2 + B.get("ankle", 0) + p["py"], p["pz"])
     J[0] = pel
     up = rot_y(rot_z((0, 1, 0), p["lean"]), p["twist"])
     J[1] = v_add(pel, S(v_mul(up, B["torso"])))
@@ -73,13 +75,14 @@ def fk(ch, p, hairlag=(0, 0, 0)):
         fa = rot_y(rot_x(rot_z((0, -1, 0), -(p[sh] + p[el])), s * p[sr]), p["twist"])
         hnd = v_add(elp, S(v_mul(fa, B["farm"])))
         J[ji], J[ji + 1], J[ji + 2] = shp, elp, hnd
-    for s, (hp, hr, kn, ji) in ((1, ("nhp", "nhr", "nkn", 10)), (-1, ("fhp", "fhr", "fkn", 13))):
+    for s, (hp, hr, kn, an, ji, ti) in ((1, ("nhp", "nhr", "nkn", "nan", 10, 20)), (-1, ("fhp", "fhr", "fkn", "fan", 13, 21))):
         hip = v_add(pel, S((0, 0, s * B["hipw"])))
         th = rot_x(rot_z((0, -1, 0), -p[hp]), s * p[hr])
         kne = v_add(hip, S(v_mul(th, B["leg"])))
         sh_ = rot_x(rot_z((0, -1, 0), -(p[hp] - p[kn])), s * p[hr])
         ft = v_add(kne, S(v_mul(sh_, B["leg"])))
         J[ji], J[ji + 1], J[ji + 2] = hip, kne, ft
+        J[ti] = v_add(ft, S(rot_x(foot_dir(B, p[hp] - p[kn], p[an]), s * p[hr])))
     # hair / accessory points: offsets in head (or chest) space + a little lag
     for i, (anchor, off) in enumerate(ch["extra"]):
         o = rot_y(rot_z(off, p["lean"] + (p["head"] if anchor == 3 else 0)), p["twist"])
@@ -87,6 +90,27 @@ def fk(ch, p, hairlag=(0, 0, 0)):
     for i in range(len(ch["extra"]), 4):
         J[16 + i] = J[3]
     return J
+
+# ankle range, as the angle between the shin (pointing down the leg) and the foot
+ANKLE_MIN, ANKLE_MAX = 40.0, 165.0
+
+def foot_dir(B, shin_pitch, extra=0.0):
+    """ankle -> ball of the foot, in the leg's own plane (before roll and spin).
+    The foot tries to lie level (a planted foot stays on the floor through walks and
+    crouches) within the ankle's range; `extra` points the toes further down
+    (kicks, jumps).  shin_pitch = hip - knee angle, as fk uses it."""
+    ah = B.get("ankle", 0.0); L = B.get("footl", 7.0)
+    rest = math.degrees(math.atan2(-ah, L))             # a flat foot, ankle above the ball
+    u = rot_z((0, -1, 0), -shin_pitch)
+    shin = math.degrees(math.atan2(u[1], u[0]))
+    want = rest - extra
+    rel = (want - shin) % 360.0
+    if not ANKLE_MIN <= rel <= ANKLE_MAX:
+        d0 = min(abs(rel - ANKLE_MIN), 360 - abs(rel - ANKLE_MIN))
+        d1 = min(abs(rel - ANKLE_MAX), 360 - abs(rel - ANKLE_MAX))
+        rel = ANKLE_MIN if d0 < d1 else ANKLE_MAX
+    a = math.radians(shin + rel); n = math.hypot(L, ah)
+    return (math.cos(a) * n, math.sin(a) * n, 0.0)
 
 # ------------------------------------------------------------------ materials / colour
 def ramp(base, n=7):
@@ -107,10 +131,20 @@ def ramp3(base):
     return [bgr([c * 0.48 for c in base]), bgr([c * 0.80 for c in base]), bgr([c * 1.06 + 34 for c in base])]
 
 def fxpal(cols):
-    """one 16-colour OBJ palette: 0, 4 materials x 3 shades, specular, trail, outline"""
+    """one 16-colour OBJ palette: 0, 4 materials x 3 shades, specular, trail, outline.
+    A material is a base colour (shades worked out by ramp3) or an explicit
+    (dark, mid, light) triple, for hand-picked, hue-shifted ramps."""
     p = [0]
-    for c in cols: p += ramp3(c)
-    return p + [bgr((255, 255, 240)), bgr((255, 236, 150)), bgr((12, 10, 16))]
+    for c in cols: p += [bgr(k) for k in c] if isinstance(c[0], (tuple, list)) else ramp3(c)
+    return p + [bgr((255, 255, 240)), bgr((168, 10, 16)), bgr((12, 10, 16))]   # white, blood, outline
+
+def palettes(ch):
+    """(player 1 palette, mirror-match palette) for a fighter"""
+    cols = ch["colors"]
+    if "alt" in ch: return fxpal(cols), fxpal(ch["alt"])
+    base = lambda c: c[1] if isinstance(c[0], (tuple, list)) else c
+    alt = [tuple(int(c * 0.6) for c in base(cols[3])), tuple(min(255, int(c * 0.9 + 40)) for c in base(cols[2]))]
+    return fxpal(cols), fxpal([cols[0], cols[1], alt[0], alt[1]])
 
 SKIN = {"light": (236, 190, 150), "tan": (206, 150, 104), "brown": (150, 98, 64), "dark": (106, 68, 46)}
 
@@ -149,11 +183,15 @@ def base_segs(B, M):
 
 ROSTER = []
 
+def key(ch):
+    """the name a fighter's move list, finisher and model are filed under"""
+    return ch.get("model", ch["name"])
+
 def fighter(**kw):
     ROSTER.append(kw)
 
 # 1 KAZE - karate master: white gi, black belt, red headband tails, spiky black hair
-fighter(name="KAZE", styleName="Karate", mats=dict(top=2, hip=2, thigh=2, shin=2, feet=0, uarm=2, farm=0, hand=0), male=True,
+fighter(name="KAZE", caption="KARATE", styleName="Karate", mats=dict(top=2, hip=2, thigh=2, shin=2, feet=0, uarm=2, farm=0, hand=0), male=True,
         body=dict(leg=21, torso=24, neck=5, headr=8, shw=11, hipw=6.5, uarm=15, farm=14, chestr=10.5, headsz=8.5),
         colors=[SKIN["tan"], (40, 36, 44), (236, 234, 226), (200, 40, 40)],   # skin, hair, gi, red
         extra=[(3, (-2, 8, 0)), (3, (-9, 4, 2)), (3, (-14, -2, 3)), (0, (2, 3, 0))],
@@ -162,7 +200,7 @@ fighter(name="KAZE", styleName="Karate", mats=dict(top=2, hip=2, thigh=2, shin=2
         speed=1.0, power=1.0, weight=1.0)
 
 # 2 LIN - kung fu: red tunic, twin buns, gold trim, light and quick
-fighter(name="LIN", styleName="Kung Fu", mats=dict(top=2, hip=2, thigh=2, shin=2, feet=1, uarm=2, farm=0, hand=0), male=False,
+fighter(name="LIN", caption="KUNG FU", styleName="Kung Fu", mats=dict(top=2, hip=2, thigh=2, shin=2, feet=1, uarm=2, farm=0, hand=0), male=False,
         body=dict(leg=19, torso=21, neck=5, headr=7.5, shw=9, hipw=6, uarm=13, farm=12, chestr=9, headsz=7.8, hipr=8.5, waist=7.5),
         colors=[SKIN["light"], (30, 24, 30), (210, 40, 54), (232, 190, 80)],
         extra=[(3, (-1, 5, 5.5)), (3, (-1, 5, -5.5)), (3, (-6, -3, 0)), (0, (3, -6, 0))],
@@ -171,7 +209,7 @@ fighter(name="LIN", styleName="Kung Fu", mats=dict(top=2, hip=2, thigh=2, shin=2
         speed=1.18, power=0.82, weight=0.85)
 
 # 3 BRUTUS - heavyweight wrestler: huge, bald with beard, red trunks, wristbands
-fighter(name="BRUTUS", styleName="Pro Wrestling", mats=dict(top=0, hip=2, thigh=0, shin=3, feet=3, uarm=0, farm=0, hand=0), male=True,
+fighter(name="BRUTUS", caption="WRESTLING", styleName="Pro Wrestling", mats=dict(top=0, hip=2, thigh=0, shin=3, feet=3, uarm=0, farm=0, hand=0), male=True,
         body=dict(leg=22, torso=26, neck=4, headr=8, shw=14, hipw=8, uarm=16, farm=15, chestr=14, headsz=8.8, hipr=12, waist=12.5, shr=8, thighr=8.5),
         colors=[SKIN["brown"], (40, 30, 24), (190, 30, 40), (240, 210, 70)],
         extra=[(3, (4, -5, 0)), (3, (2, -8, 0)), (6, (0, 2, 0)), (9, (0, 2, 0))],
@@ -180,7 +218,7 @@ fighter(name="BRUTUS", styleName="Pro Wrestling", mats=dict(top=0, hip=2, thigh=
         speed=0.78, power=1.32, weight=1.4)
 
 # 4 VALKA - Nordic warrior: long blonde braid, silver shoulder guards, fur boots
-fighter(name="VALKA", styleName="Viking Brawler", mats=dict(top=2, hip=2, thigh=2, shin=3, feet=3, uarm=0, farm=0, hand=0, shoulder=3), male=False,
+fighter(name="VALKA", caption="VIKING", styleName="Viking Brawler", mats=dict(top=2, hip=2, thigh=2, shin=3, feet=3, uarm=0, farm=0, hand=0, shoulder=3), male=False,
         body=dict(leg=22, torso=23, neck=5, headr=7.8, shw=10.5, hipw=6.5, uarm=15, farm=14, chestr=10, headsz=8, hipr=9.5),
         colors=[SKIN["light"], (240, 206, 110), (70, 110, 180), (200, 206, 214)],
         extra=[(3, (-8, 0, 0)), (3, (-12, -9, 0)), (3, (-14, -19, 0)), (1, (-2, -2, 0))],
@@ -188,19 +226,32 @@ fighter(name="VALKA", styleName="Viking Brawler", mats=dict(top=2, hip=2, thigh=
         stance=pose(py=-4, lean=6, nsh=50, nel=55, fsh=70, fel=70, nhp=24, nkn=14, fhp=-20, fkn=16, head=-2),
         speed=0.95, power=1.12, weight=1.1)
 
-# 5 ROCCO - street boxer: green mohawk, big red gloves, tank top, shades
-fighter(name="ROCCO", styleName="Boxing / MMA", mats=dict(top=2, hip=3, thigh=0, shin=0, feet=2, uarm=0, farm=0, hand=3), male=True,
-        body=dict(leg=20, torso=23, neck=5, headr=8, shw=11.5, hipw=6.5, uarm=14, farm=13, chestr=11, headsz=8.4),
-        colors=[SKIN["light"], (60, 210, 90), (60, 64, 76), (220, 40, 40)],
-        extra=[(3, (0, 9, 0)), (3, (-6, 8, 0)), (3, (5, 7, 0)), (3, (5, 1, 0))],
-        style=dict(hair="mohawk", acc="gloves"),
-        stance=pose(py=-6, lean=16, nsh=70, nel=110, fsh=60, fel=120, nhp=20, nkn=22, fhp=-16, fkn=16, head=-10, nhr=4),
-        speed=1.08, power=0.95, weight=1.0)
+# 5 JACK MERCER (rough stand-in, to be remodelled) - boxer: beard, bare torso, black trunks, red gloves
+# JACK MERCER "The Wrecking Ball" - heavyweight boxer, the reference character for the
+# sculpted modeling standard (tools/sculpt.py).  Built big: broad back and shoulders,
+# thick neck, heavy arms; bladed 3/4 stance with the chest turned to the camera, lead
+# (far) hand out front, rear (near) hand at the chin.
+fighter(name="JACK", caption="BOXING", styleName="Boxing", mats=dict(top=0, hip=2, thigh=0, shin=0, feet=2, uarm=0, farm=0, hand=3), male=True,
+        body=dict(leg=21, ankle=3.0, footl=8.0, torso=25, neck=4.5, headr=8.5, shw=12.5, hipw=6.8, uarm=15, farm=13.5, chestr=12, headsz=8.6),
+        colors=[((128, 72, 56), (204, 140, 104), (240, 192, 152)),     # skin: warm shadow, tan, lit
+                ((36, 24, 24), (92, 60, 42), (142, 96, 66)),           # beard (the light shade doubles as deep skin shadow)
+                ((24, 22, 32), (50, 48, 64), (116, 114, 140)),         # trunks and boots: black satin
+                ((104, 14, 26), (196, 30, 36), (250, 104, 88))],       # gloves and trim: red
+        alt=[((128, 72, 56), (204, 140, 104), (240, 192, 152)),
+             ((36, 24, 24), (92, 60, 42), (142, 96, 66)),
+             ((118, 118, 134), (196, 196, 206), (246, 246, 250)),     # mirror match: white trunks
+             ((18, 36, 104), (36, 86, 200), (110, 170, 250))],        # ... and blue gloves
+        extra=[],
+        style=dict(hair="none", acc="gloves"),
+        radius=24,              # a heavyweight in a 3/4 stance: stands further off than the rest
+        stance=pose(py=-6, spin=-40, twist=-10, lean=18, head=-8, fsh=85, fel=70, fsr=10, nsh=45, nel=75, nsr=20,
+                    nhp=-12, nkn=10, fhp=22, fkn=32, nan=6),
+        speed=1.0, power=1.12, weight=1.0)     # heavy: a touch slower, hits harder
 
-# 6 NOVA - capoeira kickboxer: purple outfit, long ponytail, trailing scarf
-fighter(name="NOVA", styleName="Capoeira", mats=dict(top=2, hip=2, thigh=2, shin=2, feet=0, uarm=0, farm=0, hand=0), male=False,
+# 6 LUNA REYES (rough stand-in, to be remodelled) - capoeira: teal outfit, long ponytail, gold sash
+fighter(name="LUNA", caption="CAPOEIRA", styleName="Capoeira", mats=dict(top=2, hip=2, thigh=2, shin=2, feet=0, uarm=0, farm=0, hand=0), male=False,
         body=dict(leg=23, torso=21, neck=5, headr=7.5, shw=9.5, hipw=6, uarm=14, farm=13, chestr=9, headsz=7.8, hipr=8.5, waist=7.5),
-        colors=[SKIN["brown"], (34, 26, 30), (130, 60, 190), (250, 150, 60)],
+        colors=[SKIN["brown"], (52, 30, 24), (30, 150, 124), (244, 184, 60)],
         extra=[(3, (-7, 4, 0)), (3, (-12, -3, 0)), (3, (-14, -11, 0)), (2, (-6, -2, 3))],
         style=dict(hair="ponytail", acc="scarf"),
         stance=pose(py=-9, lean=10, nsh=40, nel=40, fsh=20, fel=50, nhp=34, nkn=34, fhp=-26, fkn=30, nhr=6, fhr=6, head=-4),
@@ -220,6 +271,33 @@ def active_window(ch, keys, hj):
     while b < hi and xs[b] >= thr: b += 1
     if b - a < 2: b = a + 2
     return a, b
+
+# ---- hit detection (side view: x forward, y up, in the game's joint units) --------
+def hurt_boxes(ch, J):
+    """the places this pose can be hit: [torso and head, legs], each (x0, x1, y0, y1).
+    Arms are left out, so reaching out with a punch doesn't make you easier to hit."""
+    B = ch["body"]
+    def box(pts):
+        return (q(min(J[i][0] - r for i, r in pts)), q(max(J[i][0] + r for i, r in pts)),
+                q(min(J[i][1] - r for i, r in pts)), q(max(J[i][1] + r for i, r in pts)))
+    chest, head = B["chestr"], B["headsz"]
+    torso = [(0, 8), (1, chest), (2, 4), (3, head), (4, 5), (7, 5), (10, 5), (13, 5)]
+    legs = [(i, 5) for i in range(10, 16)]
+    return [box(torso), box(legs)]
+
+def hit_box(mv, J, a0, a1, air):
+    """-> (x0, x1, y0, y1) around the striking joint while the move is active"""
+    if mv["box"]:
+        back, front, down, up = mv["box"]
+    elif air:
+        # air attacks cover the whole limb and reach just behind the jumper (cross-ups)
+        reach = min(q(J[f][mv["hj"]][0]) for f in range(a0, min(a1, len(J))))
+        back, front, down, up = max(14, min(55, reach + 14)), 8, 20, 9
+    else:
+        back, front, down, up = 14, 8, 9, 9
+    return (-back, front, -down, up)
+
+FRAMESZ = NJ * 3 + 8                # joints, then two hurtboxes
 
 def build_balls(ch):
     B = ch["body"]
@@ -269,9 +347,11 @@ def P(**kw): return kw
 
 GAME_SPEED = 1.32       # MMA pace: every attack / walk cycle plays this much faster
 
-def M(name, inputs, keys, hj, lvl, dmg, react=0, adv=-4, step=3, label=None):
+def M(name, inputs, keys, hj, lvl, dmg, react=0, adv=-4, step=3, label=None, box=None):
+    """box: this move's hitbox (back, front, down, up) around the striking joint,
+    in game units, to override the default for its kind (see hit_box)"""
     return dict(name=name, inputs=inputs.split(), keys=keys, hj=hj, lvl=lvl, dmg=dmg,
-                react=react, adv=adv, step=step, label=label or name.upper())
+                react=react, adv=adv, step=step, label=label or name.upper(), box=box)
 
 # ---- shared keyframe library (fighters re-use these with their own inputs) ----
 K = {}
@@ -354,7 +434,7 @@ MOVESETS = {
   "LIN": [    # Wing chun / long fist: lightning palm flurries, spinning kicks
     M("palm",       "Y",          K["palm"],      6, 0,  5, 0,  3, 2, "CHAIN PALM"),
     M("palm2",      "palm>Y",     K["palm2"],     9, 0,  6, 0,  2, 2, "CHAIN PALM 2"),
-    M("palm3",      "palm2>Y",    K["palm3"],     9, 1, 14, 1, -6, 5, "TWIN DRAGON PALM"),
+    M("palm3",      "palm2>Y",    K["palm3"],     9, 1, 14, 1, -6, 5, "TWIN DRAGON PALM", box=(14, 8, 24, 9)),
     M("tiger",      "X palm>X",   K["tiger"],     9, 1, 12, 0, -3, 4, "TIGER CLAW"),
     M("snapkick",   "B palm>B palm2>B", K["snapkick"], 12, 1, 10, 0, -2, 3, "SNAP KICK"),
     M("crescent",   "A snapkick>A", K["crescent"], 12, 0, 16, 1, -8, 2, "CRESCENT KICK"),
@@ -384,15 +464,15 @@ MOVESETS = {
     M("jkick",      "jB jA",      K["jstomp"],    12, 1, 18, 0, 0, 0, "BODY DROP"),
   ],
   "VALKA": [  # Viking brawler: hammer fists, spinning backfist, knees and heel drops
-    M("hammer",     "Y",          K["hammer"],    6, 1, 10, 0,  0, 3, "HAMMER FIST"),
-    M("hammer2",    "hammer>Y",   K["hammer2"],   9, 1, 12, 0, -2, 3, "HAMMER FIST 2"),
+    M("hammer",     "Y",          K["hammer"],    6, 1, 10, 0,  0, 3, "HAMMER FIST", box=(14, 8, 30, 9)),
+    M("hammer2",    "hammer>Y",   K["hammer2"],   9, 1, 12, 0, -2, 3, "HAMMER FIST 2", box=(14, 8, 30, 9)),
     M("straight",   "X",          K["straight"],  9, 0, 14, 0, -4, 5, "STRAIGHT RIGHT"),
     M("knee",       "B straight>B", K["knee"],    11, 1, 15, 0, -3, 4, "KNEE STRIKE"),
     M("roundhouse", "A hammer2>A", K["highkick"], 12, 0, 18, 1, -8, 2, "ROUNDHOUSE"),
     M("lowkick",    "dB",         K["lowkick"],   12, 2, 10, 0, -2, 2, "LOW KICK"),
     M("uppercut",   "dX knee>X",  K["uppercut"],  9, 1, 15, 2, -12, 4, "UPPERCUT"),
     M("sweep",      "dA",         K["sweep"],     12, 2, 14, 3, -14, 0, "SWEEP"),
-    M("dhammer",    "fX",         K["dhammer"],   6, 1, 22, 1, -10, 6, "DOUBLE HAMMER"),
+    M("dhammer",    "fX",         K["dhammer"],   6, 1, 22, 1, -10, 6, "DOUBLE HAMMER", box=(14, 8, 30, 9)),
     M("flyknee",    "fB",         K["flyknee"],   11, 1, 20, 2, -14, 10, "FLYING KNEE"),
     M("backfist",   "bX",         K["backfist"],  6, 0, 18, 0, -6, 4, "SPIN BACKFIST"),
     M("heeldrop",   "bA",         K["heeldrop"],  12, 1, 20, 1, -12, 4, "HEEL DROP"),
@@ -400,7 +480,7 @@ MOVESETS = {
     M("jpunch",     "jY jX",      K["jpunch"],    6, 1, 13, 0, 0, 0, "AIR HAMMER"),
     M("jkick",      "jB jA",      K["jknee"],     11, 1, 16, 0, 0, 0, "AIR KNEE"),
   ],
-  "ROCCO": [  # Boxer / MMA striker: the jab-cross-hook-uppercut, leg kicks, superman punch
+  "JACK": [   # boxer: the jab-cross-hook-uppercut, leg kicks, superman punch
     M("jab",        "Y",          K["jab"],       6, 0,  6, 0,  3, 3, "JAB"),
     M("cross",      "X jab>X",    K["straight"],  9, 0, 13, 0, -2, 5, "CROSS"),
     M("hook",       "cross>Y",    K["hook"],      6, 0, 14, 0, -4, 3, "LEAD HOOK"),
@@ -416,7 +496,7 @@ MOVESETS = {
     M("jpunch",     "jY jX",      K["jpunch"],    6, 1, 12, 0, 0, 0, "AIR PUNCH"),
     M("jkick",      "jB jA",      K["jknee"],     11, 1, 15, 0, 0, 0, "FLYING KNEE"),
   ],
-  "NOVA": [   # Capoeira: flowing spinning kicks, sweeps and low pushes
+  "LUNA": [   # Capoeira: flowing spinning kicks, sweeps and low pushes
     M("slap",       "Y",          K["slap"],      6, 0,  6, 0,  2, 2, "GALOPANTE"),
     M("elbow",      "X slap>X",   K["elbow"],     8, 0, 13, 0, -3, 4, "COTOVELADA"),
     M("martelo",    "B slap>B",   K["martelo"],   12, 0, 15, 0, -4, 2, "MARTELO"),
@@ -439,7 +519,11 @@ for _n, _ms in MOVESETS.items():
         for _i in _m["inputs"]:
             if ">" in _i: assert _i.split(">")[0] in _names, (_n, _i)
 
-def moves_for(ch): return MOVESETS[ch["name"]]
+def moves_for(ch): return MOVESETS[key(ch)]
+
+def is_air(mv):
+    """jump-in attacks have inputs like "jY" ("jab>X" is a chain from a move named jab)"""
+    return any(i.startswith("j") and ">" not in i for i in mv["inputs"])
 
 def move_keys(ch, mv):
     """keyframes at this fighter's speed and the global MMA pace"""
@@ -472,19 +556,114 @@ ANIMS = {
     "ko":       [(1, P(py=-36, lean=-90, nhp=80, fhp=85, nkn=30, fkn=10, nsh=170, fsh=160, px=-16, head=10))],
 }
 
+# a fighter's own versions of the reaction / movement animations (same lengths, so
+# the engine's timings hold): ANIMS_BY[name][anim] = keyframes
+ANIMS_BY = {}
+
+def anims_for(ch):
+    a = dict(ANIMS)
+    for k, v in ANIMS_BY.get(key(ch), {}).items():
+        assert k in ANIMS, k
+        assert k in LOOPING or sum(d for d, _ in v) == sum(d for d, _ in ANIMS[k]), (key(ch), k)
+        a[k] = v
+    return a
+
+# ------------------------------------------------------------------ pose solving (authoring aid)
+def _search(f, x, steps, lo, hi, iters=6):
+    """coordinate descent over a few angles: f(x) -> error"""
+    x = list(x); best = f(x)
+    for it in range(iters):
+        for i in range(len(x)):
+            st = steps[i] / (2 ** it)
+            for _ in range(40):
+                moved = False
+                for d in (st, -st):
+                    y = list(x); y[i] = min(hi[i], max(lo[i], y[i] + d)); e = f(y)
+                    if e < best - 1e-6: x, best, moved = y, e, True; break
+                if not moved: break
+    return x, best
+
+def solve_arm(ch, p, side, target, bend=None, elbow=None):
+    """pose p (absolute) with one arm moved so its hand reaches target (x, y[, z]) in the
+    fighter's side view; bend = preferred elbow angle (soft), elbow = where the elbow
+    should be (x, y), to pick the arm's shape.  -> new absolute pose"""
+    sh, sr, el, hj = ("nsh", "nsr", "nel", 6) if side == "n" else ("fsh", "fsr", "fel", 9)
+    tz = target[2] if len(target) > 2 else None
+    def err(v):
+        q = dict(p); q[sh], q[sr], q[el] = v
+        Jq = fk(ch, q); h = Jq[hj]
+        e = (h[0] - target[0]) ** 2 + (h[1] - target[1]) ** 2
+        if elbow is not None: e += 0.5 * ((Jq[hj - 1][0] - elbow[0]) ** 2 + (Jq[hj - 1][1] - elbow[1]) ** 2)
+        if tz is not None: e += 0.3 * (h[2] - tz) ** 2
+        if bend is not None: e += 0.002 * (v[2] - bend) ** 2
+        return e
+    v, _ = _search(err, [p[sh], p[sr], p[el]], [20, 20, 20], [-80, -40, 0], [200, 90, 155])
+    q = dict(p); q[sh], q[sr], q[el] = v
+    return q
+
+def solve_leg(ch, p, side, target, bend=None):
+    """pose p with one leg moved so its ankle reaches target (x, y[, z])"""
+    hp, hr, kn, fj = ("nhp", "nhr", "nkn", 12) if side == "n" else ("fhp", "fhr", "fkn", 15)
+    tz = target[2] if len(target) > 2 else None
+    def err(v):
+        q = dict(p); q[hp], q[hr], q[kn] = v
+        f = fk(ch, q)[fj]
+        e = (f[0] - target[0]) ** 2 + (f[1] - target[1]) ** 2
+        if tz is not None: e += 0.3 * (f[2] - tz) ** 2
+        if bend is not None: e += 0.002 * (v[2] - bend) ** 2
+        return e
+    v, _ = _search(err, [p[hp], p[hr], p[kn]], [20, 10, 20], [-90, -30, 0], [150, 60, 150])
+    q = dict(p); q[hp], q[hr], q[kn] = v
+    return q
+
+def delta(ch, q):
+    """absolute pose -> keyframe delta from the fighter's stance"""
+    st = ch["stance"]
+    return {k: q[k] - st[k] for k in POSE_KEYS if abs(q[k] - st[k]) > 1e-6}
+
 def expand(ch, keys, loop=False):
-    """keyframes (dur, delta) from the stance -> list of poses at 30 fps (eased)"""
+    """keyframes (dur, delta) from the stance -> list of poses at 30 fps (eased).
+    A first key of length 0 sets where the animation starts from (getting up starts
+    lying down), instead of the stance."""
     st = ch["stance"]
     frames = []
     prev = dict(st)
     for dur, d in keys:
         tgt = add(st, d)
+        if dur == 0: prev = tgt; continue
         for i in range(1, int(dur) + 1):
             t = i / dur
             t = t * t * (3 - 2 * t)
             frames.append(mix(prev, tgt, t))
         prev = tgt
     return frames
+
+def ground(ch, p, J, lag):
+    """keep a pose on top of the floor (the level of the standing feet).  Lying on
+    the back, legs that hang through it swing up at the hip first, so the body
+    still rests flat; anything left below the floor lifts the whole pose."""
+    floor = min(j[1] for j in fk(ch, ch["stance"]))
+    if p["lean"] < -45:
+        p = dict(p)
+        body = min(J[i][1] for i in range(10))          # pelvis, torso, head, arms
+        rest = max(0, floor - body)
+        for hip, knee in (("nhp", 11), ("fhp", 14)):
+            for _ in range(60):
+                if min(J[knee][1], J[knee + 1][1]) + rest >= floor: break
+                p[hip] += 2
+                J = fk(ch, p, lag)
+    # a toe pointed into the floor stays on it (the heel rises instead of the body)
+    J = list(J)
+    for ank, toe in ((12, 20), (15, 21)):
+        a, t = J[ank], J[toe]
+        if t[1] < floor <= a[1]:
+            dx, dz = t[0] - a[0], t[2] - a[2]
+            L = math.sqrt((t[0] - a[0]) ** 2 + (t[1] - a[1]) ** 2 + dz ** 2)
+            dy = floor - a[1]
+            h = math.sqrt(max(0.0, L * L - dy * dy)); k = h / (math.hypot(dx, dz) or 1)
+            J[toe] = (a[0] + dx * k, floor, a[2] + dz * k)
+    low = min(j[1] for j in J) - floor
+    return [(j[0], j[1] - low, j[2]) for j in J] if low < 0 else J
 
 def bake(ch, poses):
     """poses -> joints per frame, with a simple trailing lag for hair / scarves"""
@@ -493,6 +672,8 @@ def bake(ch, poses):
     prevhead = None
     for p in poses:
         J = fk(ch, p, lag)
+        # side view: nothing may sink through the floor
+        J = ground(ch, p, J, lag)
         if prevhead is not None:
             vel = (J[3][0] - prevhead[0], J[3][1] - prevhead[1], J[3][2] - prevhead[2])
             lag = v_add(v_mul(lag, 0.6), v_mul(vel, -1.2))
@@ -548,11 +729,11 @@ FINISHERS = {
   "VALKA":  dict(title="VALHALLA FALLS", seq="D B D X", steps=INTRO +
              flurry(["hammer", "hammer2"], 9, 8) + [("anim", "backfist", 16), ("anim", "knee", 14), ("anim", "flyknee", 18),
              ("launch", 1800, 200), ("jump", 1600, 30), ("wait", 12), ("anim", "jkick", 14), ("slow", 60), ("dim", 4, 30), ("final", 300, 2700)]),
-  "ROCCO":  dict(title="KNOCKOUT KING", seq="F F F Y", steps=INTRO +
-             flurry(["jab", "cross", "hook"], 8, 12) + [("anim", "bodyshot", 12), ("anim", "rush", 22), ("anim", "superman", 16),
+  "JACK":   dict(title="KNOCKOUT KING", seq="F F F Y", steps=INTRO +
+             flurry(["jab", "cross", "hook"], 8, 12) + [("anim", "bodyshot", 12), ("anim", "wrecking", 22), ("anim", "overhand", 16),
              ("anim", "uppercut", 16), ("launch", 1700, 200), ("jump", 1500, 30), ("wait", 12), ("anim", "jpunch", 14),
              ("slow", 60), ("dim", 4, 30), ("final", 600, 2600)]),
-  "NOVA":   dict(title="CARNAVAL STORM", seq="B D F A", steps=INTRO +
+  "LUNA":   dict(title="CARNAVAL STORM", seq="B D F A", steps=INTRO +
              flurry(["martelo", "armada"], 13, 6) + [("anim", "meialua", 20), ("anim", "meialua", 20), ("anim", "ponteira", 16),
              ("launch", 1700, 200), ("jump", 1500, 30), ("wait", 12), ("anim", "jkick", 14), ("slow", 60), ("dim", 4, 30), ("final", 600, 2600)]),
 }
@@ -560,19 +741,19 @@ FIN_OPS = {"anim": 1, "wait": 2, "dim": 3, "launch": 4, "jump": 5, "slow": 6, "n
 
 def fin_seq_words(ch):
     toks = []
-    for t in FINISHERS[ch["name"]]["seq"].split():
+    for t in FINISHERS[key(ch)]["seq"].split():
         toks.append(FIN_TOK["Bk" if t == "Bk" else t])
     assert len(toks) == 4
     hi = (toks[0] << 8) | toks[1]; lo = (toks[2] << 8) | toks[3]
     return lo, hi
 
 def fin_legend(ch):
-    return " ".join(FIN_ARROW[t] for t in FINISHERS[ch["name"]]["seq"].split())
+    return " ".join(FIN_ARROW[t] for t in FINISHERS[key(ch)]["seq"].split())
 
 def fin_script(ch, base, ms):
     out = []
     names = {m["name"]: i for i, m in enumerate(ms)}
-    for st in FINISHERS[ch["name"]]["steps"]:
+    for st in FINISHERS[key(ch)]["steps"]:
         op = FIN_OPS[st[0]]
         if st[0] == "anim":
             nm, t = st[1], st[2]
@@ -598,7 +779,8 @@ BTN = {"Y": 1, "X": 2, "B": 3, "A": 4, "L": 5}
 DIRC = {"": 0, "f": 1, "b": 2, "d": 3, "j": 4}
 BTNPAD = {"Y": "PAD_Y", "X": "PAD_X", "B": "PAD_B", "A": "PAD_A", "L": "PAD_L"}
 DIRPAD = {"": "0", "f": "PAD_RIGHT", "b": "PAD_LEFT", "d": "PAD_DOWN"}
-MAXMOVES = 16
+MAXMOVES = 32
+MVF_CANCEL = 1       # move flag: a connecting hit may cancel into this move
 
 def move_table(ch):
     """-> list of (button, dir, from-move or 255, move) input entries; chains first"""
@@ -625,15 +807,77 @@ def legend_inputs(m, ms):
             d = inp[:-1]; out.append((nice[d] if d else "") + inp[-1])
     return out
 
+class Packer:
+    """hands out 32 KB ROM banks for fighter data (banks 32-63 of the 2 MB cart)"""
+    FIRST_BANK, END_BANK = 32, 64
+    def __init__(self): self.bank, self.used = self.FIRST_BANK, 0
+    def place(self, size):
+        """-> assembler line selecting a bank with room for `size` bytes in one piece"""
+        assert size <= 0x8000, size
+        if self.used + size > 0x8000: self.bank, self.used = self.bank + 1, 0
+        assert self.bank < self.END_BANK, "fighter data no longer fits in the ROM"
+        self.used += size
+        return '.segment "BANK%d"' % self.bank
+
+def roster_tables():
+    """the per-fighter pointer tables the game indexes by character number"""
+    n = len(ROSTER)
+    labels = ["ch%d" % i for i in range(n)]
+    out = ['.segment "RODATA"']
+    def table(name, lines):
+        out.append(".export %s" % name)
+        out.append("%s:" % name)
+        out.extend("    " + l for l in lines)
+    table("palTab", [".faraddr %s_pal" % c for c in labels])
+    table("ballListTab", [".faraddr %s_balls" % c for c in labels])
+    for tab, suffix in (("moveTab", "move"), ("segTab", "segs"), ("partTab", "parts"), ("shapeTab", "shapes")):
+        table(tab, [".faraddr %s_%s\n    .byte 0" % (c, suffix) for c in labels])
+    out.append(".export animTabLo, animTabBk")
+    for i, c in enumerate(labels):
+        lo, bk = ("animTabLo:", "animTabBk:") if i == 0 else ("", "")
+        out.append("%s .word .loword(%s_anim)" % (lo, c))
+        out.append("%s .byte ^%s_anim, 0" % (bk, c))
+    for tab, suffix in (("inTab", "inputs"), ("aiTab", "ai"), ("aiChTab", "aichain"), ("finTab", "fin"), ("finNameTab", "finName")):
+        table(tab, [".word .loword(%s_%s)" % (c, suffix) for c in labels])
+    seqs = [fin_seq_words(c) for c in ROSTER]
+    table("finLoTab", [".word %d" % lo for lo, hi in seqs])
+    table("finHiTab", [".word %d" % hi for lo, hi in seqs])
+    table("finSeqTab", [".byte %d, %d, %d, %d" % (hi >> 8, hi & 255, lo >> 8, lo & 255) for lo, hi in seqs])
+    table("styleTab", [".word .loword(%s_caption)" % c for c in labels])
+    table("radTab", [".byte %d" % ch.get("radius", 18) for ch in ROSTER])   # body radius: how close two fighters stand
+    for c, ch in zip(labels, ROSTER):
+        out.append('%s_caption: .byte "%s", 0' % (c, ch["caption"]))
+    return out
+
+# fighters authored to the sculpted standard bring their own animation sets
+import anim_jack
+ANIMS_BY["JACK"], MOVESETS["JACK"], _ = anim_jack.build(sys.modules[__name__])
+for _ms in MOVESETS.values():
+    _names = [m["name"] for m in _ms]
+    assert len(set(_names)) == len(_names) and len(_ms) <= 32
+    for _m in _ms:
+        for _i in _m["inputs"]:
+            if ">" in _i: assert _i.split(">")[0] in _names, _i
+
+# development only: ROSTER_PAD=<n> fills the roster up to n with copies, to test
+# that the game copes with a larger cast
+for _i in range(len(ROSTER), int(os.environ.get("ROSTER_PAD", "0"))):
+    _c = dict(ROSTER[_i % 6]); _c["model"] = _c["name"]; _c["name"] = "TEST%02d" % (_i + 1)
+    ROSTER.append(_c)
+
 def main():
     os.makedirs(OUT, exist_ok=True); os.makedirs(PREV, exist_ok=True)
     asm = ['; generated by tools/fighters.py', '.include "consts.inc"', '.include "regs.inc"']
-    sheet = Image.new("RGB", (6 * 150, 2 * 240), (30, 26, 40))
+    sheet = Image.new("RGB", (len(ROSTER) * 150, 2 * 240), (30, 26, 40))
     base = list(ANIMS.keys())
-    consts = {"NJOINT": NJ, "NFIGHTER": len(ROSTER), "NBASEANIM": len(base)}
+    assert 6 <= len(ROSTER) <= 32
+    consts = {"NJOINT": NJ, "JBASE": NJ * 2, "NFIGHTER": len(ROSTER), "LADDER_LEN": min(5, len(ROSTER) - 1), "NBASEANIM": len(base),
+              "MAXMOVES": MAXMOVES, "MVF_CANCEL": MVF_CANCEL,
+              "FRAMESZ": FRAMESZ}
     for i, n in enumerate(base): consts["AN_" + n.upper()] = i
+    banks = Packer()
     legend = ["# Move lists", "", "Controls: D-pad moves; Up jumps (Up+toward / Up+away jump in / out);",
-              "Down crouches; R guards; R+Up / R+Down sidestep (hold to keep circling);",
+              "Down crouches; R guards;",
               "double-tap toward / away dashes in / backdashes.  Y punch, X power punch,",
               "B kick, A power kick, L throw.  'after Jab: X' = press X while the jab is",
               "still out to chain into the next hit of the string.", "",
@@ -651,37 +895,45 @@ def main():
         name = "ch%d" % ci
         ms = moves_for(ch)
         assert len(ms) <= MAXMOVES
-        base_frames = bytearray(); move_frames = bytearray()
-        atab = []
-        for an in base:
-            J = bake(ch, expand(ch, ANIMS[an]))
-            atab.append(("%s_frames" % name, len(base_frames), len(J)))
+        frames = bytearray()
+        atab = []                       # (offset into the frame file, frame count)
+        def add_anim(J):
+            atab.append((len(frames), len(J)))
             for fr in J:
-                for (x, y, z) in fr: base_frames += bytes([q(x) & 0xFF, q(y) & 0xFF, q(z) & 0xFF])
+                for (x, y, z) in fr: frames.extend((q(x) & 0xFF, q(y) & 0xFF, q(z) & 0xFF))
+                for b in hurt_boxes(ch, fr): frames.extend(v & 0xFF for v in b)
+        an_ch = anims_for(ch)
+        for an in base: add_anim(bake(ch, expand(ch, an_ch[an])))
+        base_size = len(frames)
         rec = []
         for mi, mv in enumerate(ms):
             kk = move_keys(ch, mv)
             J = bake(ch, expand(ch, kk))
-            atab.append(("%s_mframes" % name, len(move_frames), len(J)))
-            for fr in J:
-                for (x, y, z) in fr: move_frames += bytes([q(x) & 0xFF, q(y) & 0xFF, q(z) & 0xFF])
+            add_anim(J)
             total = sum(d for d, _ in kk)
             if mv["lvl"] == 9:
                 a0s = kk[0][0]; a1s = a0s + 2
             else:
                 a0s, a1s = active_window(ch, kk, mv["hj"])
-            air = any(i.startswith("j") for i in mv["inputs"])
+            air = is_air(mv)
             rec.append((len(base) + mi, a0s, a1s, mv["lvl"], min(60, int(mv["dmg"] * ch["power"])), mv["react"],
-                        1 if air else 0, mv["adv"] & 0xFF, mv["step"], mv["hj"] * 3, total))
-        assert len(base_frames) < 0x8000 - 9000, (ch["name"], len(base_frames))
-        assert len(move_frames) < 0x8000, (ch["name"], len(move_frames))
-        open(os.path.join(OUT, name + "_frames.bin"), "wb").write(base_frames)
-        open(os.path.join(OUT, name + "_mframes.bin"), "wb").write(move_frames)
-        asm.append('.segment "BANK%d"' % (16 + ci))
-        asm.append('.export %s_frames, %s_anim, %s_balls, %s_nballs, %s_pal, %s_move, %s_segs' % ((name,) * 7))
+                        1 if air else 0, mv["adv"] & 0xFF, mv["step"], mv["hj"] * 3, total,
+                    MVF_CANCEL if mv["lvl"] != 9 and not air else 0)
+                       + tuple(v & 0xFF for v in hit_box(mv, J, a0s, a1s, air)))
+        open(os.path.join(OUT, name + "_frames.bin"), "wb").write(frames)
+        # each animation sits whole inside one bank; different ones may be in different banks
+        for ai, (off, n) in enumerate(atab):
+            size = n * FRAMESZ
+            asm.append(banks.place(size))
+            asm.append('%s_a%d: .incbin "%s_frames.bin", %d, %d' % (name, ai, name, off, size))
         import model as _M
         blob, table = _M.export(ch, sys.modules[__name__])
-        asm.append('.export %s_shapes, %s_parts' % (name, name))
+        segs = base_segs(ch["body"], ch["mats"])
+        balls = build_balls(ch)
+        # everything else about the fighter goes together in one piece
+        asm.append(banks.place(2 + len(blob) + 1 + 10 * len(table) + 5 * len(segs) + 4 * len(atab)
+                               + 1 + 5 * len(balls) + 64 + len(rec) * len(rec[0])))
+        asm.append('.export %s_shapes, %s_parts, %s_anim, %s_balls, %s_pal, %s_move, %s_segs' % ((name,) * 7))
         asm.append('%s_shapes: .word %d' % (name, len(blob)))
         for i in range(0, len(blob), 24):
             asm.append('    .byte ' + ", ".join(str(b) for b in blob[i:i + 24]))
@@ -689,28 +941,23 @@ def main():
         for (a, b, side, bn, bf, on, of) in table:
             asm.append('    .byte %d, %d, %d, %d, %d, 0' % (a * 2, b * 2, side, bn & 0xFF, bf & 0xFF))
             asm.append('    .word %d, %d' % (on, of))
-        segs = base_segs(ch["body"], ch["mats"])
         asm.append('%s_segs:' % name)
         for (a, b, wa, wb, m) in segs:
             asm.append('    .byte %d, %d, %d, %d, %d' % (a * 2, b * 2, int(wa * 4 * SCALE), int(wb * 4 * SCALE), m))
-        asm.append('%s_frames: .incbin "%s_frames.bin"' % (name, name))
         # anim table: frame data address (lo word), frame count, bank
         asm.append('%s_anim:' % name)
-        for (lab, off, n) in atab:
-            asm.append('    .word .loword(%s + %d)\n    .byte %d, ^%s' % (lab, off, n, lab))
-        balls = build_balls(ch)
+        for ai, (off, n) in enumerate(atab):
+            asm.append('    .word .loword(%s_a%d)\n    .byte %d, ^%s_a%d' % (name, ai, n, name, ai))
         asm.append('%s_nballs: .byte %d' % (name, len(balls)))
         asm.append('%s_balls:' % name)
         for (a, b, t, r, m) in balls:
             asm.append('    .byte %d, %d, %d, %d, %d' % (a * 2, b * 2, min(255, int(t * 256)), int(r * 4 * SCALE), m))
-        cols = ch["colors"]
-        alt = [tuple(int(c * 0.6) for c in cols[3]), tuple(min(255, int(c * 0.9 + 40)) for c in cols[2])]
-        asm.append('%s_pal: .word %s' % (name, ", ".join(str(c) for c in fxpal(cols) + fxpal([cols[0], cols[1], alt[0], alt[1]]))))
-        # moves: anim, active start/end, level, damage, reaction, air flag, block adv, step, hit joint*3, total
+        p1, p2 = palettes(ch)
+        asm.append('%s_pal: .word %s' % (name, ", ".join(str(c) for c in p1 + p2)))
+        # moves: anim, active start/end, level, damage, reaction, air flag, block adv, step, hit joint*3, total,
+        # flags, hitbox x0, x1, y0, y1
         asm.append('%s_move:' % name)
         for r in rec: asm.append('    .byte ' + ", ".join(str(v) for v in r))
-        asm.append('.segment "BANK%d"' % (22 + ci))
-        asm.append('%s_mframes: .incbin "%s_mframes.bin"' % (name, name))
         # inputs / CPU tables (bank 0)
         asm.append('.segment "RODATA"')
         asm.append('.export %s_inputs, %s_ai, %s_aichain' % (name, name, name))
@@ -726,16 +973,10 @@ def main():
             c = [e for e in tab if e[2] == i]
             chainbtn.append(["0", "PAD_Y", "PAD_X", "PAD_B", "PAD_A", "PAD_L"][c[0][0]] if c else "0")
         asm.append('%s_aichain: .word ' % name + ", ".join(chainbtn))
-        canc = 0
-        for i, m in enumerate(ms):
-            if m["lvl"] != 9 and not any(x.startswith("j") for x in m["inputs"]): canc |= 1 << i
-        consts["%s_CANC" % name.upper()] = canc
         # finisher: script, title, input code
         asm.append('.export %s_fin, %s_finName' % (name, name))
         asm.append('%s_fin: .byte ' % name + ", ".join(str(b) for b in fin_script(ch, len(base), ms)))
-        asm.append('%s_finName: .byte "%s", 0' % (name, FINISHERS[ch["name"]]["title"]))
-        flo, fhi = fin_seq_words(ch)
-        consts["%s_FINLO" % name.upper()] = flo; consts["%s_FINHI" % name.upper()] = fhi
+        asm.append('%s_finName: .byte "%s", 0' % (name, FINISHERS[key(ch)]["title"]))
         # legend
         legend.append("## %s - %s" % (ch["name"], ch.get("styleName", "")))
         legend.append("")
@@ -746,22 +987,25 @@ def main():
             if m["lvl"] == 9: note = "throw (unblockable, close)"
             legend.append("| %s | %s | %s | %s |" % (m["label"].title(), " / ".join(legend_inputs(m, ms)),
                           {0: "high", 1: "mid", 2: "low", 9: "throw"}[m["lvl"]], note))
-        legend.append("| **FINISHER: %s** | %s | - | only on a dizzy opponent, close range |" % (FINISHERS[ch["name"]]["title"].title(), fin_legend(ch)))
+        legend.append("| **FINISHER: %s** | %s | - | only on a dizzy opponent, close range |" % (FINISHERS[key(ch)]["title"].title(), fin_legend(ch)))
         legend.append("")
-        # preview: stance + a kick
+        # preview: stance + a kick (ball model, base colours)
+        cols = [c[1] if isinstance(c[0], (tuple, list)) else c for c in ch["colors"]]
         J = fk(ch, ch["stance"])
         preview(ch, J, balls, cols, sheet, ci * 150 + 75, 200)
         kk = expand(ch, move_keys(ch, ms[3]))
         J2 = bake(ch, kk)[min(len(kk) - 1, 8)]
         preview(ch, J2, balls, cols, sheet, ci * 150 + 75, 440)
         ImageDraw.Draw(sheet).text((ci * 150 + 50, 8), ch["name"] + (" (M)" if ch["male"] else " (F)"), fill=(255, 255, 255))
-        print("%-7s base %5d  moves %5d  (%d moves, %d input entries)" % (ch["name"], len(base_frames), len(move_frames), len(ms), len(tab)))
+        print("%-7s base %5d  moves %5d  (%d moves, %d input entries)" % (ch["name"], base_size, len(frames) - base_size, len(ms), len(tab)))
     sheet.save(os.path.join(PREV, "roster.png"))
     asm.append('.segment "RODATA"\n.export fighterNames, animLoop')
     asm.append('fighterNames: ' + "\n".join('    .byte "%-7s"' % c["name"] for c in ROSTER))
     asm.append('animLoop: .byte ' + ", ".join("1" if n in LOOPING else "0" for n in base))
     asm.append('.export ballCount\nballCount: .byte ' + ", ".join(str(len(build_balls(c))) for c in ROSTER))
     asm.append('.export segCount\nsegCount: .byte ' + ", ".join(str(len(base_segs(c["body"], c["mats"]))) for c in ROSTER))
+    asm.extend(roster_tables())
+    print("fighter data: banks %d-%d" % (banks.FIRST_BANK, banks.bank))
     open(os.path.join(OUT, "fighters.s"), "w").write("\n".join(asm) + "\n")
     open(os.path.join(OUT, "movelist.md"), "w").write("\n".join(legend) + "\n")
     with open(os.path.join(OUT, "fighters.inc"), "w") as f:

@@ -44,63 +44,112 @@ render:
         jsr     buildDL
         ; the previous frame must be on screen (uploaded by the NMI) before we reuse
         ; OAM / camera / GSU RAM; everything above overlapped with its drawing
+        lda     nmiFlag
+        sta     dbgArrN
 :       lda     upState
         bne     :-
         rep     #$20
         .a16
-        lda     nM7x
-        sta     m7x
-        lda     nM7y
-        sta     m7y
-        lda     nM7h
-        sta     m7h
-        lda     nM7v
-        sta     m7v
-        lda     nPanX
-        sta     panX
-        lda     nYaw
-        sta     pYaw
+        ldx     #0                  ; the scroll table goes in the buffer not on screen
+        lda     backSetBit
+        and     #$FF00
+        beq     :+
+        ldx     #SCRLEN
+:       jsr     buildScroll
+        .a16
         sep     #$20
         .a8
         jsr     buildOAM
         jmp     gsuKick
 
 ; ---------------------------------------------------------------- camera
-; Mode 7: centre = camera map position; HOFS/VOFS so screen (128, HORIZON) is the centre.
 cameraRegs:
-        rep     #$20
-        .a16
-        lda     camX
-        cmp     #$8000
-        ror     a                   ; hu -> texels (signed)
-        clc
-        adc     #ARENA_CX
-        sta     nM7x
-        sec
-        sbc     #128
-        and     #$1FFF
-        sta     nM7h
-        lda     camZ
-        cmp     #$8000
-        ror     a
-        clc
-        adc     #ARENA_CY
-        sta     nM7y
-        sec
-        sbc     #HORIZON
-        and     #$1FFF
-        sta     nM7v
-        lda     camYaw              ; panorama: 2 px per yaw step
-        sta     nYaw
-        asl     a
-        sta     nPanX
-        sep     #$20
         .a8
         ldx     camYaw
         lda     f:cos8,x
         sta     cA
         lda     f:sin8,x
         sta     sA
+        rts
+
+; X = 0 / SCRLEN: build the BG1 per-line scroll table for the current camera and set
+; panX (BG2).  The layers move with the camera in proportion to their depth.
+buildScroll:
+        .a16
+        phx
+        sep     #$20
+        .a8
+        lda     #STAGE_SC
+        sta     sc
+        rep     #$20
+        .a16
+        lda     camX
+        jsr     mulSc               ; camera travel in screen pixels at the fighting plane
+        .a16
+        sta     tmp6
+        cmp     #$8000              ; far wall: a quarter of that
+        ror     a
+        cmp     #$8000
+        ror     a
+        clc
+        adc     #128
+        sta     panX
+        asl     tmp6                ; twice, since the factors are in 1/128ths
+        sep     #$20
+        .a8
+        lda     f:floor_k
+        sta     sc
+        rep     #$20
+        .a16
+        lda     tmp6
+        jsr     mulSc               ; everything above the floor moves like its far edge
+        .a16
+        clc
+        adc     #128
+        ply                         ; Y = table offset (mulSc uses X)
+        sta     scrTab+1,y
+        sta     scrTab+4,y
+        sep     #$20
+        .a8
+        lda     #127
+        sta     scrTab,y
+        lda     #FLOORTOP - 127
+        sta     scrTab+3,y
+        rep     #$20
+        .a16
+        stz     tmp7                ; floor band
+@band:  ldx     tmp7
+        sep     #$20
+        .a8
+        lda     f:floor_k,x
+        sta     sc
+        rep     #$20
+        .a16
+        lda     tmp6
+        jsr     mulSc
+        .a16
+        clc
+        adc     #128
+        sta     scrTab+7,y
+        sep     #$20
+        .a8
+        lda     #2
+        sta     scrTab+6,y
+        rep     #$20
+        .a16
+        iny
+        iny
+        iny
+        inc     tmp7
+        lda     tmp7
+        cmp     #FLOOR_BANDS
+        bne     @band
+        sep     #$20
+        .a8
+        lda     #0
+        sta     scrTab+6,y
+        rep     #$20
+        .a16
         rts
 
 ; ---------------------------------------------------------------- joints
@@ -215,11 +264,25 @@ projectFighter:
         lda     #0
         rol     a
         sta     fFlip,x
+        ; the cut-outs are drawn for the fighter's near (n) side facing the camera, and
+        ; are mirrored to face left; so mirror the skeleton across its own plane while it
+        ; faces right (jz -> -jz), and its n side is the near one either way
+        lda     cD
+        bmi     :+
+        eor     #$FF
+        inc     a
+:       sta     cDz
+        lda     sD
+        ldy     fFlip,x
+        bne     :+
+        eor     #$FF
+        inc     a
+:       sta     sDz
 @gen:   lda     tmp7
         bne     :+
         ldx     #0
         bra     :++
-:       ldx     #40
+:       ldx     #JBASE
 :       stx     jIdx
         ldy     #0
 @joint: lda     fast
@@ -252,11 +315,9 @@ projectFighter:
         cmp     #$0080
         bcc     :+
         ora     #$FF00
-:       bit     fast-1
-        bpl     :+
-        eor     #$FFFF
+:       eor     #$FFFF              ; the n side toward the camera, facing either way
         inc     a
-:       clc
+        clc
         adc     F0
         jmp     @proj
         .a8
@@ -274,7 +335,7 @@ projectFighter:
         iny
         lda     [jp],y              ; jz
         sta     mA
-        lda     sD
+        lda     sDz
         sta     mB
         jsr     smul8
         .a16
@@ -286,7 +347,7 @@ projectFighter:
         sta     tmp3                ; right (hu)
         sep     #$20
         .a8
-        lda     cD
+        lda     cDz
         sta     mB
         jsr     smul8               ; jz*cD  (mA still jz)
         .a16
@@ -485,7 +546,7 @@ fighterBalls:
 :       ; joints a, b (word indexes within this fighter's 20)
         lda     tmp7
         beq     :+
-        lda     #40
+        lda     #JBASE
 :       sta     tmp0                ; fighter's joint base
         stz     tmp0+1
         lda     [bp],y              ; a*2
@@ -703,8 +764,6 @@ lerpT:
         inc     a
 :       rts
 
-ballListTab:
-        .faraddr ch0_balls, ch1_balls, ch2_balls, ch3_balls, ch4_balls, ch5_balls
 
 ; ---------------------------------------------------------------- shadows (2 x 16x16 per fighter, palette 7)
 ; =============================================================================
@@ -988,7 +1047,7 @@ buildOAM:
         bcs     :+
         ldy     #SPARK_TILE2
 :       tya
-        ora     #(6 << 9) | $3000
+        ora     #(3 << 9) | $3000         ; palette 3: opaque (no colour math)
         sta     tmp2
         ldy     sparkJ
         lda     jSX,y
@@ -1001,10 +1060,16 @@ buildOAM:
         sta     tmp1
         stz     tmp3
         jsr     emitSpr
-@fig:   ; nearer fighter first (lower OAM index wins)
-        lda     jFW
-        cmp     jFW+40
-        bcs     :+
+@fig:   ; nearer fighter first (lower OAM index wins); at the same depth the one
+        ; attacking goes in front, so the strike reads
+        ldx     #0
+        jsr     drawKey
+        sta     tmp4
+        ldx     #2
+        jsr     drawKey
+        cmp     tmp4
+        bcc     :+
+        beq     :+
         ldx     #0
         jsr     fighterSprites
         ldx     #2
@@ -1016,7 +1081,7 @@ buildOAM:
         jsr     fighterSprites
 @sh:    ldx     #0
         jsr     shadowOne
-        ldx     #40
+        ldx     #JBASE
         jsr     shadowOne
         ; hide the rest
         lda     oamN
@@ -1124,9 +1189,9 @@ fighterSprites:
         ora     #8
 :       ora     backSetBit
         sta     tmp2
-        ; palette: fighter's own, or white-hot while flashing
-        lda     fFlash,x
-        beq     :+
+        ; palette: always the fighter's own (the blood spray marks the hit; the
+        ; old white flash would just paint the victim a solid colour)
+        bra     :+
         lda     #(2 << 9) | $3000
         bra     :++
 :       txa
@@ -1243,6 +1308,28 @@ emitSpr:
         inc     oamN
 @rts:   rts
 
+; X = slot -> A = depth used to order the two fighters' sprites (smaller = in front)
+drawKey:
+        .a16
+        lda     #0
+        cpx     #0
+        beq     :+
+        lda     #JBASE
+:       tay
+        lda     jFW,y
+        pha
+        lda     fState,x
+        cmp     #ST_ATTACK
+        beq     @att
+        cmp     #ST_FINISH
+        bne     @no
+@att:   pla
+        sec
+        sbc     #24
+        rts
+@no:    pla
+        rts
+
 ; ---------------------------------------------------------------- hand the frame to the Super FX
 gsuKick:
         .a16
@@ -1301,6 +1388,21 @@ gsuKick:
         sta     GSU_SCMR
         lda     #$70
         sta     GSU_PBR
+        lda     dbgArrN
+        sec
+        sbc     dbgUpN
+        sta     dbgLate
+        beq     :+
+        bmi     :+
+        inc     dbgLateN
+:       lda     nmiFlag
+        sta     dbgKickN
+        lda     SLHV
+        lda     OPVCT
+        sta     dbgKickV
+        lda     OPVCT
+        and     #1
+        sta     dbgKickV+1
         ldx     #GSU_START
         stx     GSU_R15             ; writing R15's high byte starts the GSU
         lda     #1
@@ -1368,7 +1470,7 @@ trailUpdate:
         cpx     #0
         beq     :+
         clc
-        adc     #40
+        adc     #JBASE
 :       tay
         lda     jSX,y
         sta     tmp2
@@ -1435,7 +1537,7 @@ trailDL:
         bne     @age
         rts
 trailLook: .byte 0, 1, 2
-trailEnt:  .word 4 | (13 << 8), 3 | (14 << 8), 2 | (14 << 8)
+trailEnt:  .word 4 | (13 << 8), 3 | (13 << 8), 2 | (13 << 8)   ; white streak (14 is blood)
 
 ; dizzy: three stars circling the head
 starsDL:
@@ -1446,7 +1548,7 @@ starsDL:
         cmp     #ST_DIZZY
         beq     @go
         ldx     #2
-        ldy     #46
+        ldy     #JBASE + 6
         lda     fState+2
         cmp     #ST_DIZZY
         beq     @go
@@ -1508,7 +1610,7 @@ starsDL:
         sta     tmp3
         lda     tmp1
         lsr     a
-        lda     #3 | (14 << 8)
+        lda     #3 | (13 << 8)              ; dizzy stars: white (14 is blood)
         bcc     :+
         lda     #3 | (13 << 8)
 :       sta     tmp4
@@ -1521,7 +1623,7 @@ starsDL:
         bne     @one
         rts
 
-; hit burst: six sparks flying out from the impact point (drawn in front)
+; hit burst: six blood droplets spraying from the impact point (drawn in front)
 burstDL:
         .a16
         lda     sparkT
@@ -1529,7 +1631,7 @@ burstDL:
         rts
 :       ldx     #0
         ldy     sparkJ
-        cpy     #40
+        cpy     #JBASE
         bcc     :+
         ldx     #2
 :       lda     jSX,y
@@ -1567,7 +1669,7 @@ burstDL:
         sta     tmp3
         lda     tmp6
         cmp     #12
-        lda     #3 | (13 << 8)
+        lda     #3 | (14 << 8)              ; blood red (palette slot 14)
         bcc     :+
         lda     #2 | (14 << 8)
 :       sta     tmp4
@@ -1577,9 +1679,9 @@ burstDL:
         dec     tmp1
         bne     @one
         rts
-burstXY: .byte  6, 0, 3, 5, <-3, 5, <-6, 0, <-3, <-5, 3, <-5
-        .byte   12, 0, 6, 10, <-6, 10, <-12, 0, <-6, <-10, 6, <-10
-        .byte   17, 0, 9, 15, <-9, 15, <-17, 0, <-9, <-15, 9, <-15
+burstXY: .byte  5, <-2, 3, <-5, <-2, <-4, <-5, <-1, 2, 3, 6, 2          ; blood: droplets spray out...
+        .byte   11, <-3, 6, <-8, <-4, <-7, <-10, <-1, 4, 6, 12, 3
+        .byte   15, 5, 9, 1, <-7, 2, <-13, 7, 6, 15, 17, 12              ; ...then fall
 
 ; X = slot, tmp2/tmp3 = screen centre, tmp4 = radius | colour << 8: append a disc
 dlAdd:
@@ -1634,7 +1736,7 @@ fighterSegs:
         lda     #0
         cpx     #0
         beq     :+
-        lda     #40
+        lda     #JBASE
 :       sta     tmp6                ; joint base of this fighter
         ldy     #0
 @seg:   ldx     nBall
@@ -1802,18 +1904,6 @@ bbY:    .a16
         sta     curMaxY
 :       rts
 
-segTab: .faraddr ch0_segs
-        .byte   0
-        .faraddr ch1_segs
-        .byte   0
-        .faraddr ch2_segs
-        .byte   0
-        .faraddr ch3_segs
-        .byte   0
-        .faraddr ch4_segs
-        .byte   0
-        .faraddr ch5_segs
-        .byte   0
 
 ; A16 -> clamp to 0..255
 clamp8: .a16
@@ -1857,7 +1947,7 @@ fighterParts:
         ldy     #$7000
         cpx     #0
         beq     :+
-        lda     #40
+        lda     #JBASE
         ldy     #$9000
 :       sta     tmp6
         sty     tmp5
@@ -2018,30 +2108,6 @@ fighterParts:
         .a8
         rts
 
-partTab: .faraddr ch0_parts
-        .byte   0
-        .faraddr ch1_parts
-        .byte   0
-        .faraddr ch2_parts
-        .byte   0
-        .faraddr ch3_parts
-        .byte   0
-        .faraddr ch4_parts
-        .byte   0
-        .faraddr ch5_parts
-        .byte   0
-shapeTab: .faraddr ch0_shapes
-        .byte   0
-        .faraddr ch1_shapes
-        .byte   0
-        .faraddr ch2_shapes
-        .byte   0
-        .faraddr ch3_shapes
-        .byte   0
-        .faraddr ch4_shapes
-        .byte   0
-        .faraddr ch5_shapes
-        .byte   0
 
 ; copy both fighters' shapes into Game Pak RAM ($70:7000 / $70:9000); GSU must be idle
 loadShapes:

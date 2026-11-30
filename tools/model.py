@@ -17,7 +17,7 @@ stance pose; to_bone() converts to (s, o).
 
 Palette (one 16-colour OBJ palette per fighter):
     0 transparent | 1-3 skin d/m/l | 4-6 hair d/m/l | 7-9 outfit A | 10-12 outfit B
-    13 white (eyes, glints) | 14 trail | 15 outline
+    13 white (eyes, glints, strike trails) | 14 blood | 15 outline
 """
 import math
 
@@ -100,11 +100,13 @@ class Part:
         self.depth = depth          # draw-order bias (+ = drawn later / in front)
         self.polys = []             # (colour, [side-view points])
         self.nearonly = set()       # polygon indices left out of the far-side variant
+        self.faronly = set()        # ... and ones only the far-side variant draws (simpler stand-ins)
 
-    def poly(self, col, pts, outline=False, near_only=False):
+    def poly(self, col, pts, outline=False, near_only=False, far_only=False):
         h = hull(pts)
         if len(h) < 3: return self          # degenerate slice: nothing to draw
         if near_only: self.nearonly.add(len(self.polys))
+        if far_only: self.faronly.add(len(self.polys))
         if outline:
             self.polys.append((col | 0x80, grow(h, 1.0)))   # border pixels drawn in ink
         else:
@@ -375,12 +377,21 @@ def simplify(h, tol):
         h.pop(bi)
     return h
 
+DETAIL_MIN_AREA = 14        # design units^2 (about 3 screen pixels)
+
+def area(h):
+    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(h, h[1:] + h[:1]))) / 2
+
 def encode(part, scale_o, tol=None):
     """-> bytes for the Super FX: [npolys] then per polygon [colour, n, (s7, o4) * n]"""
     polys = []
-    for col, pts in part.polys:
+    for i, (col, pts) in enumerate(part.polys):
+        if i in getattr(part, "faronly", ()) and not getattr(part, "is_far", False): continue
         q = []
         h = hull(pts)
+        # frame-rate budget: an un-inked detail of only a few pixels costs the Super FX
+        # nearly as much to set up as a large polygon, so leave it out (never on heads)
+        if not col & 0x80 and part.name != "head" and area(h) < DETAIL_MIN_AREA and i not in getattr(part, "keep", ()): continue
         if tol: h = simplify(h, tol)
         for p in h:
             s, o = part.bone.to_bone(p)
@@ -396,9 +407,19 @@ def encode(part, scale_o, tol=None):
         for s7, o4 in q: out += bytes([s7 & 0xFF, o4 & 0xFF])
     return out
 
+def far_tol(ch, tol):
+    """far-side limbs are darker and half hidden: the sculpted standard simplifies
+    their outlines harder (fewer corners for the Super FX to transform)"""
+    st = STYLES[ch.get("model", ch["name"])]
+    return st.get("far_simplify", tol) if tol is not None else None
+
 def far_variant(part):
     q = Part(part.name, part.a, part.b, part.bone, part.side, part.depth)
-    q.polys = [(shift_far(c), pts) for i, (c, pts) in enumerate(part.polys) if i not in getattr(part, "nearonly", ())]
+    q.is_far = True
+    idx = [i for i in range(len(part.polys)) if i not in getattr(part, "nearonly", ())]
+    q.faronly = {j for j, i in enumerate(idx) if i in getattr(part, "faronly", ())}
+    q.polys = [(shift_far(part.polys[i][0]), part.polys[i][1]) for i in idx]
+    q.keep = {j for j, i in enumerate(idx) if i in getattr(part, "keep", ())}
     return q
 
 # ------------------------------------------------------------------ the six fighters
@@ -425,10 +446,9 @@ STYLES = {
                   costume=dict(guard="b", neckline=True, belt="hair", pads="b", wrist="b", boots="b", boot_top=0.10, fur="hair", pants="a"),
                   torso=["bust", "armor", "belt"], beltmat="hair", hair="braid", pads="b", wrist="b", lips="a",
                   chains=[(3, 16, 2.8, 2.6, "hair", -2), (16, 17, 2.6, 2.0, "hair", -2), (17, 18, 2.0, 1.2, "hair", -2)]),
-    "ROCCO": dict(v2=True, simplify=0.8, mats=dict(torso="a", legs="skin", shins="skin", feet="a"),
-                  costume=dict(tank=True, shorts="b", gloves="b"),
-                  torso=["tank", "abs"], hair="mohawk", head=["shades"], gloves="b", shorts="b", chains=[]),
-    "NOVA": dict(v2=True, simplify=0.8, mats=dict(torso="a", legs="a", shins="a", feet="skin"),
+    # JACK: the reference for the sculpted standard (sculpt.py)
+    "JACK": dict(sculpt=True, simplify=0.8, far_simplify=1.6),
+    "LUNA": dict(v2=True, simplify=0.8, mats=dict(torso="a", legs="a", shins="a", feet="skin"),
                  costume=dict(top_inflate=0.3, belt="b", pants="a", pants_inflate=1.4, hem=0.88, gathered=True),
                  torso=["bust", "belt"], beltmat="b", hair="ponytail", lips="a", baggy=True,
                  chains=[(3, 16, 2.6, 2.4, "hair", -2), (16, 17, 2.4, 1.8, "hair", -2), (17, 18, 1.8, 1.0, "hair", -2), (2, 19, 2.2, 1.6, "b", 1)]),
@@ -436,7 +456,10 @@ STYLES = {
 
 def parts_for(ch, F):
     J = F.fk(ch, ch["stance"])
-    st = STYLES[ch["name"]]
+    st = STYLES[ch.get("model", ch["name"])]
+    if st.get("sculpt"):
+        import sculpt
+        return sculpt.build(ch, J, st)
     if st.get("v2"):
         import anatomy
         return anatomy.build(ch, J, st)
@@ -468,7 +491,8 @@ def render(ch, F, J, pal, scale=0.93, flip=False, img=None, at=(0, 0)):
         order.append((z + bias * 8 / hu, q))
     order.sort(key=lambda t: t[0])
     for _, p in order:
-        data = encode(p, so, STYLES[ch["name"]].get("simplify"))
+        tol = STYLES[ch.get("model", ch["name"])].get("simplify")
+        data = encode(p, so, far_tol(ch, tol) if getattr(p, "is_far", False) else tol)
         A = scr(p.a); Bp = scr(p.b)
         dx, dy = Bp[0] - A[0], Bp[1] - A[1]
         L = math.hypot(dx, dy) or 1
@@ -491,7 +515,7 @@ def render(ch, F, J, pal, scale=0.93, flip=False, img=None, at=(0, 0)):
 
 def palette_rgb(ch, F):
     out = []
-    for c in F.fxpal(ch["colors"]):
+    for c in F.palettes(ch)[0]:
         r, g, b = (c & 31) << 3, ((c >> 5) & 31) << 3, ((c >> 10) & 31) << 3
         out.append((r, g, b))
     return out
@@ -499,8 +523,9 @@ def palette_rgb(ch, F):
 def part_bias(ch, p):
     """(near, far) depth bias of a part, as written to the part table"""
     if not p.side: return p.depth, p.depth
-    bn = {"uarm": 1, "farm": 2, "thigh": 0, "shin": 0}[p.name[:-1]]
-    if p.name.startswith("shin") and STYLES[ch["name"]].get("v2"): bn = 1   # knee: shin dome over the thigh end
+    st = STYLES[ch.get("model", ch["name"])]
+    bn = {"uarm": 1, "farm": 2, "thigh": 0, "shin": 0, "foot": 2}[p.name[:-1]]
+    if p.name.startswith("shin") and (st.get("v2") or st.get("sculpt")): bn = 1   # knee: shin dome over the thigh end
     return bn, bn - 3
 
 def export(ch, F):
@@ -508,11 +533,11 @@ def export(ch, F):
     so = 4 * F.SCALE
     blob = bytearray(); table = []
     for p in parts_for(ch, F):
-        tol = STYLES[ch["name"]].get("simplify")
+        tol = STYLES[ch.get("model", ch["name"])].get("simplify")
         offN = len(blob); blob += encode(p, so, tol)
         side = {None: 0, "n": 1, "f": 2}[p.side]
         if p.side:
-            offF = len(blob); blob += encode(far_variant(p), so, tol)
+            offF = len(blob); blob += encode(far_variant(p), so, far_tol(ch, tol))
             # depth bias by role, not by joint name: near limbs in front of the torso, far limbs behind
             bn, bf = part_bias(ch, p)
         else:

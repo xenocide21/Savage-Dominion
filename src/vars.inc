@@ -24,10 +24,6 @@ camYaw: .res 2          ; 0..255 (high byte kept 0)
 camX:   .res 2          ; camera position, hu relative to arena centre
 camZ:   .res 2
 camDist: .res 2
-m7x:    .res 2
-m7y:    .res 2
-m7h:    .res 2
-m7v:    .res 2
 panX:   .res 2
 loopCount: .res 2
 frameCount: .res 2
@@ -38,6 +34,8 @@ R0:     .res 2          ; per-fighter camera-space origin (right / forward), hu
 F0:     .res 2
 cD:     .res 1          ; cos/sin of (facing - camYaw)
 sD:     .res 1
+cDz:    .res 1          ; ... as used on jz (sign set so the n side faces the camera)
+sDz:    .res 1
 cA:     .res 1          ; cos/sin of camYaw
 sA:     .res 1
 yOff:   .res 2          ; per-fighter height offset (hu)
@@ -76,9 +74,9 @@ fTick:  .res 4
 fPtr:   .res 6          ; 24-bit pointer to the current joint frame (3 bytes each)
 fPal:   .res 4          ; palette set (0 normal, 1 alt costume)
 ; projected joints: 40 (2 fighters x 20)
-jSX:    .res 80
-jSY:    .res 80
-jFW:    .res 80
+jSX:    .res JBASE * 2
+jSY:    .res JBASE * 2
+jFW:    .res JBASE * 2
 ; ball records (max 80): key, sx, sy, size, tile/attr
 bKey:   .res 80
 bSX:    .res 160
@@ -129,7 +127,9 @@ rng:    .res 2
 hitStop: .res 2
 sparkJ: .res 2
 sparkT: .res 2
-lastNmi: .res 2
+padHead: .res 2         ; controller queue: written by the NMI, read by the main loop
+padTail: .res 2
+padQ:   .res PADQ_LEN * 4
 lineAng: .res 2
 dist:   .res 2
 hudChg: .res 2
@@ -161,13 +161,6 @@ backSetBit: .res 2
 upState: .res 1
 dl0:    .res 14 + 48 * 12
 dl1:    .res 14 + 48 * 12
-nM7x:   .res 2
-nM7y:   .res 2
-nM7h:   .res 2
-nM7v:   .res 2
-nPanX:  .res 2
-nYaw:   .res 2
-pYaw:   .res 2
 dbgBusy: .res 2
 curMinX: .res 2
 curMaxX: .res 2
@@ -182,6 +175,14 @@ bSX2:   .res 160
 bSY2:   .res 160
 bSz2:   .res 80
 dbgUp:  .res 2
+dbgUpN: .res 2          ; timing probes: NMI count at the last upload,
+dbgArrN: .res 2         ; ... when render reached its wait, at the kick, and the kick's scanline
+dbgKickN: .res 2
+dbgKickV: .res 2
+dbgLate: .res 2         ; per kick: render reached its wait N vblanks after the upload (> 0: CPU-bound)
+dbgLateN: .res 2        ; count of CPU-bound frames
+SCRLEN = 7 + 3 * FLOOR_BANDS
+scrTab: .res SCRLEN * 2 ; BG1 scroll HDMA tables (double buffered with the tiles)
 bShp:   .res 160
 fFlip:  .res 4
 shapeDirty: .res 1
@@ -195,8 +196,7 @@ fDashV: .res 4          ; dash speed (signed)
 fCombo: .res 4          ; hits in the current combo (attacker)
 chainFrom: .res 2
 comboT: .res 2
-fUsed1: .res 4          ; moves used once in the current combo (bit per move)
-fUsed2: .res 4          ; ... used twice (no more cancels into them)
+fUses:  .res 2 * MAXMOVES ; times each move has landed in the current combo (bytes)
 fBreak: .res 4          ; combo breakers left this round
 comboBuf: .res 32
 aiLv:   .res 2
@@ -219,7 +219,6 @@ finOrb: .res 2
 finP1: .res 2
 finP2: .res 2
 finP3: .res 2
-fUsed3: .res 4
 fBufV: .res 4          ; stick when the buffered button was pressed
 ; ---- menus / presentation
 dispMode: .res 2        ; 0 fight display (Mode 7 + Super FX), 1 menu display
