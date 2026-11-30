@@ -1,7 +1,6 @@
 ; =============================================================================
 ;  SAVAGE DOMINION - SNES, 65816 assembly (ca65)
 ;  Side-view fighter: polygon fighters drawn by the Super FX over a tiled stage.
-;  Built on Arena Fighter FX (MIT).
 ;
 ;  Mode 1 screen: BG1 lamps / barrier / floor, BG2 far wall and crowd, BG3 HUD,
 ;  sprites for fighters and shadows.  HDMA: ch1 BG1 scroll per floor line
@@ -208,13 +207,13 @@ nmi:
         stx     DAS0L
         lda     #$01
         sta     MDMAEN
-@skip:  ; home-screen logo band (BG3 rows 22..26)
+@skip:  ; home-screen logo band (BG3 rows 21..27)
         lda     bandDirty
         beq     :+
         stz     bandDirty
         lda     #$80
         sta     VMAIN
-        ldx     #$5800 + 22 * 32
+        ldx     #$5800 + 21 * 32
         stx     VMADDL
         ldx     #$1801
         stx     DMAP0
@@ -222,7 +221,7 @@ nmi:
         stx     A1T0L
         lda     #^bandBuf
         sta     A1B0
-        ldx     #5 * 32 * 2
+        ldx     #7 * 32 * 2
         stx     DAS0L
         lda     #$01
         sta     MDMAEN

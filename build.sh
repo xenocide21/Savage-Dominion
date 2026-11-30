@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the SNES arena fighter.  Requires ca65/ld65 (cc65 suite), python3 + Pillow.
+# Build Savage Dominion (SNES, Super FX).  Requires ca65/ld65 (cc65 suite), python3 + Pillow.
 set -e
 cd "$(dirname "$0")"
 mkdir -p build preview
@@ -12,7 +12,7 @@ cd build
 for f in ../src/main.s assets.s fighters.s menu_art.s; do
   ca65 --cpu 65816 -I . -I ../src --bin-include-dir . -g -o $(basename $f .s).o $f
 done
-ld65 -C snes.cfg --dbgfile game.dbg -m game.map -o ../arena.sfc *.o
+ld65 -C snes.cfg --dbgfile game.dbg -m game.map -o ../savage_dominion.sfc *.o
 cd ..
-python3 tools/checksum.py arena.sfc
-ls -la arena.sfc
+python3 tools/checksum.py savage_dominion.sfc
+ls -la savage_dominion.sfc

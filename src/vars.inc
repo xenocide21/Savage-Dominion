@@ -261,5 +261,5 @@ pauseSlot: .res 2
 bandDirty: .res 2
 .segment "BSS7E"
 scrBuf: .res 32 * 28 * 2
-bandBuf: .res 5 * 32 * 2
+bandBuf: .res 7 * 32 * 2         ; home-screen band: the 6-row logo + PRESS START
 .segment "BSS"

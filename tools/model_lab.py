@@ -34,7 +34,7 @@ def quant(J):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("names", nargs="*", default=["VALKA"])
+    ap.add_argument("names", nargs="*", default=["LUNA"])
     ap.add_argument("--yaw", default="0")
     ap.add_argument("--poses", default=",".join(POSES))
     ap.add_argument("--scale", type=float, default=1.0)

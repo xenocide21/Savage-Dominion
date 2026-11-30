@@ -19,4 +19,4 @@ import re
 for l in open('../build/game.dbg'):
     if l.startswith('sym') and 'name=\"loopCount\"' in l:
         print('%X' % int(re.search(r'val=0x([0-9A-Fa-f]+)', l).group(1), 16)); break")
-SNES_WATCH=$W SNES_WATCHOUT=w.txt SNES_LOOPS=$A ../../tools/snestest ../arena.sfc $1 $2 $3 2>&1 | grep -v Map_
+SNES_WATCH=$W SNES_WATCHOUT=w.txt SNES_LOOPS=$A ../../tools/snestest ../savage_dominion.sfc $1 $2 $3 2>&1 | grep -v Map_
