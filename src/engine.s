@@ -1384,7 +1384,7 @@ finHit:
         lda     #2                      ; spark on the victim's chest
         cpy     #0
         beq     :+
-        lda     #42
+        lda     #JBASE + 2
 :       sta     sparkJ
         lda     #12
         sta     sparkT
@@ -1723,16 +1723,31 @@ collide:
         ora     fY+2
         cmp     #24
         bcs     @done
+        ; how close they can stand: the sum of the two fighters' body radii
+        lda     fChar
+        and     #$00FF
+        tay
+        lda     radTab,y
+        and     #$00FF
+        sta     tmp5
+        lda     fChar+2
+        and     #$00FF
+        tay
+        lda     radTab,y
+        and     #$00FF
+        clc
+        adc     tmp5
+        sta     tmp5
         lda     dist
         bmi     :+
-        cmp     #36
+        cmp     tmp5
         bcs     @done
-:       lda     #36
+:       lda     tmp5
         sec
         sbc     dist
-        cmp     #36
+        cmp     tmp5
         bcc     :+
-        lda     #36
+        lda     tmp5
 :       asl     a
         asl     a
         asl     a
@@ -1874,11 +1889,26 @@ hitCheck:
 :       lda     fLevel,x
         cmp     #9
         bne     @boxes
-        ; throw range: in front, close
+        ; throw range: in front, close (reach grows with the two body radii)
+        lda     fChar
+        and     #$00FF
+        tay
+        lda     radTab,y
+        and     #$00FF
+        sta     tmp0
+        lda     fChar+2
+        and     #$00FF
+        tay
+        lda     radTab,y
+        and     #$00FF
+        clc
+        adc     tmp0
+        adc     #4
+        sta     tmp0                    ; (36 + 4 for two 18s: as before)
         lda     tmp4
         sec
         sbc     #8
-        cmp     #40
+        cmp     tmp0
         bcs     @miss
         jmp     resolveHit
 @miss:  rts
@@ -2043,22 +2073,23 @@ resolveHit:
         .a16
         lda     #1
         sta     fHitDone,x
-        ; spark on the striking joint (index into the projected joint arrays)
-        ldy     #MR_HJ
+        ; blood on the victim, where the blow lands: head (high), chest (mid,
+        ; throws), knee (low).  Index into the projected joint arrays (joint * 2)
+        ldy     #MR_LVL
         lda     [mp],y
         and     #$00FF
-        ldy     #0
-:       cmp     #3
-        bcc     :+
-        sbc     #3
-        iny
-        iny
-        bra     :-
-:       tya
-        cpx     #0
-        beq     :+
+        tay
+        lda     #1 * 2                  ; mid / throw: chest
+        cpy     #0
+        bne     :+
+        lda     #3 * 2                  ; high: head
+:       cpy     #2
+        bne     :+
+        lda     #11 * 2                 ; low: near knee
+:       cpx     #0
+        bne     :+
         clc
-        adc     #40
+        adc     #JBASE                  ; attacker is P1: the victim is P2
 :       sta     sparkJ
         lda     #12
         sta     sparkT

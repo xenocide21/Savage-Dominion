@@ -251,17 +251,20 @@ for y in range(16):
         if ((x + 0.5 - 16) / 15) ** 2 + ((y + 0.5 - 8) / 6) ** 2 <= 1: sp[x, y] = 1
 place(16, obj_tiles(sh.crop((0, 0, 16, 16))), ("SH", 0, 0))
 place(16, obj_tiles(sh.crop((16, 0, 32, 16))), ("SH", 1, 0))
-# hit spark (16x16) 3 frames
+# blood splatter (16x16) 3 frames: a ragged pool with drips running down
 for f in range(3):
     im = Image.new("P", (16, 16), 0); p = im.load()
-    rad = 3 + f * 2.5
+    rad = 3.5 + f * 2.2
     for y in range(16):
         for x in range(16):
             dx, dy = x + 0.5 - 8, y + 0.5 - 8
-            d = math.hypot(dx, dy)
-            ang = math.atan2(dy, dx)
-            spike = rad * (0.6 + 1.0 * abs(math.cos(ang * 2)) ** 6)
-            if d < min(spike, 7.8): p[x, y] = 3 if d < rad * 0.5 else (2 if d < rad else 1)
+            # wider sideways, stretched downward where the drips run
+            down = max(dy, 0.0)
+            drip = 1.0 + 0.9 * max(0.0, math.cos(dx * 1.9)) ** 4 * min(1.0, down / 4.0)
+            d = math.hypot(dx * 0.9, dy * (0.8 if dy < 0 else 0.6)) / drip
+            ragged = 0.85 + 0.15 * math.sin(math.atan2(dy, dx) * 7 + f)
+            if d < rad * ragged + 1.0 and d < 7.8:
+                p[x, y] = 3 if d < rad * 0.45 else (2 if d < rad * 0.8 else 1)
     place(16, obj_tiles(im), ("SP", f, 0))
 objvram = bytearray()
 for gy in range(32):

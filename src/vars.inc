@@ -34,6 +34,8 @@ R0:     .res 2          ; per-fighter camera-space origin (right / forward), hu
 F0:     .res 2
 cD:     .res 1          ; cos/sin of (facing - camYaw)
 sD:     .res 1
+cDz:    .res 1          ; ... as used on jz (sign set so the n side faces the camera)
+sDz:    .res 1
 cA:     .res 1          ; cos/sin of camYaw
 sA:     .res 1
 yOff:   .res 2          ; per-fighter height offset (hu)
@@ -72,9 +74,9 @@ fTick:  .res 4
 fPtr:   .res 6          ; 24-bit pointer to the current joint frame (3 bytes each)
 fPal:   .res 4          ; palette set (0 normal, 1 alt costume)
 ; projected joints: 40 (2 fighters x 20)
-jSX:    .res 80
-jSY:    .res 80
-jFW:    .res 80
+jSX:    .res JBASE * 2
+jSY:    .res JBASE * 2
+jFW:    .res JBASE * 2
 ; ball records (max 80): key, sx, sy, size, tile/attr
 bKey:   .res 80
 bSX:    .res 160
@@ -173,6 +175,12 @@ bSX2:   .res 160
 bSY2:   .res 160
 bSz2:   .res 80
 dbgUp:  .res 2
+dbgUpN: .res 2          ; timing probes: NMI count at the last upload,
+dbgArrN: .res 2         ; ... when render reached its wait, at the kick, and the kick's scanline
+dbgKickN: .res 2
+dbgKickV: .res 2
+dbgLate: .res 2         ; per kick: render reached its wait N vblanks after the upload (> 0: CPU-bound)
+dbgLateN: .res 2        ; count of CPU-bound frames
 SCRLEN = 7 + 3 * FLOOR_BANDS
 scrTab: .res SCRLEN * 2 ; BG1 scroll HDMA tables (double buffered with the tiles)
 bShp:   .res 160

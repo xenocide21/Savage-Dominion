@@ -66,7 +66,7 @@ for ln in open(script):
     p = ln.split()
     if not p: continue
     if p[0] == "shot": shots.add(int(p[1])); continue
-    if p[0] == "poke": pokes.append((int(p[1]), int(p[2], 0), int(p[3], 0))); continue
+    if p[0] == "poke": pokes.append((int(p[1]), p[2], int(p[3], 0))); continue   # address: number or sym[+n]
     port = 0; b = p[2] if len(p) > 2 else ""
     if b.startswith("2:"): port, b = 1, b[2:]
     holds.append((int(p[0]), int(p[1]), port, sum(1 << BTN[c] for c in b)))
@@ -86,6 +86,11 @@ if os.path.exists(dbg):
     for l in open(dbg):
         m = re.search(r'^sym.*name="([^"]+)".*val=0x([0-9A-Fa-f]+)', l)
         if m: syms[m.group(1)] = int(m.group(2), 16) & 0x1FFFF
+def addr(a):
+    if a[0].isdigit(): return int(a, 0)
+    n, _, k = a.partition("+")
+    return syms[n] + (int(k, 0) if k else 0)
+pokes = [(pf, addr(a), v) for pf, a, v in pokes]
 FXDBG = os.environ.get("FXDBG")           # "frame": dump the Super FX PC histogram from that frame on
 for f in range(nframes):
     if FXDBG and f == int(FXDBG) and hasattr(lib, "fxdbg_clear"): lib.fxdbg_clear()

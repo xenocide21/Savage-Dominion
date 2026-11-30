@@ -32,7 +32,7 @@ readPads:                           ; take the oldest queued sample (one per log
 ; palettes: fighter 0 -> OBJ 0,1 ; fighter 1 -> OBJ 2,3 (alt costume if same character)
 loadFighterPalettes:
         .a8
-        ; OBJ palette 2: hit flash (white-hot)
+        ; OBJ palette 2: hit flash (blood-red tint)
         lda     #$A0
         sta     CGADD
         ldx     #0
@@ -80,7 +80,7 @@ onePal:
         rts
 flashPal: .word 0
         .repeat 15, i
-        .word   ((31 - (14 - i) / 3) << 10) | ((31 - (14 - i) / 4) << 5) | 31
+        .word   ((i / 4) << 10) | ((i / 4) << 5) | (16 + i)
         .endrepeat
 
 ; lineAng = angle of (p2 - p1)

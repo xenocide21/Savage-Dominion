@@ -20,7 +20,7 @@ def pose_joints(ch, name):
         keys = F.move_keys(ch, mv); fr = F.bake(ch, F.expand(ch, keys))
         a, b = F.active_window(ch, keys, mv["hj"]) if mv["lvl"] != 9 else (keys[0][0], keys[0][0] + 1)
         return fr[min(len(fr) - 1, (a + b) // 2)], mv["name"]
-    fr = F.bake(ch, F.expand(ch, F.ANIMS[name]))
+    fr = F.bake(ch, F.expand(ch, F.anims_for(ch)[name]))
     return fr[min(len(fr) - 1, len(fr) // 2 if name not in ("fall", "jump") else len(fr) - 1)], name
 
 def yawed(J, deg):

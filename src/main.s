@@ -20,7 +20,7 @@
 .import bg_pal, font2, bar2, obj_tiles
 .import gsu_code, gsu_circ, sin8, cos8, recip, atan64, scale8
 .import palTab, ballListTab, moveTab, segTab, partTab, shapeTab, animTabLo, animTabBk
-.import inTab, aiTab, aiChTab, finTab, finNameTab, finLoTab, finHiTab, finSeqTab, styleTab
+.import inTab, aiTab, aiChTab, finTab, finNameTab, finLoTab, finHiTab, finSeqTab, styleTab, radTab
 .import fighterNames, animLoop, ballCount, segCount
 .export frameCount
 
@@ -182,6 +182,8 @@ nmi:
         sta     backSetBit+1
         stz     upState
         inc     dbgUp
+        lda     nmiFlag
+        sta     dbgUpN
 @common:
         ; fighter palettes (after a character change)
         lda     palDirty
@@ -358,7 +360,7 @@ loadGraphics:
         lda     #$00
         stz     CGDATA
         stz     CGDATA
-        ; OBJ palette 3: hit sparks (white/yellow/orange)
+        ; OBJ palette 3: blood splatter (dark red edge, bright red core)
         lda     #$B0
         sta     CGADD
         ldx     #0
@@ -399,7 +401,7 @@ loadGraphics:
         stz     BG3VOFS
         rts
 
-sparkPal: .word $0000, $7FFF, $3BFF, $11FF
+sparkPal: .word $0000, $0006, $0011, $001D      ; blood: dark edge, mid, bright core
 
 ; -----------------------------------------------------------------------------
 ; HDMA: ch1 BG1HOFS per line (table built by the renderer), ch2 CGADSUB + COLDATA,

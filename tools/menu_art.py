@@ -358,7 +358,7 @@ def main():
         for i, c in enumerate(cols): cg[p * 4 + 1 + i] = c5(*c)
     for i, c in enumerate(SCEN): cg[16 + 1 + i] = c5(*c)
     for ci, ch in enumerate(F.ROSTER[:6]):
-        fp = F.fxpal(ch["colors"])
+        fp = F.palettes(ch)[0]
         for i in range(1, 16): cg[(2 + ci) * 16 + i] = fp[i]
     open(os.path.join(OUT, "menu_pal.bin"), "wb").write(b"".join(bytes([c & 0xFF, c >> 8]) for c in cg))
     # sky gradient: HDMA mode 3 to CGADD (CGADD, CGADD, CGDATA, CGDATA), 2 lines per entry
