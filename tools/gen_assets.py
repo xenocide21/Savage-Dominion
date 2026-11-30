@@ -285,6 +285,17 @@ for st in range(4):
         # a lobe or two running off along the floor on the bigger stages
     for k in range(4):
         place(16, obj_tiles(im.crop((k * 16, 0, k * 16 + 16, 16))), ("PL", st, k))
+# muzzle flash (16x16, 2 frames): a hot white core, yellow, orange spikes
+for f in range(2):
+    im = Image.new("P", (16, 16), 0); p = im.load()
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x + 0.5 - 8, y + 0.5 - 8
+            a = math.atan2(dy, dx); r = math.hypot(dx, dy)
+            spike = (0.55 + 0.45 * abs(math.cos(a * 3))) * (7.6 if f == 0 else 4.6)
+            if r < spike:
+                p[x, y] = 3 if r < spike * 0.35 else (2 if r < spike * 0.7 else 1)
+    place(16, obj_tiles(im), ("MZ", f, 0))
 objvram = bytearray()
 for gy in range(32):
     for gx in range(16):
@@ -316,6 +327,8 @@ blob("gsu_circ", rcp + circ, 15)        # $2000 reciprocals, $2200 circle table
 consts["SHADOW_TILE"] = objtile[("SH", 0, 0)]
 consts["SHADOW_TILE2"] = objtile[("SH", 1, 0)]
 consts["SPARK_TILE"] = objtile[("SP", 0, 0)]
+consts["MUZ_TILE"] = objtile[("MZ", 0, 0)]
+consts["MUZ_TILE1"] = objtile[("MZ", 1, 0)]
 for _st in range(4):
     for _k in range(4): consts["POOL_%d_%d" % (_st, _k)] = objtile[("PL", _st, _k)]
 consts["SPARK_TILE1"] = objtile[("SP", 1, 0)]

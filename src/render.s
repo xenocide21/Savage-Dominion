@@ -1060,6 +1060,27 @@ buildOAM:
         sta     tmp1
         stz     tmp3
         jsr     emitSpr
+        ; muzzle flash (in front of the fighters)
+        lda     muzT
+        beq     @gore
+        ldy     #MUZ_TILE
+        cmp     #4
+        bcs     :+
+        ldy     #MUZ_TILE1
+:       tya
+        ora     #(2 << 9) | $3000       ; palette 2: orange / yellow / white
+        sta     tmp2
+        ldy     muzJ
+        lda     jSX,y
+        sec
+        sbc     #8
+        sta     tmp0
+        lda     jSY,y
+        sec
+        sbc     #8
+        sta     tmp1
+        stz     tmp3
+        jsr     emitSpr
 @gore:  ; a Fatality's lasting splatter on the ruined head
         lda     goreJ
         beq     @fig
@@ -1554,6 +1575,10 @@ trailUpdate:
         cmp     #ST_ATTACK
         bne     @clear
         jsr     setMovePtr
+        ldy     #MR_FLAGS               ; a gunshot leaves a muzzle flash, not a trail
+        lda     [mp],y
+        and     #MVF_SHOT
+        bne     @clear
         ldy     #MR_A1
         lda     [mp],y
         and     #$00FF

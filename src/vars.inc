@@ -99,6 +99,7 @@ fZF:    .res 4
 fPush:  .res 4
 fPushA: .res 4
 fHitDone: .res 4
+fShot:  .res 4          ; this attack's shot has been fired (muzzle flash once)
 fCrouch: .res 4
 fGuard: .res 4
 fWins:  .res 4
@@ -212,8 +213,11 @@ finHitF: .res 2
 finHitOK: .res 2
 finVHit: .res 2         ; Fatality: victim's reaction anim to scripted blows (0 = normal hits)
 finKill: .res 2
+finGun:  .res 2         ; Fatality: the scripted blows are gunshots (muzzle flash, bang)
 goreJ:  .res 2
-poolT:  .res 2          ; ticks since the Fatality kill (blood pool under the corpse), 0 = none          ; Fatality: joint (index + 2) wearing a lasting splatter, 0 = none         ; Fatality: the current anim's blow is the killing one
+poolT:  .res 2
+muzT:   .res 2          ; muzzle flash ticks left
+muzJ:   .res 2          ; its joint (projected joint index * 2)          ; ticks since the Fatality kill (blood pool under the corpse), 0 = none          ; Fatality: joint (index + 2) wearing a lasting splatter, 0 = none         ; Fatality: the current anim's blow is the killing one
 camOrbit: .res 2
 dimT:   .res 2
 aiSeqI: .res 4

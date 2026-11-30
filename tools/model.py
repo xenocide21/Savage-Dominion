@@ -448,6 +448,7 @@ STYLES = {
                   chains=[(3, 16, 2.8, 2.6, "hair", -2), (16, 17, 2.6, 2.0, "hair", -2), (17, 18, 2.0, 1.2, "hair", -2)]),
     # JACK: the reference for the sculpted standard (sculpt.py)
     "JACK": dict(sculpt=True, simplify=0.8, far_simplify=1.6),
+    "VERA": dict(sculpt=True, simplify=0.8, far_simplify=1.6),
     "LUNA": dict(v2=True, simplify=0.8, mats=dict(torso="a", legs="a", shins="a", feet="skin"),
                  costume=dict(top_inflate=0.3, belt="b", pants="a", pants_inflate=1.4, hem=0.88, gathered=True),
                  torso=["bust", "belt"], beltmat="b", hair="ponytail", lips="a", baggy=True,

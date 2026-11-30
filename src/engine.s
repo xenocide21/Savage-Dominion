@@ -166,6 +166,7 @@ newRound:
         stz     sparkT
         stz     goreJ
         stz     poolT
+        stz     muzT
         stz     comboT
         stz     comboBuf
         stz     finPhase
@@ -830,6 +831,7 @@ startAttack:
         lda     #ST_ATTACK
         sta     fState,x
         stz     fHitDone,x
+        stz     fShot,x
         stz     fTimer,x
         stz     fDownT,x
         stz     fGuard,x
@@ -865,6 +867,7 @@ stAttack:
         .a16
         inc     fTimer,x
         jsr     setMovePtr
+        jsr     shotFire                ; a sidearm shot: flash and bang on its first active frame
         lda     fAir,x
         beq     @ground
         ; air attack: keep flying
@@ -1158,6 +1161,7 @@ startFinisher:
         stz     finWait
         stz     finVHit
         stz     finKill
+        stz     finGun
         lda     #$FF
         sta     finHitF
         lda     #SFX_CONFIRM
@@ -1214,7 +1218,7 @@ finStep:
         sta     finP3
         lda     a:0,y
         and     #$00FF
-        cmp     #15
+        cmp     #17
         bcc     :+
         lda     #0
 :       asl     a
@@ -1232,6 +1236,7 @@ finStep:
 finOps: .word   .loword(fopEnd), .loword(fopAnim), .loword(fopWait), .loword(fopDim), .loword(fopLaunch)
         .word   .loword(fopJump), .loword(fopSlow), .loword(fopName), .loword(fopFinal), .loword(fopOrbit)
         .word   .loword(fopVAnim), .loword(fopVHit), .loword(fopPose), .loword(fopFAnim), .loword(fopKO)
+        .word   .loword(fopVTurn), .loword(fopGunOn)
 
 fopEnd: lda     finPtr
         sec
@@ -1247,6 +1252,16 @@ fopVAnim:                               ; the victim plays one of its base anims
         lda     finP1
         jsr     setAnim
         plx
+        jmp     finStep
+fopVTurn:                               ; the victim is turned to face away
+        lda     fFace,y
+        eor     #$0080
+        and     #$00FF
+        sta     fFace,y
+        jmp     finStep
+fopGunOn:                               ; from here the scripted blows are gunshots
+        lda     #1
+        sta     finGun
         jmp     finStep
 fopVHit:                                ; victim's reaction to the scripted blows
         lda     finP1
@@ -1459,12 +1474,24 @@ finHit:
         sta     sparkT
         lda     #3
         sta     hitStop
-        lda     fCombo,x
+        lda     finGun                  ; a gunshot: muzzle flash at the killer's gun
+        beq     @fist
+        lda     #19 * 2
+        cpx     #0
+        beq     :+
+        clc
+        adc     #JBASE
+:       sta     muzJ
+        lda     #7
+        sta     muzT
+        lda     #SFX_SHOT
+        bra     :+
+@fist:  lda     fCombo,x
         lsr     a
         lda     #SFX_HIT
         bcc     :+
         lda     #SFX_HITHV
-:       jsr     playSfx
+:       jsr     playSfx                 ; (the gunshot joins here)
         txa
         eor     #2
         tay
@@ -1483,15 +1510,50 @@ finHit:
         plx
         rts
 
-; the Fatality blood pool keeps spreading (poolT counts up from the kill)
+; the Fatality blood pool keeps spreading (poolT counts up from the kill); the
+; muzzle flash dies away
 poolTick:
         .a16
-        lda     poolT
+        lda     muzT
+        beq     :+
+        dec     muzT
+:       lda     poolT
         beq     :+
         cmp     #255
         bcs     :+
         inc     poolT
 :       rts
+
+; X = attacker, mp = its move.  A move flagged MVF_SHOT fires when its active window
+; opens: muzzle flash at the gun's muzzle (joint 19) and the shot sound, hit or miss.
+; The hit itself is the move's long hitbox (hitscan), checked like any other.
+shotFire:
+        .a16
+        ldy     #MR_FLAGS
+        lda     [mp],y
+        and     #MVF_SHOT
+        beq     @no
+        lda     fShot,x
+        bne     @no
+        ldy     #MR_A0
+        lda     [mp],y
+        and     #$00FF
+        cmp     fFrame,x
+        beq     :+
+        bcs     @no
+:       lda     #1
+        sta     fShot,x
+        lda     #19 * 2
+        cpx     #0
+        beq     :+
+        clc
+        adc     #JBASE
+:       sta     muzJ
+        lda     #7
+        sta     muzT
+        lda     #SFX_SHOT
+        jmp     playSfx
+@no:    rts
 
 ; the killing blow of a Fatality.  X = killer
 finDeath:
@@ -1516,6 +1578,7 @@ finDeath:
         sta     slowmo
         stz     finVHit
         stz     finKill
+        stz     finGun
         phx
         tyx
         lda     #AN_V_DEAD

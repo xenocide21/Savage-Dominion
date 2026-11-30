@@ -32,7 +32,7 @@ readPads:                           ; take the oldest queued sample (one per log
 ; palettes: fighter 0 -> OBJ 0,1 ; fighter 1 -> OBJ 2,3 (alt costume if same character)
 loadFighterPalettes:
         .a8
-        ; OBJ palette 2: hit flash (blood-red tint)
+        ; OBJ palette 2: muzzle flash
         lda     #$A0
         sta     CGADD
         ldx     #0
@@ -78,9 +78,9 @@ onePal:
         and     #$1F
         bne     :-
         rts
-flashPal: .word 0
-        .repeat 15, i
-        .word   ((i / 4) << 10) | ((i / 4) << 5) | (16 + i)
+flashPal: .word 0, $0A3F, $2B9F, $73FF     ; muzzle flash: orange, yellow, white
+        .repeat 12
+        .word   0
         .endrepeat
 
 ; lineAng = angle of (p2 - p1)
