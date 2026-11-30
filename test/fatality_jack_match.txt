@@ -1,0 +1,17 @@
+# Jack's Fatality on match point in a real round: practice start, then VS mode, P1 one round up, P2 at 3 HP; a jab decides it
+220 222 S
+280 282 S
+300 302 D
+320 322 a
+360 362 a
+400 402 L
+430 432 a
+590 625 R
+poke 662 gmode 1
+poke 662 fWins 1
+poke 662 fHP+2 3
+664 666 y
+700 703 R
+707 710 R
+714 717 R
+721 724 y

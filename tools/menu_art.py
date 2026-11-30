@@ -302,6 +302,7 @@ def movelist_text(ch):
     put("")
     put(" MOVE              INPUT")
     for m in ms:
+        if not m["inputs"]: continue            # script-only (Fatality pieces)
         prim = [i for i in m["inputs"] if ">" not in i]
         chain = [i for i in m["inputs"] if ">" in i]
         inp = ""

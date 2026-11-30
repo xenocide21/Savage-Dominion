@@ -41,7 +41,8 @@ def rot_x(v, deg):      # roll: rotates +y toward +z
 POSE_KEYS = ["py", "px", "pz", "lean", "twist", "head",
              "nsh", "nsr", "nel", "fsh", "fsr", "fel",
              "nhp", "nhr", "nkn", "fhp", "fhr", "fkn", "spin",
-             "nan", "fan"]      # ankle: extra toe-down angle on top of the automatic rule
+             "nan", "fan",      # ankle: extra toe-down angle on top of the automatic rule
+             "gun"]             # sidearm: 0 in the thigh holster .. 1 in the near (rear) hand
 def pose(**kw):
     p = {k: 0.0 for k in POSE_KEYS}
     p.update(kw)
@@ -89,7 +90,36 @@ def fk(ch, p, hairlag=(0, 0, 0)):
         J[16 + i] = v_add(v_add(J[anchor], S(o)), v_mul(hairlag, 0.6 + 0.4 * i))
     for i in range(len(ch["extra"]), 4):
         J[16 + i] = J[3]
+    if ch.get("style", {}).get("hair") == "vbraid":     # the braid's end hangs with gravity
+        L = math.sqrt(sum((J[17][i] - J[16][i]) ** 2 for i in range(3))) or 1.0
+        d = tuple((J[17][i] - J[16][i]) / L for i in range(3))
+        d = (d[0] * 0.45, d[1] * 0.45 - 0.55, d[2] * 0.45)
+        n = math.sqrt(sum(c * c for c in d)) or 1.0
+        e = v_add(J[16], v_mul(d, L / n))
+        floor = min(J[12][1], J[15][1]) - B.get("ankle", 3.0) + 1.0
+        J[17] = (e[0], max(e[1], floor), e[2])
+    if "gun" in ch:                     # a sidearm on joints 18 (grip) -> 19 (muzzle)
+        J[18], J[19] = gun_joints(ch, p, J)
     return J
+
+def gun_joints(ch, p, J):
+    """the pistol: holstered on the outside of the near thigh (muzzle down), or held in
+    the near hand pointing along the forearm; p["gun"] blends the two (the draw)"""
+    G = ch["gun"]
+    def unit(a, b):
+        d = v_add(b, v_mul(a, -1.0)); L = math.sqrt(sum(c * c for c in d)) or 1.0
+        return v_mul(d, 1.0 / L)
+    hip, kne = J[10], J[11]
+    td = unit(hip, kne)
+    hg = v_add(v_add(hip, v_mul(td, G["holster_t"] * ch["body"]["leg"])), (-G["holster_back"], 0.0, G["holster_out"]))
+    hm = v_add(hg, v_mul(td, G["barrel"]))
+    el, hn = J[5], J[6]
+    fd = unit(el, hn)
+    ag = v_add(hn, v_mul(fd, G["grip"]))
+    am = v_add(ag, v_mul(fd, G["barrel"]))
+    g = max(0.0, min(1.0, p.get("gun", 0.0)))
+    mixv = lambda a, b: tuple(a[i] + (b[i] - a[i]) * g for i in range(3))
+    return mixv(hg, ag), mixv(hm, am)
 
 # ankle range, as the angle between the shin (pointing down the leg) and the foot
 ANKLE_MIN, ANKLE_MAX = 40.0, 165.0
@@ -257,6 +287,27 @@ fighter(name="LUNA", caption="CAPOEIRA", styleName="Capoeira", mats=dict(top=2, 
         stance=pose(py=-9, lean=10, nsh=40, nel=40, fsh=20, fel=50, nhp=34, nkn=34, fhp=-26, fkn=30, nhr=6, fhr=6, head=-4),
         speed=1.1, power=0.9, weight=0.9)
 
+# 7 VERA VOLKOVA - THE RED WOLF: combat Sambo soldier.  Auburn braid, charcoal fitted
+# top, olive tactical trousers with knee pads, black boots and fingerless gloves, a red
+# armband, and a P226-style sidearm in a thigh holster (gun joints 18-19, see gun_joints)
+fighter(name="VERA", caption="SAMBO", styleName="Combat Sambo", mats=dict(top=2, hip=3, thigh=3, shin=3, feet=2, uarm=0, farm=0, hand=2), male=False,
+        body=dict(leg=23.0, ankle=2.7, footl=6.8, torso=21.5, neck=4.8, headr=7.0, shw=8.8, hipw=6.2, uarm=13.6, farm=12.2, chestr=8.4, headsz=7.4, hipr=8.4, waist=5.8),
+        colors=[((150, 92, 78), (228, 170, 140), (252, 214, 188)),     # skin: fair
+                ((84, 22, 16), (164, 50, 28), (220, 104, 60)),         # hair: auburn (and the red armband)
+                ((20, 22, 28), (50, 54, 62), (104, 110, 122)),         # top, boots, gloves, holster, pistol: charcoal / black
+                ((48, 54, 34), (92, 100, 62), (146, 154, 102))],       # trousers: olive drab
+        alt=[((150, 92, 78), (228, 170, 140), (252, 214, 188)),
+             ((110, 98, 78), (192, 178, 140), (240, 230, 196)),       # mirror match: platinum hair
+             ((20, 22, 28), (50, 54, 62), (104, 110, 122)),
+             ((108, 84, 54), (168, 136, 92), (218, 192, 144))],       # ... and desert tan trousers
+        extra=[(3, (1.6, -7.6, 7.0)), (3, (7.6, -16.4, 8.0)), (0, (0, 0, 0)), (0, (0, 0, 0))],   # braid, then the gun (overwritten)
+        gun=dict(holster_t=0.22, holster_back=1.0, holster_out=4.6, grip=1.6, barrel=7.4),
+        style=dict(hair="vbraid", acc="sidearm"),
+        radius=19,
+        stance=pose(py=-5, spin=-38, twist=-10, lean=9, head=-4, fsh=88, fel=26, fsr=10, nsh=22, nel=140, nsr=8,
+                    nhp=-14, nkn=12, fhp=22, fkn=26, nan=6),
+        speed=1.05, power=1.0, weight=0.95)
+
 def active_window(ch, keys, hj):
     """hit frames = where the striking joint reaches furthest forward (between the
     wind-up keyframe and the recovery keyframe), so every move's reach matches its look"""
@@ -315,6 +366,8 @@ def build_balls(ch):
         bl += [(3, 16, 0.5, 7.0, 1), (16, 16, 0, 4.5, 1), (16, 17, 0.5, 3.6, 1), (17, 17, 0, 3.4, 1), (17, 18, 0.5, 3.0, 1), (18, 18, 0, 3.4, 1)]
     if h == "mohawk":
         bl += [(16, 16, 0, 3.6, 1), (16, 17, 0.5, 3.4, 1), (17, 17, 0, 3.0, 1), (18, 18, 0, 3.0, 1), (16, 18, 0.5, 3.4, 1)]
+    if h == "vbraid":                  # a single braid on joints 16-17
+        bl += [(3, 16, 0.5, 6.0, 1), (16, 16, 0, 3.2, 1), (16, 17, 0.5, 2.6, 1), (17, 17, 0, 2.4, 1)]
     if h == "ponytail":
         bl += [(3, 16, 0.4, 7.0, 1), (16, 16, 0, 3.8, 1), (16, 17, 0.5, 3.4, 1), (17, 17, 0, 3.2, 1), (18, 18, 0, 2.8, 1)]
     a = st["acc"]
@@ -329,6 +382,8 @@ def build_balls(ch):
         bl += [(4, 4, 0, 7.5, 3), (7, 7, 0, 7.5, 3), (19, 19, 0, 4.0, 3)]
     if a == "gloves":
         bl += [(6, 6, 0, 6.2, 3), (9, 9, 0, 6.2, 3), (19, 19, 0, 2.6, 2)]   # shades = small dark ball
+    if a == "sidearm":                 # the pistol, wherever it is
+        bl += [(18, 19, 0.5, 3.2, 2), (18, 18, 0, 2.6, 2)]
     if a == "scarf":
         bl += [(2, 19, 0.5, 3.6, 3), (19, 19, 0, 3.4, 3), (1, 1, 0, 0.1, 3)]
     return bl
@@ -347,11 +402,11 @@ def P(**kw): return kw
 
 GAME_SPEED = 1.32       # MMA pace: every attack / walk cycle plays this much faster
 
-def M(name, inputs, keys, hj, lvl, dmg, react=0, adv=-4, step=3, label=None, box=None):
+def M(name, inputs, keys, hj, lvl, dmg, react=0, adv=-4, step=3, label=None, box=None, shot=False):
     """box: this move's hitbox (back, front, down, up) around the striking joint,
     in game units, to override the default for its kind (see hit_box)"""
     return dict(name=name, inputs=inputs.split(), keys=keys, hj=hj, lvl=lvl, dmg=dmg,
-                react=react, adv=adv, step=step, label=label or name.upper(), box=box)
+                react=react, adv=adv, step=step, label=label or name.upper(), box=box, shot=shot)
 
 # ---- shared keyframe library (fighters re-use these with their own inputs) ----
 K = {}
@@ -555,6 +610,57 @@ ANIMS = {
                  (10, P(py=-1))],
     "ko":       [(1, P(py=-36, lean=-90, nhp=80, fhp=85, nkn=30, fkn=10, nsh=170, fsh=160, px=-16, head=10))],
 }
+# ---- Fatality victims (every fighter can be killed, so these are shared) ----
+# Written as absolute joint angles (every fighter's stance differs) and planted: the
+# pelvis drops until the listed joints rest on the floor.  plant "knees" or "body".
+V_HANG = dict(nsh=-8, nsr=6, nel=18, fsh=-14, fsr=6, fel=22)     # arms hanging
+V_KNEEL = dict(nhp=-2, nkn=96, fhp=-8, fkn=100, nhr=0, fhr=0, nan=-46, fan=-46, twist=0)
+V_PRONE = dict(nhp=-86, nkn=8, fhp=-82, fkn=14, nhr=0, fhr=0, nan=-20, fan=-24, twist=0, spin=-8,
+               nsh=-82, nsr=10, nel=8, fsh=-76, fsr=10, fel=12)   # arms flat along the sides
+VICTIM = {
+    # beaten to the knees: the legs give, they drop onto both knees, head down
+    "v_kneel": [(5, "knees", dict(V_HANG, lean=2, head=10, nhp=24, nkn=70, fhp=16, fkn=76, nan=-20, fan=-20, rise=10)),
+                (5, "knees", dict(V_KNEEL, **V_HANG, lean=6, head=22)),
+                (4, "knees", dict(V_KNEEL, **V_HANG, lean=12, head=28))],
+    # held on the knees and struck in the face: the head snaps back, then lolls forward
+    "v_snap":  [(0, "knees", dict(V_KNEEL, **V_HANG, lean=12, head=28)),
+                (2, "knees", dict(V_KNEEL, **dict(V_HANG, fsh=-40, nsh=6), lean=-10, head=-30)),
+                (5, "knees", dict(V_KNEEL, **V_HANG, lean=12, head=28))],
+    # shot from behind while kneeling: the head jerks forward, then lolls
+    "v_jolt":  [(0, "knees", dict(V_KNEEL, **V_HANG, lean=12, head=28)),
+                (2, "knees", dict(V_KNEEL, **dict(V_HANG, nsh=-24, fsh=-30), lean=24, head=46)),
+                (5, "knees", dict(V_KNEEL, **V_HANG, lean=14, head=32))],
+    # dead: the last blow drives them face first into the floor, and they lie still
+    "v_dead":  [(0, "knees", dict(V_KNEEL, **V_HANG, lean=12, head=28)),
+                (3, "knees", dict(V_KNEEL, **dict(V_HANG, nsh=-30, fsh=-40), lean=46, head=24)),
+                (5, "body", dict(V_PRONE, lean=78, head=6, nhp=-50, nkn=40, fhp=-46, fkn=46, nsh=-50, fsh=-46, rise=3)),
+                (4, "body", dict(V_PRONE, lean=92, head=-4))],
+}
+
+def victim_keys(ch, name):
+    """-> keyframes (dur, delta) for a Fatality victim anim, fitted to this fighter"""
+    st = ch["stance"]; floor = min(j[1] for j in fk(ch, st)); out = []
+    for dur, plant, absq in VICTIM[name]:
+        q = dict(st); q.update({k: v for k, v in absq.items() if k != "rise"})
+        J = fk(ch, q)
+        low = min(J[i][1] for i in ((11, 14) if plant == "knees" else (0, 1, 2, 3, 5, 8)))
+        q["py"] -= low - floor - absq.get("rise", 1.5)
+        out.append((dur, delta(ch, q)))
+    return out
+
+# Fatality victims whose head is destroyed: the head (and hair) joints are pulled
+# down onto the neck in the baked frames, so the head draws as a crushed ruin
+CRUSHED = {"v_dead"}
+
+def post_anim(ch, name, J):
+    if name not in CRUSHED: return J
+    out = []
+    for fr in J:
+        fr = list(fr); nk = fr[2]
+        for j in (3, 16, 17, 18, 19):
+            fr[j] = tuple(nk[i] + (fr[j][i] - nk[i]) * 0.18 for i in range(3))
+        out.append(fr)
+    return out
 
 # a fighter's own versions of the reaction / movement animations (same lengths, so
 # the engine's timings hold): ANIMS_BY[name][anim] = keyframes
@@ -562,6 +668,7 @@ ANIMS_BY = {}
 
 def anims_for(ch):
     a = dict(ANIMS)
+    for k in VICTIM: a[k] = victim_keys(ch, k)
     for k, v in ANIMS_BY.get(key(ch), {}).items():
         assert k in ANIMS, k
         assert k in LOOPING or sum(d for d, _ in v) == sum(d for d, _ in ANIMS[k]), (key(ch), k)
@@ -729,15 +836,23 @@ FINISHERS = {
   "VALKA":  dict(title="VALHALLA FALLS", seq="D B D X", steps=INTRO +
              flurry(["hammer", "hammer2"], 9, 8) + [("anim", "backfist", 16), ("anim", "knee", 14), ("anim", "flyknee", 18),
              ("launch", 1800, 200), ("jump", 1600, 30), ("wait", 12), ("anim", "jkick", 14), ("slow", 60), ("dim", 4, 30), ("final", 300, 2700)]),
-  "JACK":   dict(title="KNOCKOUT KING", seq="F F F Y", steps=INTRO +
-             flurry(["jab", "cross", "hook"], 8, 12) + [("anim", "bodyshot", 12), ("anim", "wrecking", 22), ("anim", "overhand", 16),
-             ("anim", "uppercut", 16), ("launch", 1700, 200), ("jump", 1500, 30), ("wait", 12), ("anim", "jpunch", 14),
-             ("slow", 60), ("dim", 4, 30), ("final", 600, 2600)]),
+  # FATALITY: TEN COUNT.  Drops them to their knees, takes a fistful of the back of
+  # the head and beats the face in with the brass knuckles, then one overhand caves
+  # the skull and drives the body into the floor.  He shakes the blood off over it.
+  "JACK":   dict(title="TEN COUNT", seq="F F F Y", steps=[("name",), ("dim", 7, 60), ("vanim", "v_kneel"),
+             ("pose", "fat_grab", 26), ("vhit", "v_snap")] + flurry(["fat_pound"], 18, 5) + flurry(["fat_pound"], 14, 5) +
+             [("wait", 10), ("fanim", "fat_final", 56, 12), ("dim", 4, 90), ("pose", "fat_win", 70), ("ko",)]),
   "LUNA":   dict(title="CARNAVAL STORM", seq="B D F A", steps=INTRO +
              flurry(["martelo", "armada"], 13, 6) + [("anim", "meialua", 20), ("anim", "meialua", 20), ("anim", "ponteira", 16),
              ("launch", 1700, 200), ("jump", 1500, 30), ("wait", 12), ("anim", "jkick", 14), ("slow", 60), ("dim", 4, 30), ("final", 600, 2600)]),
 }
-FIN_OPS = {"anim": 1, "wait": 2, "dim": 3, "launch": 4, "jump": 5, "slow": 6, "name": 7, "final": 8, "orbit": 9}
+FIN_OPS = {"anim": 1, "wait": 2, "dim": 3, "launch": 4, "jump": 5, "slow": 6, "name": 7, "final": 8, "orbit": 9,
+           # Fatalities: ("vanim", base anim) victim plays it; ("vhit", base anim) the victim's
+           # reaction to blows (held in place, blood from the face); ("pose", name, t) an anim
+           # with no blow; ("fanim", name, t) the killing blow; ("ko",) the body stays down
+           "vanim": 10, "vhit": 11, "pose": 12, "fanim": 13, "ko": 14,
+           # ("vturn",) the victim turns its back; ("gunon",) the scripted blows are gunshots
+           "vturn": 15, "gunon": 16}
 
 def fin_seq_words(ch):
     toks = []
@@ -755,17 +870,25 @@ def fin_script(ch, base, ms):
     names = {m["name"]: i for i, m in enumerate(ms)}
     for st in FINISHERS[key(ch)]["steps"]:
         op = FIN_OPS[st[0]]
-        if st[0] == "anim":
+        if st[0] in ("vanim", "vhit"):
+            out += [op, (list(ANIMS.keys()) + list(VICTIM.keys())).index(st[1]), 0, 0]
+        elif st[0] in ("anim", "pose", "fanim"):
             nm, t = st[1], st[2]
-            if nm in names:
+            if st[0] == "pose":
+                if nm in names: out += [op, base + names[nm], 255, t]
+                else: out += [op, (list(ANIMS.keys()) + list(VICTIM.keys())).index(nm), 255, t]
+            elif nm in names:
                 mv = ms[names[nm]]; kk = move_keys(ch, mv)
                 a0 = active_window(ch, kk, mv["hj"])[0] if mv["lvl"] != 9 else kk[0][0]
+                if len(st) > 3: a0 = st[3]          # the script says which frame the blow lands on
                 t = max(t, (a0 + 1) * 2 + 1)
                 out += [op, base + names[nm], a0, t]
             else:
-                out += [op, list(ANIMS.keys()).index(nm), 255, t]
+                out += [op, (list(ANIMS.keys()) + list(VICTIM.keys())).index(nm), 255, t]
         elif st[0] in ("launch", "jump", "final"):
             out += [op, st[1] // 16, (st[2] // 16 if st[0] != "jump" else st[2]) & 0xFF, 0]
+        elif st[0] in ("vturn", "gunon"):
+            out += [op, 0, 0, 0]
         elif st[0] in ("wait", "slow", "orbit"):
             out += [op, st[1], 0, 0]
         elif st[0] == "dim":
@@ -774,13 +897,14 @@ def fin_script(ch, base, ms):
             out += [op, 0, 0, 0]
     return out + [0, 0, 0, 0]
 
-LOOPING = {"idle", "walkf", "walkb", "sidestep", "win", "dizzy"}
+LOOPING = {"idle", "walkf", "walkb", "sidestep", "win", "dizzy"}   # (v_*: held on the last frame)
 BTN = {"Y": 1, "X": 2, "B": 3, "A": 4, "L": 5}
 DIRC = {"": 0, "f": 1, "b": 2, "d": 3, "j": 4}
 BTNPAD = {"Y": "PAD_Y", "X": "PAD_X", "B": "PAD_B", "A": "PAD_A", "L": "PAD_L"}
 DIRPAD = {"": "0", "f": "PAD_RIGHT", "b": "PAD_LEFT", "d": "PAD_DOWN"}
 MAXMOVES = 32
 MVF_CANCEL = 1       # move flag: a connecting hit may cancel into this move
+MVF_SHOT = 2         # move flag: a sidearm shot (muzzle flash and bang when it fires)
 
 def move_table(ch):
     """-> list of (button, dir, from-move or 255, move) input entries; chains first"""
@@ -852,6 +976,16 @@ def roster_tables():
 # fighters authored to the sculpted standard bring their own animation sets
 import anim_jack
 ANIMS_BY["JACK"], MOVESETS["JACK"], _ = anim_jack.build(sys.modules[__name__])
+import anim_vera
+ANIMS_BY["VERA"], MOVESETS["VERA"], _ = anim_vera.build(sys.modules[__name__])
+# FATALITY: EXECUTION.  She spins them round and stamps the back of a knee so they kneel
+# with their back to her, draws, and empties the magazine into the back of the head;
+# the last round puts them face down.  She lowers the pistol, holsters it, stands over them.
+_shots = [("anim", "fat_shot", t, 0) for t in (16, 13, 11, 10, 10)]
+FINISHERS["VERA"] = dict(title="EXECUTION", seq="B F B Y", steps=[("name",), ("dim", 7, 60),
+                     ("pose", "fat_grab", 24), ("vturn",), ("pose", "fat_kick", 12), ("vanim", "v_kneel"), ("wait", 16),
+                     ("pose", "fat_draw", 30), ("vhit", "v_jolt"), ("gunon",)] + _shots +
+                     [("wait", 6), ("fanim", "fat_shot", 30, 0), ("dim", 4, 90), ("pose", "fat_win", 90), ("ko",)])
 for _ms in MOVESETS.values():
     _names = [m["name"] for m in _ms]
     assert len(set(_names)) == len(_names) and len(_ms) <= 32
@@ -869,10 +1003,10 @@ def main():
     os.makedirs(OUT, exist_ok=True); os.makedirs(PREV, exist_ok=True)
     asm = ['; generated by tools/fighters.py', '.include "consts.inc"', '.include "regs.inc"']
     sheet = Image.new("RGB", (len(ROSTER) * 150, 2 * 240), (30, 26, 40))
-    base = list(ANIMS.keys())
+    base = list(ANIMS.keys()) + list(VICTIM.keys())
     assert 6 <= len(ROSTER) <= 32
     consts = {"NJOINT": NJ, "JBASE": NJ * 2, "NFIGHTER": len(ROSTER), "LADDER_LEN": min(5, len(ROSTER) - 1), "NBASEANIM": len(base),
-              "MAXMOVES": MAXMOVES, "MVF_CANCEL": MVF_CANCEL,
+              "MAXMOVES": MAXMOVES, "MVF_CANCEL": MVF_CANCEL, "MVF_SHOT": MVF_SHOT,
               "FRAMESZ": FRAMESZ}
     for i, n in enumerate(base): consts["AN_" + n.upper()] = i
     banks = Packer()
@@ -903,7 +1037,7 @@ def main():
                 for (x, y, z) in fr: frames.extend((q(x) & 0xFF, q(y) & 0xFF, q(z) & 0xFF))
                 for b in hurt_boxes(ch, fr): frames.extend(v & 0xFF for v in b)
         an_ch = anims_for(ch)
-        for an in base: add_anim(bake(ch, expand(ch, an_ch[an])))
+        for an in base: add_anim(post_anim(ch, an, bake(ch, expand(ch, an_ch[an]))))
         base_size = len(frames)
         rec = []
         for mi, mv in enumerate(ms):
@@ -918,7 +1052,7 @@ def main():
             air = is_air(mv)
             rec.append((len(base) + mi, a0s, a1s, mv["lvl"], min(60, int(mv["dmg"] * ch["power"])), mv["react"],
                         1 if air else 0, mv["adv"] & 0xFF, mv["step"], mv["hj"] * 3, total,
-                    MVF_CANCEL if mv["lvl"] != 9 and not air else 0)
+                    (MVF_CANCEL if mv["lvl"] != 9 and not air else 0) | (MVF_SHOT if mv.get("shot") else 0))
                        + tuple(v & 0xFF for v in hit_box(mv, J, a0s, a1s, air)))
         open(os.path.join(OUT, name + "_frames.bin"), "wb").write(frames)
         # each animation sits whole inside one bank; different ones may be in different banks
@@ -982,7 +1116,7 @@ def main():
         legend.append("")
         legend.append("| Move | Input | Hits | Notes |")
         legend.append("|---|---|---|---|")
-        for m in ms:
+        for m in [m for m in ms if m["inputs"]]:
             note = {0: "", 1: "knockdown as a combo ender (5+ hits)", 2: "launcher in combos (4+ hits)", 3: "knockdown"}[m["react"]]
             if m["lvl"] == 9: note = "throw (unblockable, close)"
             legend.append("| %s | %s | %s | %s |" % (m["label"].title(), " / ".join(legend_inputs(m, ms)),

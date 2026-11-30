@@ -266,6 +266,36 @@ for f in range(3):
             if d < rad * ragged + 1.0 and d < 7.8:
                 p[x, y] = 3 if d < rad * 0.45 else (2 if d < rad * 0.8 else 1)
     place(16, obj_tiles(im), ("SP", f, 0))
+# blood pool welling up under a Fatality corpse: 4 growth stages, each 64x16 (four 16x16
+# cells), a flat ragged ellipse on the floor: dark rim, mid body, a wet sheen near the top
+for st in range(4):
+    im = Image.new("P", (64, 16), 0); p = im.load()
+    rx, ry = 11 + st * 6.8, 2.6 + st * 1.5
+    for y in range(16):
+        for x in range(64):
+            dx, dy = x + 0.5 - 32, y + 0.5 - 8.5
+            a = math.atan2(dy * 3, dx)
+            rag = 1.0 + 0.10 * math.sin(a * 5 + st) + 0.06 * math.sin(a * 11 + 2 * st)
+            d = math.hypot(dx / rx, dy / ry) / rag
+            if d <= 1.0:
+                c = 1 if d > 0.86 else 2
+                sx, sy = dx / rx + 0.25, dy / ry + 0.35          # wet sheen up and to the left
+                if st > 0 and math.hypot(sx * 1.3, sy) < 0.28 + 0.03 * st: c = 3
+                p[x, y] = c
+        # a lobe or two running off along the floor on the bigger stages
+    for k in range(4):
+        place(16, obj_tiles(im.crop((k * 16, 0, k * 16 + 16, 16))), ("PL", st, k))
+# muzzle flash (16x16, 2 frames): a hot white core, yellow, orange spikes
+for f in range(2):
+    im = Image.new("P", (16, 16), 0); p = im.load()
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x + 0.5 - 8, y + 0.5 - 8
+            a = math.atan2(dy, dx); r = math.hypot(dx, dy)
+            spike = (0.55 + 0.45 * abs(math.cos(a * 3))) * (7.6 if f == 0 else 4.6)
+            if r < spike:
+                p[x, y] = 3 if r < spike * 0.35 else (2 if r < spike * 0.7 else 1)
+    place(16, obj_tiles(im), ("MZ", f, 0))
 objvram = bytearray()
 for gy in range(32):
     for gx in range(16):
@@ -297,6 +327,10 @@ blob("gsu_circ", rcp + circ, 15)        # $2000 reciprocals, $2200 circle table
 consts["SHADOW_TILE"] = objtile[("SH", 0, 0)]
 consts["SHADOW_TILE2"] = objtile[("SH", 1, 0)]
 consts["SPARK_TILE"] = objtile[("SP", 0, 0)]
+consts["MUZ_TILE"] = objtile[("MZ", 0, 0)]
+consts["MUZ_TILE1"] = objtile[("MZ", 1, 0)]
+for _st in range(4):
+    for _k in range(4): consts["POOL_%d_%d" % (_st, _k)] = objtile[("PL", _st, _k)]
 consts["SPARK_TILE1"] = objtile[("SP", 1, 0)]
 consts["SPARK_TILE2"] = objtile[("SP", 2, 0)]
 

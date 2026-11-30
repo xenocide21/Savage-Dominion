@@ -173,6 +173,35 @@ def build(F):
     q1 = arm(arm(q1, "f", 28, 72, bend=60), "n", 26, 68, bend=60)
     KJ["jknee"] = keys((3, q0), (3, q1), (10, at(**TUCK)))
 
+    # ------------------------------------------------------------ Fatality: TEN COUNT
+    # The opponent is on their knees in front of him (kneeling victim's head about
+    # (28, 52) at the finisher distance).  He takes a fistful of the back of the head
+    # with the lead hand and hammers the face with the knuckle-dustered rear fist,
+    # then a last overhand drives the ruined head into the floor.
+    HOLD = (27, 59)
+    def held(q):                            # lead hand keeps its grip on the head
+        return arm(q, "f", HOLD[0], HOLD[1], bend=120, elbow=(16, 66))
+    gr0 = arm(at(lean=12, px=3, py=-3), "f", 34, 66, bend=100)
+    gr1 = held(at(lean=22, px=4, py=-6, twist=-8, head=10))
+    gr1 = arm(gr1, "n", 4, 66, bend=140, elbow=(-8, 62))
+    KJ["fat_grab"] = keys((6, gr0), (6, gr1))
+    pc = held(arm(at(lean=20, px=3, py=-6, twist=-10, head=10), "n", 4, 66, bend=140, elbow=(-8, 62)))
+    ph = arm(dict(pc, twist=S["twist"] + 16, head=S["head"] + 12, nan=S["nan"] + 20), "n", 30, 52, z=0, bend=50, elbow=(16, 66))
+    ph = dict(ph, fsh=pc["fsh"], fsr=pc["fsr"], fel=pc["fel"])     # the grip does not move
+    KJ["fat_pound"] = keys((0, pc), (3, pc), (2, ph), (3, pc))
+    # the last blow: he stands tall, the fist goes up over his head, and it comes down
+    fw = held(arm(at(lean=-6, px=3, py=-1, twist=-24, head=4), "n", -6, 104, bend=40))
+    fh = at(lean=44, px=7, py=-14, twist=40, spin=12, head=22, nan=40, nkn=40, fkn=40)
+    fh = arm(arm(fh, "n", 32, 34, z=0, bend=10), "f", 10, 44, bend=90)
+    ff = arm(arm(at(lean=38, px=7, py=-13, twist=36, spin=10, head=24, nkn=36, fkn=36), "n", 30, 26, bend=10), "f", 8, 40, bend=90)
+    KJ["fat_final"] = keys((0, pc), (10, fw), (3, fh), (10, ff))
+    # over the body: straightens up and flicks the blood off the knuckles, looks down
+    # (a step back off the body first: it fell at his feet)
+    wa = arm(arm(at(lean=6, head=18, py=-1, px=-9), "n", 5, 30, bend=40), "f", 1, 50, bend=110)
+    wb = arm(arm(at(lean=6, head=18, py=-1, px=-9), "n", 13, 24, bend=10), "f", 1, 50, bend=110)
+    wc = arm(arm(at(lean=-2, head=22, twist=10, px=-10), "n", -4, 34, bend=20), "f", -6, 40, bend=30)
+    KJ["fat_win"] = keys((0, ff), (8, wa), (3, wb), (4, wa), (3, wb), (14, wc))
+
     M = F.M
     moves = [   # boxing and dirty boxing: heavy hands, short strings, and a few cheap shots
         M("jab",      "Y",          KJ["jab"],      9, 0,  7, 0,  3, 3, "JAB"),
@@ -190,5 +219,10 @@ def build(F):
         M("throw",    "L",          KJ["throw"],    6, 9, 24, 1, 0, 0, "CLINCH TOSS"),
         M("jpunch",   "jY jX",      KJ["jpunch"],   6, 1, 14, 0, 0, 0, "AIR HAMMER"),
         M("jknee",    "jB jA",      KJ["jknee"],    11, 1, 15, 0, 0, 0, "FLYING KNEE"),
+        # the Fatality's pieces: no input, the script plays them
+        M("fat_grab",  "", KJ["fat_grab"],  9, 9, 0, 0, 0, 0, "-"),
+        M("fat_pound", "", KJ["fat_pound"], 6, 0, 0, 0, 0, 0, "-"),
+        M("fat_final", "", KJ["fat_final"], 6, 0, 0, 0, 0, 0, "-"),
+        M("fat_win",   "", KJ["fat_win"],   6, 9, 0, 0, 0, 0, "-"),
     ]
     return A, moves, KJ

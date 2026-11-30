@@ -241,6 +241,17 @@ def splash():
         bub = math.sin(2 * math.pi * (300 + 200 * math.sin(i * 0.002)) * i / SR) * 0.3
         out.append(clip((lp + bub * (t > 0.2)) * 24000 * min(1, i / (SR * 0.01)) * (1 - t) ** 1.5))
     return out
+def shot():
+    """a pistol shot: a hard crack of bright noise over a short low thump"""
+    n = int(SR * 0.28); out = []; lp = 0; ph = 0
+    for i in range(n):
+        t = i / SR
+        nz = random.uniform(-1, 1); lp = lp * 0.25 + nz * 0.75
+        ph += 2 * math.pi * (70 + 90 * math.exp(-t / 0.02)) / SR
+        crack = lp * 30000 * math.exp(-t / 0.035)
+        thump = math.sin(ph) * 20000 * math.exp(-t / 0.06)
+        out.append(clip((crack + thump) * min(1, i / (SR * 0.0005))))
+    return out
 def gong():
     n = int(SR * 0.9); out = []
     parts = [(220, 1.0), (331, 0.6), (467, 0.45), (603, 0.3), (859, 0.2)]
@@ -255,6 +266,7 @@ SAMPLES = [  # name, data, loop
     ("kick", kick(), False), ("snare", snare(), False), ("hat", hat(), False),
     ("hit", hit(False), False), ("hithv", hit(True), False), ("block", block(), False),
     ("swish", swish(), False), ("thud", thud(), False), ("splash", splash(), False), ("gong", gong(), False),
+    ("shot", shot(), False),
 ]
 SIDX = {s[0]: i for i, s in enumerate(SAMPLES)}
 
@@ -271,6 +283,7 @@ SFX = [
     ("CONFIRM", "gong", 0x1000, 80, 7),
     ("COMBO", "gong", 0x1600, 120, 7),
     ("BREAKER", "hithv", 0x0500, 127, 7),
+    ("SHOT", "shot", 0x0800, 124, 4),
 ]
 
 # ------------------------------------------------------------------ music (16th-note rows, 4 channels)
