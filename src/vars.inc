@@ -285,6 +285,8 @@ selBusy: .res 2         ; selDraw is rewriting the text buffer
 selPhase: .res 2        ; 0 choosing fighters, 1 choosing the arena
 selCur: .res 4          ; per player: grid cell under the cursor (0..SEL_N-1)
 selHide: .res 4         ; per player: the cell is a fighter still to be built (no preview)
+selVwf: .res 2          ; panels whose text strips the NMI still has to upload (bit 0 / 1)
+selVsrc: .res 4         ; per panel: the strips' offset in sel_vwf
 selPC:  .res 8          ; cursor colours for the NMI (P1 ring, light, P2 ring, light)
 arena:  .res 2          ; the arena for the next match
 .segment "BSS7E"

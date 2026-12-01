@@ -371,19 +371,12 @@ PLANNED = {
 }
 SELECT_GRID = ["JACK", "LUNA", "BJORN", "AKARI", "DIEGO", "NALIN",
                "KATO", "VERA", "VARK", "AEGIS-09", "MIN-JAE", "MALACHI"]
-SEL_W, SEL_LINES = 15, 3        # text width in a panel, bio lines
+SEL_W, SEL_PX, SEL_LINES = 15, 112, 3   # name: characters (fixed font); other lines: pixels (tools/vwf.py); bio lines
 
 def wrap_bio(text):
-    """bio -> at most SEL_LINES lines of SEL_W characters ('|' forces a break)"""
-    lines = []
-    for para in text.split("|"):
-        cur = ""
-        for w in para.split():
-            if cur and len(cur) + 1 + len(w) > SEL_W: lines.append(cur); cur = w
-            else: cur = (cur + " " + w) if cur else w
-        lines.append(cur)
-    assert len(lines) <= SEL_LINES and all(len(l) <= SEL_W for l in lines), ("bio too long", text, lines)
-    return lines
+    """bio -> at most SEL_LINES lines of variable-width text SEL_PX wide ('|' forces a break)"""
+    import vwf
+    return vwf.wrap(text, SEL_PX, SEL_LINES)
 
 def select_info():
     """[(grid key, fighter index or None, info)] for the twelve slots"""
@@ -392,7 +385,9 @@ def select_info():
     for k in SELECT_GRID:
         i = by.get(k)
         inf = ROSTER[i]["info"] if i is not None else PLANNED[k]
-        for f in ("full", "origin", "style", "weapon"): assert len(inf[f]) <= SEL_W, (k, f, inf[f])
+        import vwf
+        assert len(inf["full"]) <= SEL_W, (k, inf["full"])
+        for f in ("origin", "style", "weapon"): assert vwf.width(inf[f]) <= SEL_PX, (k, f, inf[f])
         out.append((k, i, inf))
     assert all(c["name"] in SELECT_GRID for c in ROSTER), "every fighter needs a select slot"
     return out

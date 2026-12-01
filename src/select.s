@@ -18,7 +18,7 @@
 ; =============================================================================
 .include "select.inc"
 .import sel_bg1_tiles, sel_bg2_tiles, sel_bg1_map, sel_bg2_map, sel_pal, sel_obj, sel_objpal, sel_pulse
-.import selInfo, selChar, charSlot
+.import selInfo, selChar, charSlot, sel_vwf
 
 SEL_LIFT  = 97          ; hu: feet from FEET_Y (fight floor) up to SEL_FEET_Y
 SEL_X     = 82          ; hu either side of the centre: the panels' centres
@@ -43,7 +43,7 @@ enterSelectDisplay:
         sta     VMAIN
         VDMA    sel_bg1_tiles, $0000, SEL_BG1_NT * 32
         VDMA    sel_bg2_tiles, $1000, SEL_BG2_NT * 32
-        VDMA    sel_bg1_map, $3000, 32 * 28 * 2
+        VDMA    sel_bg1_map, $3000, 32 * 32 * 2      ; (all 32 rows: the scroll shows the last ones at the top)
         VDMA    sel_bg2_map, $3800, 32 * 28 * 2
         VDMA    sel_obj, $6C00, 64 * 32
         stz     CGADD                   ; text, portraits, backdrop
@@ -80,6 +80,9 @@ enterSelectDisplay:
         stz     BG1HOFS
         stz     BG2HOFS
         stz     BG2HOFS
+        lda     #$FF - SEL_BG1_DY       ; the portrait grid sits a few lines below its tile rows
+        sta     BG1VOFS
+        stz     BG1VOFS
         lda     #^selInfo
         sta     sp+2
         lda     #1
@@ -118,7 +121,35 @@ selNmi:
         lda     ntmp2
         ora     selBusy
         bne     @r
-        lda     scrDirty
+        lda     selVwf                  ; a panel's text strips (1.5 KB)
+        beq     @map
+        ldx     #0
+        ldy     #$5000 + VWF_T0 * 8
+        lsr     a
+        bcs     :+
+        ldx     #2
+        ldy     #$5000 + (VWF_T0 + 16 * SEL_VWF_LINES) * 8
+:       lda     selVwf
+        and     vwfClr,x
+        sta     selVwf
+        lda     #$80
+        sta     VMAIN
+        sty     VMADDL
+        ldy     #$1801
+        sty     DMAP0
+        rep     #$20
+        lda     selVsrc,x
+        clc
+        adc     #.loword(sel_vwf)
+        sta     A1T0L
+        sep     #$20
+        lda     #^sel_vwf
+        sta     A1B0
+        ldy     #16 * SEL_VWF_LINES * 16
+        sty     DAS0L
+        lda     #$01
+        sta     MDMAEN
+@map:   lda     scrDirty
         beq     @r
         stz     scrDirty
         lda     #$80
@@ -136,6 +167,7 @@ selNmi:
         lda     #$01
         sta     MDMAEN
 @r:     rts
+vwfClr: .byte $FE, 0, $FD, 0
 
 ; ---------------------------------------------------------------- entry
 ; from the main menu (goSel picks the opening fighters) or after a 2 player / practice match
@@ -627,35 +659,8 @@ selPanel:
         lda     #2
         ldy     #0
         jsr     selField                ; full name
-        lda     #ATTR_W
-        sta     scrAttr
-        lda     #15
-        ldy     #2
-        jsr     selField                ; origin
-        lda     #ATTR_G
-        sta     scrAttr
-        lda     #16
-        ldy     #4
-        jsr     selField                ; fighting style
-        lda     #ATTR_P1
         ldx     tmp7
-        beq     :+
-        lda     #ATTR_P2
-:       sta     scrAttr
-        lda     #17
-        ldy     #6
-        jsr     selField                ; signature weapon
-        lda     #ATTR_W
-        sta     scrAttr
-        lda     #18
-        ldy     #8
-        jsr     selField                ; biography
-        lda     #19
-        ldy     #10
-        jsr     selField
-        lda     #20
-        ldy     #12
-        jsr     selField
+        jsr     selVwfMap               ; origin, style, weapon, biography: variable-width strips
         ldx     tmp7
         lda     selHide,x
         beq     :+
@@ -664,6 +669,72 @@ selPanel:
         jsr     selStr
 :       ldx     tmp7
         rts
+
+; X = slot (tmp7): the panel's info lines are pre-rendered variable-width text (tools/vwf.py),
+; 16 tiles per line; point rows 15..20 at the panel's tiles and queue the slot's strips for the NMI
+VWF_T0 = 64                             ; BG3 tiles: player 1 64..159, player 2 160..255
+selVwfMap:
+        .a16
+        lda     selCur,x                ; source: slot * 1536
+        xba
+        asl     a
+        asl     a
+        sta     tmp0
+        lsr     a
+        clc
+        adc     tmp0
+        sta     selVsrc,x
+        lda     #1
+        cpx     #0
+        beq     :+
+        lda     #2
+:       ora     selVwf
+        sta     selVwf
+        lda     #VWF_T0
+        cpx     #0
+        beq     :+
+        lda     #VWF_T0 + 16 * SEL_VWF_LINES
+:       sta     tmp1                    ; tile
+        lda     #SEL_VWF_ROW * 32
+        clc
+        adc     tmp5
+        asl     a
+        tax                             ; scrBuf offset
+        ldy     #0                      ; line
+@ln:    lda     vwfAttr,y
+        cmp     #$FFFF
+        bne     :+
+        lda     #ATTR_P1                ; the weapon line: the player's colour
+        phx
+        ldx     tmp7
+        beq     @p1
+        lda     #ATTR_P2
+@p1:    plx
+:       ora     tmp1
+        sta     tmp2
+        lda     #16
+        sta     tmp3
+:       lda     tmp2
+        sta     f:scrBuf,x
+        inc     tmp2
+        inx
+        inx
+        dec     tmp3
+        bne     :-
+        lda     tmp1
+        clc
+        adc     #16
+        sta     tmp1
+        txa
+        clc
+        adc     #32                     ; next row (16 columns on)
+        tax
+        iny
+        iny
+        cpy     #SEL_VWF_LINES * 2
+        bne     @ln
+        rts
+vwfAttr: .word ATTR_W, ATTR_G, $FFFF, ATTR_W, ATTR_W, ATTR_W
 
 ; A = row, Y = field offset in the slot's record (tmp4 = record offset)
 selField:
