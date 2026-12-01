@@ -10,7 +10,9 @@
   specials, combo breaker), aerial follow-ups, grapple chains, true counters, one distinct mechanic per fighter.
 - Seven more arenas, each with its own animation and music.
 - Modes: tournament ladder up to the boss with endings, 12-way select, full training options, damage stats.
-- New menu screens beyond the title (select, versus, victory, defeat, endings) and a fight HUD with the meter.
+- New menu screens beyond the title (victory, defeat, endings) and a fight HUD with the meter.
+- Character select screen: arcade-style, large 3D previews, portrait grid, independent P1/P2 lock-in, then arena
+  select. Tournament arenas random, final boss on the boss arena. See `docs/character-select.md`.
 - Fighter voices and new music.
 
 ## Known issues
