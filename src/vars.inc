@@ -59,6 +59,7 @@ palPend: .res 1          ; palDirty, handed to the NMI with the next rendered fr
 dimLvl: .res 1          ; screen dim (0 = full brightness)
 sndSeq: .res 1          ; opponent slot (0/2)
 sp:     .res 3          ; long pointer: select screen text
+ap:     .res 3          ; long pointer: song upload
 
 ; ---------------------------------------------------------------- low WRAM
 .segment "BSS"
@@ -180,6 +181,7 @@ upState: .res 1
 dl0:    .res 14 + 48 * 12
 dl1:    .res 14 + 48 * 12
 dbgBusy: .res 2
+dbgApu: .res 2
 curMinX: .res 2
 curMaxX: .res 2
 curMinY: .res 2
@@ -289,6 +291,9 @@ selVwf: .res 2          ; panels whose text strips the NMI still has to upload (
 selVsrc: .res 4         ; per panel: the strips' offset in sel_vwf
 selPC:  .res 8          ; cursor colours for the NMI (P1 ring, light, P2 ring, light)
 arena:  .res 2          ; the arena for the next match
+sndArg: .res 2          ; audio command argument
+curSong: .res 2         ; song in the driver's buffer ($FFFF none)
+curLayers: .res 2       ; layer mask last sent
 .segment "BSS7E"
 scrBuf: .res 32 * 28 * 2
 bandBuf: .res 7 * 32 * 2         ; home-screen band: the 6-row logo + PRESS START

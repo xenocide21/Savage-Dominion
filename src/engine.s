@@ -115,8 +115,8 @@ newMatch:
         MA16
         lda     scene
         bne     :+
-        lda     #SONG_FIGHT
-        jsr     playSong
+        lda     #CTX_MATCH              ; (the CPU's theme in the tournament, the arena's otherwise)
+        jsr     audioContext
 :       MA8
         MA16
         stz     fWins
@@ -206,6 +206,10 @@ newRound:
 ; ---------------------------------------------------------------- per tick
 gameTick:
         .a8
+        lda     APUIO1
+        sta     dbgApu
+        lda     APUIO0
+        sta     dbgApu+1
         MA16
         inc     frameCount
         jsr     rngStep
@@ -259,6 +263,10 @@ gameTick:
         ldx     #2
         jsr     hitCheck
         jsr     comboTick
+        lda     scene
+        bne     :+
+        jsr     audioLayerTick          ; the song builds with the fight
+:
         lda     finPhase
         cmp     #2
         bcc     :+
@@ -1389,9 +1397,13 @@ fopVPush:                               ; the victim drives forward, at the kill
         and     #$00FF
         sta     fPushA,y
         jmp     finStep
-fopSong:                                ; music: 0 = silence
+fopSong:                                ; music: 0 = silence, n = that song
         lda     finP1
-        jsr     playSong
+        bne     :+
+        jsr     musicStop
+        jmp     finStep
+:       dec     a
+        jsr     musicPlay
         jmp     finStep
 fopVHit:                                ; victim's reaction to the scripted blows
         lda     finP1
@@ -3096,7 +3108,15 @@ phIntro:
         MA8
         sta     msgBuf+6
         MA16
-        rts
+        lda     roundNum                ; tournament: the new opponent's phrase as they step in
+        cmp     #1
+        bne     @ir
+        lda     gmode
+        ora     scene
+        bne     @ir
+        ldx     #2
+        jmp     audioIntro
+@ir:    rts
 :       cmp     #80
         bne     :+
         lda     #SFX_GONG
@@ -3261,12 +3281,17 @@ phMatch:
         .a16
         lda     phaseT
         cmp     #1
-        bne     :+
+        bne     @t1
         lda     scene
-        bne     :+
-        lda     #SONG_WIN
-        jmp     playSong
-:       cmp     #40
+        bne     @t1r
+        ldx     #0                      ; the winner's victory phrase
+        lda     fWins
+        cmp     fWins+2
+        bcs     @win
+        ldx     #2
+@win:   jmp     audioWin
+@t1r:   rts
+@t1:    cmp     #40
         bne     @t2
         lda     scene
         bne     :+                      ; attract: nothing to say
@@ -3421,8 +3446,8 @@ rndChar:
 
 toTitle:
         .a16
-        lda     #SONG_TITLE
-        jsr     playSong
+        lda     #CTX_MENU
+        jsr     audioContext
         lda     #SC_TITLE
         sta     scene
         stz     paused

@@ -1,7 +1,8 @@
 # Soundtrack, Audio Manager, Match Statistics and Results Screen
 
-Status: **planned.** Planned for after the character select and before Diego, so Diego can use these
-systems as soon as he's built: his theme, his entrance stinger and his match statistics.
+Status: **audio manager built** (section 3a). Soundtrack, statistics and the results screen still to do.
+They come before Diego, so he can use these systems as soon as he's built: his theme, his entrance stinger
+and his match statistics.
 
 ## 1. Musical identity
 
@@ -103,6 +104,27 @@ AUDIO PLAYBACK ENGINE
   never cut the music.
 - Transitions: fade out, cut on a beat, or stinger into the song; loop points are marked in the song data.
 
+### 3a. As built
+
+- **Driver** (`tools/spc.py`): voices 0-4 play the song, a 5-channel event sequencer (notes with
+  durations, ties, rests, instruments, drum kits, volume, pan, transpose, pattern calls with repeats,
+  loop jumps); voices 5-7 are shared by a 3-channel stinger player and the sound effects. 200 Hz timer,
+  speed in ticks per row. A layer number per channel, a fade, ducking under stingers, the OPTIONS level.
+- **Data** (`tools/music.py`): instruments (sample, ADSR, volume, tune, kit flag), the drum kit, songs,
+  stingers, `CONTEXT_SONG`, `ARENA_THEME`, and the fighters' `music=dict(theme=, intro=, win=)` (on each
+  `fighter()`, defaulting to placeholders). The compiler turns songs into bytecode; songs go into ROM
+  (bank 19 on), stingers into the resident image.
+- **Manager** (`src/sound.s`): `audioContext(CTX_*)` (menu, select, match = CPU's theme in the tournament
+  / arena's theme otherwise, and the planned contexts), `musicPlay` (uploads the song only when the track
+  changes), `musicStop` (fade or cut), `audioLayers`, `audioSting`, `audioIntro` / `audioWin` (a fighter's
+  stingers), `audioLayerTick`. Every command waits for the driver's echo, so none are lost.
+- **In the game now:** menu and select music; the match theme by mode; the tournament opponent's intro
+  stinger at round 1; the winner's victory stinger as the song fades at match end; layers building through
+  each fight (practice has everything on). The tunes themselves are the old Arena Fighter FX ones ported as
+  placeholders, until the soundtrack replaces them.
+- **ARAM:** driver about 1.4 KB, samples about 29 KB, stingers resident after them (all below $8000); the
+  song buffer is $C000-$FDFF (15.5 KB per song). Echo is still off and has room for a buffer.
+
 ### Dynamic layers
 
 Some tracks are written in layers: (1) drums and percussion, (2) bass, (3) rhythm guitars, (4) lead and
@@ -164,8 +186,7 @@ Built on the select display: the same Super FX preview panel, BG3 text, and a di
 ## 7. Development order
 
 1. ~~Character select UI~~ (done, see `docs/character-select.md`; waiting on a play test and merge).
-2. **Audio manager:** contexts, data-driven track assignment, transitions, looping, priority, volume.
-   Driver upgrade (voices, sample bank, song upload per context, layer mask).
+2. ~~Audio manager~~ (done, section 3a).
 3. **Compose the soundtrack:** main menu, character select and a couple of character themes first, then
    the arena (The Pit) and the boss. A dedicated soundtrack specification (identity, per-track briefs,
    instrumentation, structure, SNES requirements) is written for this step.

@@ -10,7 +10,7 @@ python3 tools/select_art.py
 python3 tools/spc.py
 python3 tools/mkcfg.py 64                       # 2 MB LoROM
 cd build
-for f in ../src/main.s assets.s fighters.s menu_art.s select_art.s; do
+for f in ../src/main.s assets.s fighters.s menu_art.s select_art.s music.s; do
   ca65 --cpu 65816 -I . -I ../src --bin-include-dir . -g -o $(basename $f .s).o $f
 done
 ld65 -C snes.cfg --dbgfile game.dbg -m game.map -o ../savage_dominion.sfc *.o

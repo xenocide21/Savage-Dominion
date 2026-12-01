@@ -175,7 +175,8 @@ Requirements: cc65 (`ca65` / `ld65`) and Python 3 with Pillow.
 | `tools/gen_assets.py` | Stage, HUD, font, blood and muzzle sprites, palettes, maths tables |
 | `tools/menu_art.py` | Title logo, title scenery and lineup, in-game move list screens |
 | `tools/stage_pit.py` | The Pit |
-| `tools/spc.py` | SPC700 assembler, sound driver, synthesized samples and music |
+| `tools/spc.py` | SPC700 assembler, the sound driver (5-voice music sequencer with patterns, instruments, drum kits, layers and fades; 3-voice stinger player; sound effects), synthesized samples, song compiler |
+| `tools/music.py` | Music data: instruments, drum kit, songs, stingers, and which track plays for each context, fighter and arena |
 | `tools/gsu.py` | Super FX assembler; `src/fx.gsu` is the renderer |
 | `test/snesrun.py` | Headless snes9x (libretro) runner for input scripts, screenshots and frame stats |
 
@@ -188,7 +189,7 @@ Requirements: cc65 (`ca65` / `ld65`) and Python 3 with Pillow.
 | `engine.s` | Fighting engine: states, hits, guard, juggles, throws, rounds, Fatalities, HUD, CPU |
 | `menu.s` | Title, menus, records, options |
 | `game.s` | Pads, palettes, animation pointers |
-| `sound.s` | SPC upload, sound and music calls |
+| `sound.s` | SPC upload and the audio manager: contexts to tracks, song uploads, layers, stingers |
 | `fx.gsu` | Super FX polygon filler and effects |
 
 ## History
