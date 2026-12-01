@@ -6,8 +6,7 @@
 
 ![menu, fight and Fatality](preview/screens.png)
 
-- **In development.** Two of the twelve fighters are finished (Jack Mercer and Vera Volkova); Luna Reyes is a
-  stand-in. One arena so far, **The Pit**.
+- **In development.** Three of the twelve fighters are finished (Jack Mercer, Vera Volkova and Luna Reyes). One arena so far, **The Pit**.
 - **Mature content:** every hit draws blood, and matches end in on-screen Fatalities.
 - Concept and direction by Xenocide21. Code, art, sound and documents written with
   [Claude](https://claude.ai), an AI model made by Anthropic.
@@ -96,7 +95,7 @@ style and a permanent signature weapon.
 |---|---|---|---|
 | **Jack Mercer** | Boxing (dirty) | Weighted brass knuckles | Done: model, move set, Fatality |
 | **Vera Volkova, The Red Wolf** | Combat Sambo, military grappling | SIG P226-style pistol | Done: model, move set with the pistol in her chains, Fatality |
-| Luna Reyes | Capoeira | Concealed navalha | Stand-in model and moves |
+| **Luna Reyes** | Capoeira | Concealed navalha (straight razor) | Done: model, move set with three blade moves in her chains, Fatality |
 | Bjorn Halvorsen | | Viking hand axe | To build |
 | Akari Kenji | | Twin sai | To build |
 | Diego Santos | | Steel folding chair | To build |
@@ -149,7 +148,7 @@ Requirements: cc65 (`ca65` / `ld65`) and Python 3 with Pillow.
 | `tools/fighters.py` | Roster, proportions, stances, move data, Fatality scripts, shared victim animations; writes `build/movelist.md` |
 | `tools/anim_jack.py`, `tools/anim_vera.py` | Each finished fighter's animations and moves |
 | `tools/sculpt.py` | Sculpted polygon models (Jack, Vera); `tools/model.py` renders `preview/models.png` |
-| `tools/anatomy.py` | The older two-layer anatomy builder (still used by Luna) |
+| `tools/anatomy.py` | The older two-layer anatomy builder (its profile helpers are still used by the sculpted fighters) |
 | `tools/gen_assets.py` | Stage, HUD, font, blood and muzzle sprites, palettes, maths tables |
 | `tools/menu_art.py` | Title logo, title scenery and lineup, in-game move list screens |
 | `tools/stage_pit.py` | The Pit |

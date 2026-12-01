@@ -1,0 +1,23 @@
+# Luna Fatality (NAVALHA DE SANGUE) on match point: practice start, then VS mode, P1 one round up, P2 at 3 HP; a jab decides it
+220 222 S
+280 282 S
+300 302 D
+320 322 a
+
+350 352 R
+362 364 a
+400 402 L
+430 432 a
+820 850 R
+880 883 L
+880 883 y
+892 895 y
+960 963 D
+960 963 y
+1040 1043 y
+1046 1049 x
+1052 1055 b
+1110 1113 L
+1110 1113 y
+1122 1125 y
+1134 1137 a

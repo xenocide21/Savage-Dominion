@@ -90,7 +90,7 @@ def fk(ch, p, hairlag=(0, 0, 0)):
         J[16 + i] = v_add(v_add(J[anchor], S(o)), v_mul(hairlag, 0.6 + 0.4 * i))
     for i in range(len(ch["extra"]), 4):
         J[16 + i] = J[3]
-    if ch.get("style", {}).get("hair") == "vbraid":     # the braid's end hangs with gravity
+    if ch.get("style", {}).get("hair") in ("vbraid", "vtail"):     # the braid's or ponytail's end hangs with gravity
         L = math.sqrt(sum((J[17][i] - J[16][i]) ** 2 for i in range(3))) or 1.0
         d = tuple((J[17][i] - J[16][i]) / L for i in range(3))
         d = (d[0] * 0.45, d[1] * 0.45 - 0.55, d[2] * 0.45)
@@ -112,7 +112,7 @@ def gun_joints(ch, p, J):
     hip, kne = J[10], J[11]
     td = unit(hip, kne)
     hg = v_add(v_add(hip, v_mul(td, G["holster_t"] * ch["body"]["leg"])), (-G["holster_back"], 0.0, G["holster_out"]))
-    hm = v_add(hg, v_mul(td, G["barrel"]))
+    hm = v_add(hg, v_mul(td, G.get("hbarrel", G["barrel"])))
     el, hn = J[5], J[6]
     fd = unit(el, hn)
     ag = v_add(hn, v_mul(fd, G["grip"]))
@@ -239,13 +239,21 @@ fighter(name="JACK", caption="BOXING", styleName="Boxing", mats=dict(top=0, hip=
                     nhp=-12, nkn=10, fhp=22, fkn=32, nan=6),
         speed=1.0, power=1.12, weight=1.0)     # heavy: a touch slower, hits harder
 
-# 6 LUNA REYES (rough stand-in, to be remodelled) - capoeira: teal outfit, long ponytail, gold sash
-fighter(name="LUNA", caption="CAPOEIRA", styleName="Capoeira", mats=dict(top=2, hip=2, thigh=2, shin=2, feet=0, uarm=0, farm=0, hand=0), male=False,
-        body=dict(leg=23, torso=21, neck=5, headr=7.5, shw=9.5, hipw=6, uarm=14, farm=13, chestr=9, headsz=7.8, hipr=8.5, waist=7.5),
-        colors=[SKIN["brown"], (52, 30, 24), (30, 150, 124), (244, 184, 60)],
-        extra=[(3, (-7, 4, 0)), (3, (-12, -3, 0)), (3, (-14, -11, 0)), (2, (-6, -2, 3))],
-        style=dict(hair="ponytail", acc="scarf"),
-        stance=pose(py=-9, lean=10, nsh=40, nel=40, fsh=20, fel=50, nhp=34, nkn=34, fhp=-26, fkn=30, nhr=6, fhr=6, head=-4),
+# LUNA REYES - THE TEMPEST: capoeira.  Long legs, short torso, a high crown ponytail of
+# locs; hot-pink halter top and headwrap, flared white skirt with a pink hem over crimson
+# briefs, crimson capoeira cord, white hand and ankle wraps, bare feet; a straight-razor
+# navalha folded under a strap on the near thigh (gun joints 18-19, see gun_joints)
+fighter(name="LUNA", caption="CAPOEIRA", styleName="Capoeira", mats=dict(top=3, hip=2, thigh=0, shin=0, feet=0, uarm=0, farm=0, hand=2), male=False,
+        body=dict(leg=24.2, ankle=2.4, footl=7.0, torso=21.0, neck=5.0, headr=6.8, shw=8.2, hipw=6.0, uarm=13.0, farm=11.6, chestr=8.2, headsz=7.0, hipr=8.0, waist=5.0),
+        colors=[((86, 44, 28), (146, 88, 58), (198, 136, 96)),         # skin: deep warm brown
+                ((16, 10, 12), (44, 30, 30), (92, 66, 60)),            # hair: near-black locs
+                ((164, 160, 180), (236, 234, 246), (255, 255, 255)),   # skirt, waistband, wraps: white
+                ((168, 16, 46), (234, 66, 138), (255, 164, 204))],     # top, headwrap, hem: hot pink; briefs, cord, lips, razor: crimson
+        extra=[(3, (-5.6, 8.8, 0.0)), (3, (-13.0, 1.0, 0.0)), (0, (0, 0, 0)), (0, (0, 0, 0))],   # crown knot, the locs' end, then the navalha (overwritten)
+        gun=dict(holster_t=0.52, holster_back=-1.6, holster_out=-1.5, grip=1.4, barrel=16.0, hbarrel=0.6),
+        style=dict(hair="vtail", acc="sash"),
+        radius=18,
+        stance=pose(py=-9, spin=-36, twist=-8, lean=13, head=-6, fsh=62, fel=92, fsr=8, nsh=-12, nel=52, nsr=10, nhp=40, nkn=44, fhp=-26, fkn=34, nhr=6, fhr=6),
         speed=1.1, power=0.9, weight=0.9)
 
 # 7 VERA VOLKOVA - THE RED WOLF: combat Sambo soldier.  Auburn braid, charcoal fitted
@@ -527,6 +535,17 @@ VICTIM = {
                 (2, "knees", dict(V_KNEEL, **dict(V_HANG, nsh=-24, fsh=-30), lean=24, head=46)),
                 (5, "knees", dict(V_KNEEL, **V_HANG, lean=14, head=32))],
     # dead: the last blow drives them face first into the floor, and they lie still
+    # held by the hair on the knees: the head wrenched back, the throat bared
+    "v_bare":  [(0, "knees", dict(V_KNEEL, **V_HANG, lean=12, head=28)),
+                (3, "knees", dict(V_KNEEL, **dict(V_HANG, nsh=-2, fsh=-6), lean=-8, head=-40)),
+                (4, "knees", dict(V_KNEEL, **dict(V_HANG, nsh=4, fsh=-2), lean=-6, head=-36))],
+    # throat cut: the head held back, then released: they sag and pitch face first, and lie still
+    "v_slump": [(0, "knees", dict(V_KNEEL, **V_HANG, lean=-6, head=-36)),
+                (10, "knees", dict(V_KNEEL, **dict(V_HANG, nsh=-6, fsh=-12), lean=-10, head=-30)),
+                (3, "knees", dict(V_KNEEL, **dict(V_HANG, nsh=-6, fsh=-12), lean=-6, head=-26)),
+                (6, "knees", dict(V_KNEEL, **dict(V_HANG, nsh=-30, fsh=-40), lean=40, head=30)),
+                (5, "body", dict(V_PRONE, lean=78, head=6, nhp=-50, nkn=40, fhp=-46, fkn=46, nsh=-50, fsh=-46, rise=3)),
+                (4, "body", dict(V_PRONE, lean=92, head=-4))],
     "v_dead":  [(0, "knees", dict(V_KNEEL, **V_HANG, lean=12, head=28)),
                 (3, "knees", dict(V_KNEEL, **dict(V_HANG, nsh=-30, fsh=-40), lean=46, head=24)),
                 (5, "body", dict(V_PRONE, lean=78, head=6, nhp=-50, nkn=40, fhp=-46, fkn=46, nsh=-50, fsh=-46, rise=3)),
@@ -726,9 +745,6 @@ FINISHERS = {
   "JACK":   dict(title="TEN COUNT", seq="F F F Y", steps=[("name",), ("dim", 7, 60), ("vanim", "v_kneel"),
              ("pose", "fat_grab", 26), ("vhit", "v_snap")] + flurry(["fat_pound"], 18, 5) + flurry(["fat_pound"], 14, 5) +
              [("wait", 10), ("fanim", "fat_final", 56, 12), ("dim", 4, 90), ("pose", "fat_win", 70), ("ko",)]),
-  "LUNA":   dict(title="CARNAVAL STORM", seq="B D F A", steps=INTRO +
-             flurry(["martelo", "armada"], 13, 6) + [("anim", "meialua", 20), ("anim", "meialua", 20), ("anim", "ponteira", 16),
-             ("launch", 1700, 200), ("jump", 1500, 30), ("wait", 12), ("anim", "jkick", 14), ("slow", 60), ("dim", 4, 30), ("final", 600, 2600)]),
 }
 FIN_OPS = {"anim": 1, "wait": 2, "dim": 3, "launch": 4, "jump": 5, "slow": 6, "name": 7, "final": 8, "orbit": 9,
            # Fatalities: ("vanim", base anim) victim plays it; ("vhit", base anim) the victim's
@@ -862,6 +878,8 @@ import anim_jack
 ANIMS_BY["JACK"], MOVESETS["JACK"], _ = anim_jack.build(sys.modules[__name__])
 import anim_vera
 ANIMS_BY["VERA"], MOVESETS["VERA"], _ = anim_vera.build(sys.modules[__name__])
+import anim_luna
+ANIMS_BY["LUNA"], MOVESETS["LUNA"], _ = anim_luna.build(sys.modules[__name__])
 # FATALITY: EXECUTION.  She spins them round and stamps the back of a knee so they kneel
 # with their back to her, draws, and empties the magazine into the back of the head;
 # the last round puts them face down.  She lowers the pistol, holsters it, stands over them.
@@ -870,6 +888,13 @@ FINISHERS["VERA"] = dict(title="EXECUTION", seq="B F B Y", steps=[("name",), ("d
                      ("pose", "fat_grab", 24), ("vturn",), ("pose", "fat_kick", 12), ("vanim", "v_kneel"), ("wait", 16),
                      ("pose", "fat_draw", 30), ("vhit", "v_jolt"), ("gunon",)] + _shots +
                      [("wait", 6), ("fanim", "fat_shot", 30, 0), ("dim", 4, 90), ("pose", "fat_win", 90), ("ko",)])
+_cuts = [("anim", "fat_slash" if k % 2 == 0 else "fat_back", t) for k, t in enumerate((16, 13, 11, 10, 9, 9))]
+FINISHERS["LUNA"] = dict(title="NAVALHA DE SANGUE", seq="B D F A", steps=[("name",), ("dim", 7, 60),
+                     ("anim", "meialua", 30), ("vanim", "v_kneel"), ("wait", 14),
+                     ("pose", "fat_open", 36), ("vhit", "v_snap")] + _cuts +
+                     [("wait", 6), ("pose", "fat_hair", 13), ("vanim", "v_bare"), ("wait", 22),
+                      ("vhit", "v_slump"), ("fanim", "fat_cut", 40, 14), ("wait", 18),
+                      ("pose", "fat_shake", 16), ("dim", 4, 90), ("pose", "fat_win", 90), ("ko",)])
 for _ms in MOVESETS.values():
     _names = [m["name"] for m in _ms]
     assert len(set(_names)) == len(_names) and len(_ms) <= 32
