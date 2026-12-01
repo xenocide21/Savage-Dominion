@@ -102,7 +102,18 @@ fHitDone: .res 4
 fShot:  .res 4          ; this attack's shots fired so far (a bit per hit window)
 fLastKind: .res 4       ; combo role of the last move that hit (for the combo grammar)
 kindMask: .res 2
-repN:   .res 2          ; uses of the attacking move in this combo (1 = first)
+repN:   .res 2
+curHJ:  .res 2          ; the striking joint (joint * 3) of the hit window being checked
+sprayT: .res 2          ; directional blood spray: age in ticks (0 = none); frozen with hitStop
+sprayJ: .res 2          ; ... the joint it comes from (index into jSX), its slot's display list,
+sprayX: .res 2          ;     the wound's screen position at the moment of impact
+sprayY: .res 2
+sprayD: .res 2          ;     and which way it flies ($80 = left)
+finDeathAn: .res 2      ; Fatality: the victim's death anim (0 = the crushed head, v_dead)
+finFreeze: .res 2       ; Fatality: ticks everything stands still at the kill (0 = the usual 10)
+finSpray: .res 2        ; Fatality: the kill throws a blood spray
+finVJ:  .res 2
+finHold: .res 2         ; Fatality: the killer keeps his distance (no closing in)          ; Fatality: joint the scripted blows bleed from (0 = the head)          ; uses of the attacking move in this combo (1 = first)
 fHitMask: .res 4        ; this attack's hit windows already resolved (a bit per window)
 fCrouch: .res 4
 fGuard: .res 4

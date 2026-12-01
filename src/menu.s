@@ -1600,7 +1600,7 @@ toMoves:
 @txt:   sec
         sbc     #32
         ora     #$2000
-        cpx     #(3 + 1) * 32 * 2       ; rows 1..3: title + header in gold
+        cpx     #(2 + 1) * 32 * 2       ; rows 1..2: title + header in gold
         bcs     :+
         ora     #(3 << 10)
 :       cpx     #22 * 32 * 2            ; finisher rows: gold too

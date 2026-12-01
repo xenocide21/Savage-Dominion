@@ -77,6 +77,8 @@ MR_WIN   = 16           ; hit windows: start, end for each of up to 3 hits (16..
 MR_NHIT  = 22           ; hits in this move: 1..3 (auto-doubles 2, linkers 3)
 MR_KIND  = 23           ; combo role: 0 opener, 1 auto-double, 2 linker, 3 ender
 MR_WLVL  = 24           ; each window's hit height (24..26): 0 high, 1 mid, 2 low; $FF = the move's
+SPRAY_LEN = 40          ; ticks a blood spray lasts (4 per step of sprayTab)
+MR_WHJ   = 27           ; each window's striking joint (27..29, joint * 3); $FF = the move's
 MR_SIZE  = 32
 HURT     = NJOINT * 3   ; offset of the two hurtboxes (x0 x1 y0 y1) in a frame
 JUGGLEY  = 28           ; extra vertical reach against a fighter being juggled
@@ -172,6 +174,9 @@ newRound:
         stz     sparkT
         stz     goreJ
         stz     poolT
+        stz     sprayT
+        stz     finVJ
+        stz     finHold
         stz     muzT
         stz     comboT
         stz     comboBuf
@@ -280,8 +285,14 @@ gameTick:
         beq     :+
         dec     fFlash+2
 :       lda     sparkT
-        beq     @cam
+        beq     :+
         dec     sparkT
+:       lda     sprayT
+        beq     @cam
+        inc     sprayT
+        cmp     #SPRAY_LEN
+        bcc     @cam
+        stz     sprayT
 @cam:   jsr     poolTick                ; (also through slow motion and after the bell)
         MA8
         jsr     facing
@@ -871,7 +882,13 @@ startAttack:
         stz     fDownT,x
         stz     fGuard,x
         stz     fCrouch,x
-        lda     #SFX_SWISH
+        ldy     #MR_FLAGS
+        lda     [mp],y
+        and     #MVF_BLADE
+        beq     :+
+        lda     #SFX_BLADE              ; a sword cut: a ringing steel whoosh
+        jmp     playSfx
+:       lda     #SFX_SWISH
         jmp     playSfx
 
 ; mp = this fighter's move record
@@ -1240,7 +1257,9 @@ stFinish:
         lda     #AN_IDLE
         jsr     setAnim
         bra     @act
-@gnd:   lda     dist                    ; stay on top of the victim
+@gnd:   lda     finHold                 ; (unless the script keeps its distance)
+        bne     @act
+        lda     dist                    ; stay on top of the victim
         bpl     :+
         eor     #$FFFF
         inc     a
@@ -1280,7 +1299,7 @@ finStep:
         sta     finP3
         lda     a:0,y
         and     #$00FF
-        cmp     #17
+        cmp     #25
         bcc     :+
         lda     #0
 :       asl     a
@@ -1298,7 +1317,8 @@ finStep:
 finOps: .word   .loword(fopEnd), .loword(fopAnim), .loword(fopWait), .loword(fopDim), .loword(fopLaunch)
         .word   .loword(fopJump), .loword(fopSlow), .loword(fopName), .loword(fopFinal), .loword(fopOrbit)
         .word   .loword(fopVAnim), .loword(fopVHit), .loword(fopPose), .loword(fopFAnim), .loword(fopKO)
-        .word   .loword(fopVTurn), .loword(fopGunOn)
+        .word   .loword(fopVTurn), .loword(fopGunOn), .loword(fopVDeath), .loword(fopFreeze), .loword(fopSpray)
+        .word   .loword(fopVJoint), .loword(fopSfx), .loword(fopSong), .loword(fopKBack), .loword(fopVPush)
 
 fopEnd: lda     finPtr
         sec
@@ -1324,6 +1344,54 @@ fopVTurn:                               ; the victim is turned to face away
 fopGunOn:                               ; from here the scripted blows are gunshots
         lda     #1
         sta     finGun
+        jmp     finStep
+fopVDeath:                              ; the victim's death anim for the killing blow
+        lda     finP1
+        sta     finDeathAn
+        jmp     finStep
+fopFreeze:                              ; how long time stands still at the kill
+        lda     finP1
+        sta     finFreeze
+        jmp     finStep
+fopSpray:                               ; the kill throws a directional blood spray
+        lda     #1
+        sta     finSpray
+        jmp     finStep
+fopVJoint:                              ; where the scripted blows bleed from (joint)
+        lda     finP1
+        asl     a
+        sta     finVJ
+        jmp     finStep
+fopSfx: lda     finP1
+        jsr     playSfx
+        jmp     finStep
+fopKBack:                               ; the killer steps back to give them room (and stays there)
+        lda     #1
+        sta     finHold
+        lda     finP1
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        sta     fPush,x
+        lda     fFace,y
+        and     #$00FF
+        sta     fPushA,x
+        jmp     finStep
+fopVPush:                               ; the victim drives forward, at the killer
+        lda     finP1
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        sta     fPush,y
+        lda     fFace,y
+        and     #$00FF
+        sta     fPushA,y
+        jmp     finStep
+fopSong:                                ; music: 0 = silence
+        lda     finP1
+        jsr     playSong
         jmp     finStep
 fopVHit:                                ; victim's reaction to the scripted blows
         lda     finP1
@@ -1526,7 +1594,9 @@ finHit:
         sta     fPushA,y
         lda     #2                      ; blood on the victim's chest
         bra     @sp
-@held:  lda     #3 * 2                  ; Fatality: held in place, blood from the face
+@held:  lda     finVJ                   ; Fatality: held in place, blood from the face (or where the script says)
+        bne     @sp
+        lda     #3 * 2
 @sp:    cpy     #0
         beq     :+
         clc
@@ -1690,7 +1760,19 @@ winAt:
         cmp     #$FF
         beq     :+
         sta     fLevel,x
-:       sec
+:       lda     winK                    ; ... and its own striking joint (a kick, then the sword)
+        clc
+        adc     #MR_WHJ
+        tay
+        lda     [mp],y
+        and     #$00FF
+        cmp     #$FF
+        bne     :+
+        ldy     #MR_HJ
+        lda     [mp],y
+        and     #$00FF
+:       sta     curHJ
+        sec
         rts
 @next:  iny
         iny
@@ -1743,16 +1825,38 @@ finDeath:
         sta     goreJ
         lda     #1                      ; and the blood starts to pool
         sta     poolT
+        lda     finFreeze               ; time stands still for a moment
+        bne     :+
         lda     #10
-        sta     hitStop
+:       sta     hitStop
         lda     #40
         sta     slowmo
-        stz     finVHit
+        lda     finSpray                ; the wound sprays
+        beq     :+
+        lda     sparkJ
+        sta     sprayJ
+        lda     #$8000                  ; (the renderer takes the wound's position as drawn)
+        sta     sprayX
+        txa
+        eor     #2
+        tay
+        lda     fFace,y
+        and     #$0080
+        eor     #$0080                  ; (out the far side of the wound, away from the killer)
+        sta     sprayD
+        lda     #23                     ; already flying when time stops: it hangs in the air
+        sta     sprayT
+:       stz     finVHit
         stz     finKill
         stz     finGun
+        stz     finSpray
+        stz     finFreeze
+        lda     finDeathAn
+        bne     :+
+        lda     #AN_V_DEAD
+:       stz     finDeathAn
         phx
         tyx
-        lda     #AN_V_DEAD
         jsr     setAnim
         plx
         lda     #SFX_HITHV
@@ -2254,10 +2358,7 @@ hitCheck:
         sta     jp
         lda     fPtr+1,y
         sta     jp+1
-        ldy     #MR_HJ
-        lda     [mp],y
-        and     #$00FF
-        tay
+        ldy     curHJ                   ; (this window's striking joint, from winAt)
         lda     [jp],y                  ; jx (lo) / jy (hi)
         sta     tmp5
         jsr     sext
@@ -2401,6 +2502,75 @@ sext:
 :       rts
 
 ; X = attacker, oi = defender, mp = move
+;  X = attacker, oi = defender.  A move flagged MVF_PARRY (a sword counter) parries
+;  anything that reaches it before its own cut: the blow is knocked aside with a clang,
+;  the attacker staggers, and the counter's cut comes straight out.  Throws aren't parried.
+parryCheck:
+        .a16
+        lda     fLevel,x
+        cmp     #9
+        bne     :+
+        clc
+        rts
+:       ldy     oi
+        lda     fState,y
+        cmp     #ST_ATTACK
+        beq     :+
+        clc
+        rts
+:
+        phx
+        tyx
+        jsr     setMovePtr              ; the defender's move
+        ldy     #MR_FLAGS
+        lda     [mp],y
+        and     #MVF_PARRY
+        beq     @nope
+        ldy     #MR_A0
+        lda     [mp],y
+        and     #$00FF
+        cmp     fFrame,x
+        bcc     @nope
+        beq     @nope
+        sta     fFrame,x                ; parried: the counter cuts at once
+        lda     #2
+        sta     fHitDone,x              ; (and can cancel on as if it had landed)
+        plx
+        jsr     setMovePtr              ; (mp: the attacker's again)
+        lda     #ST_HIT                 ; the attacker is knocked off balance
+        sta     fState,x
+        lda     #30
+        sta     fTimer,x
+        lda     #200
+        sta     fPush,x
+        txy
+        lda     oi
+        tax
+        lda     fFace,x
+        and     #$00FF
+        tyx
+        sta     fPushA,x
+        lda     #AN_HIT
+        jsr     setAnim
+        lda     #6
+        sta     hitStop
+        lda     #6 * 2                  ; sparks off the steel at the attacker's hand
+        cpx     #0
+        beq     :+
+        clc
+        adc     #JBASE
+:       sta     sparkJ
+        lda     #6
+        sta     sparkT
+        lda     #SFX_CLANG
+        jsr     playSfx
+        sec
+        rts
+@nope:  plx
+        jsr     setMovePtr
+@no:    clc
+        rts
+
 resolveHit:
         .a16
         lda     fHitMask,x
@@ -2413,6 +2583,9 @@ resolveHit:
         bne     :+
         lda     #1
         sta     fHitDone,x
+:       jsr     parryCheck              ; caught by a sword counter's parry?
+        bcc     :+
+        rts
 :
         ; blood on the victim, where the blow lands: head (high), chest (mid,
         ; throws), knee (low).  Index into the projected joint arrays (joint * 2)
@@ -2719,7 +2892,16 @@ resolveHit:
         cpy     #5
         bcc     :++
 :       lda     #SFX_HITHV
-:       jsr     playSfx
+:       pha
+        ldy     #MR_FLAGS
+        lda     [mp],y
+        and     #MVF_BLADE
+        beq     :+
+        pla
+        lda     #SFX_SLASH              ; the sword bites
+        pha
+:       pla
+        jsr     playSfx
         lda     tmp2
         cmp     #9
         bne     :+

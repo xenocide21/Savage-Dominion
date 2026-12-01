@@ -6,7 +6,7 @@
 
 ![menu, fight and Fatality](preview/screens.png)
 
-- **In development.** Four of the twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes and Nalin Soraya). One arena so far, **The Pit**.
+- **In development.** Five of the twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya and Min-jae Park). One arena so far, **The Pit**.
 - **Mature content:** every hit draws blood, and matches end in on-screen Fatalities.
 - Concept and direction by Xenocide21. Code, art, sound and documents written with
   [Claude](https://claude.ai), an AI model made by Anthropic.
@@ -65,7 +65,8 @@ Combos follow the Killer Instinct structure:
 - **Auto-doubles:** once an opener or a linker connects, a plain button (Y, X, B or A) cancels into that button's
   two-hit auto-double. Vera's Y auto-double is a pistol double tap: two shots.
 - **Linkers:** each fighter's three-hit specials (Jack's brass-knuckle flurry, Vera's triple burst sweeping
-  low to mid to high, Luna's razor cuts, Nalin's steel-guard elbows, plus a knee or kick barrage each).
+  low to mid to high, Luna's razor cuts, Nalin's steel-guard elbows, Min-jae's Gumdo Combination and Dragon's
+  Edge (kicks and the sword together), plus a knee or kick barrage each).
   Doubles and linkers cancel into each other in any order.
 - **Enders:** knockdowns, launchers and sweeps finish the combo. Enders knock down and launchers launch from
   the 4th hit of a combo on; sweeps, throws, K.O.s and hits on an airborne fighter always do.
@@ -97,6 +98,7 @@ hit just knocks them out.
 | Vera Volkova | Execution | <- -> <- Y | Spins them round, stamps them down to their knees and empties the magazine into the back of the head |
 | Luna Reyes | Navalha de Sangue | <- Down -> A | A meia lua drops them to their knees, six razor cuts to the face, a fistful of hair wrenches the head back and one slow cut opens the throat |
 | Nalin Soraya | The Eighth Limb | Down Down -> B | A head kick drops them to their knees, the plum clinch drives knee after knee into the face, then a leaping elbow comes down through the skull |
+| Min-jae Park | The Last Lesson | <- <- -> X | He steps back, draws and gives them one last chance. They charge; a flick of the sword knocks the blow aside, one thrust to the throat and time stands still, the blood hanging in the air. He draws the sword out, they fall, and he bows to them before sheathing it |
 
 ## The roster
 
@@ -115,7 +117,7 @@ style and a permanent signature weapon.
 | Kato | | Kusarigama | To build |
 | Vark | | Bone blades from his own body | To build |
 | AEGIS-09 | Android | Integrated plasma blade | To build |
-| Min-Jae Park | | Korean sword | To build |
+| **Min-jae Park, The Last Lesson** | Taekwondo and Korean Gumdo | Hwando (Korean sword) | Done: model, kick-based move set with the sword drawn and sheathed in his moves, a parrying sword counter, Fatality |
 | Malachi | | Executioner's flail | To build |
 | The Sovereign (boss) | | Dominion Greatblade | To build |
 
