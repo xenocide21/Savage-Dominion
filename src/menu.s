@@ -54,6 +54,9 @@ dispOn:
         MA8
         lda     padHead
         sta     padTail                 ; the load took a while: start from fresh input
+        lda     #1
+        sta     tickN                   ; (and end this batch of ticks: the queue was emptied,
+                                        ;  so further reads would replay old samples)
         lda     #$81
         sta     NMITIMEN
         MA16
@@ -130,6 +133,7 @@ enterMenuDisplay:
         MA16
         lda     #1
         sta     dispMode
+        stz     selDisp
         jsr     cloudInit
         jsr     emberInit
         jsr     scrClear
@@ -142,8 +146,9 @@ enterMenuDisplay:
 enterFightDisplay:
         .a16
         lda     dispMode
+        ora     selDisp
         bne     :+
-        rts
+        rts                             ; already there
 :       jsr     dispOff
         MA8
         jsr     initHardware
@@ -154,6 +159,7 @@ enterFightDisplay:
         sta     shapeDirty
         MA16
         stz     dispMode
+        stz     selDisp
         stz     bright
         lda     #1
         sta     hudChg
@@ -1215,9 +1221,10 @@ goVs:   .a16
 goSel:  sta     gmode
         stz     tTime
         stz     tCombos
-        lda     #SC_SELECT
-        sta     scene
-        jsr     enterFightDisplay
+        lda     #DEF_P1                 ; the cursors open on JACK and NALIN
+        sta     fChar
+        lda     #DEF_P2
+        sta     fChar+2
         lda     #SONG_TITLE
         jsr     playSong
         jmp     toSelect

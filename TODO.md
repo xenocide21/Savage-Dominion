@@ -11,8 +11,8 @@
 - Seven more arenas, each with its own animation and music.
 - Modes: tournament ladder up to the boss with endings, 12-way select, full training options, damage stats.
 - New menu screens beyond the title (victory, defeat, endings) and a fight HUD with the meter.
-- Character select screen: arcade-style, large 3D previews, portrait grid, independent P1/P2 lock-in, then arena
-  select. Tournament arenas random, final boss on the boss arena. See `docs/character-select.md`.
+- Character select: done (`docs/character-select.md`). Left: preview turntable, the boss arena for the
+  tournament's last fight.
 - Fighter voices and new music.
 
 ## Known issues

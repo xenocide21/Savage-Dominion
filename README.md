@@ -29,6 +29,15 @@ and PRESS START opens the main menu.
 - **2 PLAYER:** both players pick a fighter.
 - **OPTIONS:** music and effects volume. **RECORDS:** the five fastest tournament clears.
 
+**Character select.** All twelve fighters in a 6 × 2 portrait grid, with a panel per player: the fighter's
+real model in its idle stance, full name, origin, fighting style, signature weapon and a short biography.
+Each player has their own cursor and pad. D-pad moves (the grid wraps), A / X / Y / START locks in (the
+fighter takes a victory pose), B takes the lock back until both players are in; B before locking in returns
+to the main menu. Fighters not built yet show as locked "coming soon" slots. In the tournament the right
+panel is your CPU opponent; in practice your pad picks the dummy after your own fighter. Then **arena
+select** (2 player and practice): left / right chooses the arena (only The Pit so far), A fights, B goes
+back. The tournament skips it and picks the arena at random.
+
 **Pause (START in a fight):** RESUME, MOVE LIST, FORFEIT (or EXIT PRACTICE). The move list is locked out in
 2 player matches.
 

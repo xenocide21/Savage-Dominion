@@ -55,8 +55,10 @@ ntmp0:  .res 2          ; NMI-only scratch
 ntmp1:  .res 2
 ntmp2:  .res 2
 palDirty: .res 1
+palPend: .res 1          ; palDirty, handed to the NMI with the next rendered frame
 dimLvl: .res 1          ; screen dim (0 = full brightness)
 sndSeq: .res 1          ; opponent slot (0/2)
+sp:     .res 3          ; long pointer: select screen text
 
 ; ---------------------------------------------------------------- low WRAM
 .segment "BSS"
@@ -278,6 +280,13 @@ paused: .res 2
 pauseSel: .res 2
 pauseSlot: .res 2
 bandDirty: .res 2
+selDisp: .res 2         ; 1 = the character select display (fight display layout, select art)
+selBusy: .res 2         ; selDraw is rewriting the text buffer
+selPhase: .res 2        ; 0 choosing fighters, 1 choosing the arena
+selCur: .res 4          ; per player: grid cell under the cursor (0..SEL_N-1)
+selHide: .res 4         ; per player: the cell is a fighter still to be built (no preview)
+selPC:  .res 8          ; cursor colours for the NMI (P1 ring, light, P2 ring, light)
+arena:  .res 2          ; the arena for the next match
 .segment "BSS7E"
 scrBuf: .res 32 * 28 * 2
 bandBuf: .res 7 * 32 * 2         ; home-screen band: the 6-row logo + PRESS START

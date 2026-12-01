@@ -3427,6 +3427,7 @@ toTitle:
         sta     scene
         stz     paused
         lda     dispMode
+        ora     selDisp
         bne     :+
         jsr     dispOff                 ; (already in the fight display: re-pick the HDMA tables)
         MA8
@@ -3450,139 +3451,6 @@ toTitle:
         jsr     newMatch
         MA16
         rts
-
-toSelect:
-        .a16
-        lda     #SC_SELECT
-        sta     scene
-        stz     demo
-        lda     gmode
-        cmp     #GM_VS
-        beq     :+
-        lda     #0
-:       sta     p2Human
-        stz     selDone
-        stz     selDone+2
-        stz     selT
-        stz     ladder
-        lda     #DEF_P1                 ; the picker opens on JACK (and LUNA for player 2)
-        sta     fChar
-        lda     #DEF_P2
-        sta     fChar+2
-        lda     gmode
-        bne     :+
-        jsr     oppChar
-        sta     fChar+2
-:       lda     #1
-        sta     hudChg
-        MA8
-        sta     palDirty
-        sta     shapeDirty
-        jsr     newRound
-        MA16
-        rts
-
-; character select: left/right cycles the fighter (shown live in the arena), a button locks in
-selectTick:
-        .a16
-        ; B before locking in: back (practice dummy pick -> fighter pick -> main menu)
-        lda     padP
-        and     #PAD_B
-        beq     @nob
-        lda     gmode
-        cmp     #GM_PRACT
-        bne     :+
-        lda     selDone
-        beq     :+
-        stz     selDone
-        lda     #1
-        sta     hudChg
-        rts
-:       lda     selDone
-        bne     @nob
-        lda     #SFX_CONFIRM
-        jsr     playSfx
-        jmp     toMenu
-@nob:   ldx     #0
-        lda     padP
-        jsr     selPad
-        lda     gmode
-        beq     @cpu
-        cmp     #GM_PRACT
-        bne     @vs
-        ; practice: once your fighter is locked, the same pad picks the dummy
-        lda     selDone
-        beq     @chk
-        cmp     #2
-        beq     :+
-        lda     #2                      ; (wait for a fresh press)
-        sta     selDone
-        lda     #1
-        sta     hudChg
-        bra     @chk
-:       ldx     #2
-        lda     padP
-        jsr     selPad
-        bra     @chk
-@vs:    ldx     #2
-        lda     padP+2                  ; P2 on the right: screen directions
-        jsr     selPad
-        bra     @chk
-@cpu:   lda     selDone
-        sta     selDone+2
-        jsr     oppChar
-        cmp     fChar+2
-        beq     @chk
-        ldx     #2
-        jsr     selSet
-@chk:   lda     selDone
-        beq     :+
-        lda     selDone+2
-        beq     :+
-        inc     selT
-        lda     selT
-        cmp     #60
-        bcc     :+
-        stz     scene                   ; FIGHT!
-        MA8
-        jsr     newMatch
-        MA16
-:       rts
-
-; X = slot, A = newly pressed buttons
-selPad:
-        .a16
-        sta     tmp4
-        lda     selDone,x
-        bne     @done
-        lda     tmp4
-        and     #PAD_RIGHT
-        beq     :++
-        lda     fChar,x
-        inc     a
-        cmp     #NFIGHTER
-        bcc     :+
-        lda     #0
-:       jsr     selSet
-:       lda     tmp4
-        and     #PAD_LEFT
-        beq     :++
-        lda     fChar,x
-        dec     a
-        bpl     :+
-        lda     #NFIGHTER - 1
-:       jsr     selSet
-:       lda     tmp4
-        and     #(PAD_A | PAD_X | PAD_Y | PAD_START)
-        beq     @done
-        lda     #SFX_CONFIRM
-        jsr     playSfx
-        lda     #1
-        sta     selDone,x
-        sta     hudChg
-        lda     #AN_WIN
-        jmp     setAnim
-@done:  rts
 
 ; X = slot, A = character
 selSet:
@@ -3848,8 +3716,6 @@ txtTime:  .byte "TIME", 0
 txtWins:  .byte " WINS", 0
 txtPaused: .byte "- PAUSED -", 0
 txtPrHint: .byte "SELECT: DIZZY THE DUMMY", 0
-txtSelP:  .byte "PRACTICE: PICK YOUR FIGHTER", 0
-txtSelD:  .byte "PICK YOUR SPARRING DUMMY", 0
 pauseTxt:  .word .loword(tpR), .loword(tpM), .loword(tpF), .loword(tpE)
 pauseTxtS: .word .loword(tpR2), .loword(tpM2), .loword(tpF2), .loword(tpE2)
 tpR:  .byte "RESUME", 0
@@ -3867,10 +3733,6 @@ txtOver:  .byte "GAME OVER", 0
 txtChamp: .byte "CHAMPION!", 0
 txtTitle: .byte "SAVAGE DOMINION", 0
 txtStart: .byte "PRESS START", 0
-txtSel:   .byte "SELECT YOUR FIGHTER", 0
-txtP1:    .byte "P1", 0
-txtP2:    .byte "P2", 0
-txtCPU:   .byte "CPU", 0
 txtReady: .byte "READY!", 0
 
 ; ---------------------------------------------------------------- HUD (BG3 rows 1..4)
@@ -3881,7 +3743,10 @@ hudCompose:
         bne     :+
         rts
 :       stz     hudChg
-        MA16
+        lda     selDisp
+        beq     :+
+        rts                             ; the select screen's text is its own (selDraw)
+:       MA16
         ldx     #0
         lda     #$2000                  ; blank, priority
 :       sta     hudBuf,x
@@ -3898,37 +3763,7 @@ hudCompose:
         lda     scene
         bne     @sel
         jmp     @fight
-@sel:   ldy     #.loword(txtSel)
-        lda     gmode
-        cmp     #GM_PRACT
-        bne     :+
-        ldy     #.loword(txtSelP)
-        lda     selDone
-        beq     :+
-        ldy     #.loword(txtSelD)
-:       lda     #0
-        jsr     hudCenter
-        ldy     #.loword(txtP1)
-        ldx     #(64 + 1 * 2)
-        jsr     hudText
-        ldy     #.loword(txtCPU)
-        lda     gmode
-        beq     :+
-        ldy     #.loword(txtP2)
-:       ldx     #(64 + 28 * 2)
-        jsr     hudText
-        lda     fChar
-        ldx     #(128 + 1 * 2)
-        jsr     hudName
-        lda     fChar+2
-        ldx     #(128 + 24 * 2)
-        jsr     hudName
-        ldx     #0
-        ldy     #(192 + 1 * 2)
-        jsr     hudStyle
-        ldx     #2
-        ldy     #(192 + 22 * 2)
-        jsr     hudStyle
+@sel:   jsr     arenaHud                ; (the arena select; the fighter select draws its own text)
         jmp     @out
 @fight: lda     paused
         beq     @names
@@ -4108,23 +3943,6 @@ hudText:
         iny
         bra     :-
 :       rts
-
-; X = slot, Y = hud offset: style name, or READY! once locked in
-hudStyle:
-        .a16
-        phy
-        lda     selDone,x
-        beq     :+
-        ldy     #.loword(txtReady)
-        bra     @go
-:       lda     fChar,x
-        and     #$00FF
-        asl     a
-        tay
-        lda     styleTab,y
-        tay
-@go:    plx
-        jmp     hudText
 
 ; A = character, X = hud offset
 hudName:

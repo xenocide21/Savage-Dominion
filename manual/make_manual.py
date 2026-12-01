@@ -216,6 +216,8 @@ def modes(c, n):
              P("<b>PRACTICE</b> - pick your fighter, then a sparring dummy. The dummy never fights back, heals between combos and there's no clock. Press <b>SELECT</b> to leave the dummy dizzy so you can practise your Fatality.", body),
              P("<b>2 PLAYER</b> - both players choose a fighter. The move list is locked out in the pause menu: fight from memory.", body),
              P("<b>OPTIONS</b> - music and sound effects volume, 0 to 10. (Options are not saved.)", body),
+             P("Character select", H2),
+             P("Each player moves their own cursor over the portrait grid; their panel shows the fighter, full name, origin, style, weapon and story. <b>A</b> locks in, <b>B</b> takes it back until both players are in (or goes back to the menu). Locked slots are fighters still to come. In 2 player and practice you then choose the arena with left / right and <b>A</b>; the tournament picks it for you.", body),
              P("<b>RECORDS</b> - the five fastest tournament clears with time, combos and fighter.", body),
              P("Pause menu", H2),
              P("Press <b>START</b> during a fight: <b>RESUME</b>, <b>MOVE LIST</b> (that fighter's moves, strings and Fatality code; not in 2 player) or <b>FORFEIT</b> (<b>EXIT PRACTICE</b> in practice), which returns you to the main menu.", body)])

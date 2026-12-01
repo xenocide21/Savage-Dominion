@@ -236,7 +236,9 @@ def fighter(**kw):
 
 # JACK MERCER - "Wrecking Ball", heavyweight boxer (the reference fighter): bladed 3/4 stance, lead
 # (far) hand out front, rear (near) hand at the chin.
-fighter(name="JACK", caption="BOXING", styleName="Boxing", mats=dict(top=0, hip=2, thigh=0, shin=0, feet=2, uarm=0, farm=0, hand=3), male=True,
+fighter(name="JACK", info=dict(full="JACK MERCER", origin="DETROIT, USA", style="DIRTY BOXING", weapon="BRASS KNUCKLES",
+        bio="THROWN OUT OF BOXING. NOW HE FIGHTS DIRTY."),
+        caption="BOXING", styleName="Boxing", mats=dict(top=0, hip=2, thigh=0, shin=0, feet=2, uarm=0, farm=0, hand=3), male=True,
         body=dict(leg=21, ankle=3.0, footl=8.0, torso=25, neck=4.5, headr=8.5, shw=12.5, hipw=6.8, uarm=15, farm=13.5, chestr=12, headsz=8.6),
         colors=[((128, 72, 56), (204, 140, 104), (240, 192, 152)),     # skin: warm shadow, tan, lit
                 ((36, 24, 24), (92, 60, 42), (142, 96, 66)),           # beard (the light shade doubles as deep skin shadow)
@@ -257,7 +259,9 @@ fighter(name="JACK", caption="BOXING", styleName="Boxing", mats=dict(top=0, hip=
 # locs; hot-pink halter top and headwrap, flared white skirt with a pink hem over crimson
 # briefs, crimson capoeira cord, white hand and ankle wraps, bare feet; a straight-razor
 # navalha folded under a strap on the near thigh (gun joints 18-19, see gun_joints)
-fighter(name="LUNA", caption="CAPOEIRA", styleName="Capoeira", mats=dict(top=3, hip=2, thigh=0, shin=0, feet=0, uarm=0, farm=0, hand=2), male=False,
+fighter(name="LUNA", info=dict(full="LUNA REYES", origin="BAHIA, BRAZIL", style="CAPOEIRA", weapon="NAVALHA RAZOR",
+        bio="THE TEMPEST. A RAZOR HIDES IN EVERY SPIN."),
+        caption="CAPOEIRA", styleName="Capoeira", mats=dict(top=3, hip=2, thigh=0, shin=0, feet=0, uarm=0, farm=0, hand=2), male=False,
         body=dict(leg=24.2, ankle=2.4, footl=7.0, torso=21.0, neck=5.0, headr=6.8, shw=8.2, hipw=6.0, uarm=13.0, farm=11.6, chestr=8.2, headsz=7.0, hipr=8.0, waist=5.0),
         colors=[((86, 44, 28), (146, 88, 58), (198, 136, 96)),         # skin: deep warm brown
                 ((16, 10, 12), (44, 30, 30), (92, 66, 60)),            # hair: near-black locs
@@ -275,7 +279,9 @@ fighter(name="LUNA", caption="CAPOEIRA", styleName="Capoeira", mats=dict(top=3, 
 # bun under a red mongkhon (headband ring, its tail sticking out behind), red pra jiad on both
 # upper arms, black sports top and wide black Thai shorts with a gold waistband and side panels,
 # white hand wraps under reinforced forearm guards (banded steel, always worn: her weapon)
-fighter(name="NALIN", caption="MUAY THAI", styleName="Muay Thai", mats=dict(top=2, hip=2, thigh=0, shin=0, feet=0, uarm=0, farm=2, hand=2), male=False,
+fighter(name="NALIN", info=dict(full="NALIN SORAYA", origin="BANGKOK", style="MUAY THAI", weapon="FOREARM GUARDS",
+        bio="THE EIGHT LIMBS. STEEL ON BOTH FOREARMS."),
+        caption="MUAY THAI", styleName="Muay Thai", mats=dict(top=2, hip=2, thigh=0, shin=0, feet=0, uarm=0, farm=2, hand=2), male=False,
         body=dict(leg=22.4, ankle=2.6, footl=7.2, torso=21.4, neck=4.6, headr=7.0, shw=9.6, hipw=6.4, uarm=13.8, farm=12.6, chestr=9.0, headsz=7.2, hipr=8.4, waist=5.8),
         colors=[((132, 80, 50), (194, 136, 94), (232, 182, 136)),       # skin: warm olive tan
                 ((18, 12, 12), (44, 32, 30), (190, 28, 36)),           # hair: black (the light shade is the red of the mongkhon and pra jiad)
@@ -295,7 +301,9 @@ fighter(name="NALIN", caption="MUAY THAI", styleName="Muay Thai", mats=dict(top=
 # 7 VERA VOLKOVA - THE RED WOLF: combat Sambo soldier.  Auburn braid, charcoal fitted
 # top, olive tactical trousers with knee pads, black boots and fingerless gloves, a red
 # armband, and a P226-style sidearm in a thigh holster (gun joints 18-19, see gun_joints)
-fighter(name="VERA", caption="SAMBO", styleName="Combat Sambo", mats=dict(top=2, hip=3, thigh=3, shin=3, feet=2, uarm=0, farm=0, hand=2), male=False,
+fighter(name="VERA", info=dict(full="VERA VOLKOVA", origin="MOSCOW, RUSSIA", style="COMBAT SAMBO", weapon="P226 SIDEARM",
+        bio="THE RED WOLF. A SOLDIER WHO NEVER MISSES."),
+        caption="SAMBO", styleName="Combat Sambo", mats=dict(top=2, hip=3, thigh=3, shin=3, feet=2, uarm=0, farm=0, hand=2), male=False,
         body=dict(leg=23.0, ankle=2.7, footl=6.8, torso=21.5, neck=4.8, headr=7.0, shw=8.8, hipw=6.2, uarm=13.6, farm=12.2, chestr=8.4, headsz=7.4, hipr=8.4, waist=5.8),
         colors=[((150, 92, 78), (228, 170, 140), (252, 214, 188)),     # skin: fair
                 ((84, 22, 16), (164, 50, 28), (220, 104, 60)),         # hair: auburn (and the red armband)
@@ -320,7 +328,9 @@ fighter(name="VERA", caption="SAMBO", styleName="Combat Sambo", mats=dict(top=2,
 # training shoes, short dark hair.  His sword - a Joseon hwando with a ring guard and a
 # red tassel on the pommel - rides in a black scabbard on the near hip (gun joints 18-19,
 # drawn in the rear hand; see gun_joints, "sheath")
-fighter(name="MIN-JAE", caption="TAEKWONDO", styleName="Taekwondo", mats=dict(top=2, hip=3, thigh=3, shin=3, feet=2, uarm=2, farm=2, hand=0), male=True,
+fighter(name="MIN-JAE", info=dict(full="MIN-JAE PARK", origin="SEOUL, KOREA", style="TAEKWONDO/GUMDO", weapon="HWANDO SWORD",
+        bio="THE LAST LESSON|KICKS FIRST,|THEN THE SWORD."),
+        caption="TAEKWONDO", styleName="Taekwondo", mats=dict(top=2, hip=3, thigh=3, shin=3, feet=2, uarm=2, farm=2, hand=0), male=True,
         body=dict(leg=24.0, ankle=2.8, footl=7.4, torso=23.0, neck=4.8, headr=7.4, shw=10.4, hipw=6.4, uarm=14.2, farm=12.8, chestr=10.0, headsz=7.8, hipr=8.4, waist=6.4),
         colors=[((150, 98, 70), (214, 164, 124), (244, 206, 168)),     # skin: light warm
                 ((14, 12, 14), (34, 30, 34), (176, 30, 40)),           # hair and belt: black (the light shade is the red of the wraps, insignia and tassel)
@@ -338,6 +348,69 @@ fighter(name="MIN-JAE", caption="TAEKWONDO", styleName="Taekwondo", mats=dict(to
                     nhp=-16, nkn=14, fhp=20, fkn=22, nan=4, fan=10),
         speed=1.1, power=0.95, weight=0.9)
 
+
+# ---------------------------------------------------------------- character select
+# The twelve-fighter select grid, in screen order (two rows of six).  Finished fighters
+# carry their select-screen text in fighter(info=...); the ones still to be built keep
+# theirs here until they get a fighter() entry, and show as locked "coming soon" slots.
+PLANNED = {
+    "BJORN": dict(full="BJORN HALVORSEN", origin="BERGEN, NORWAY", style="VIKING BRAWLING", weapon="VIKING HAND AXE",
+                  bio="A RAIDER BORN TOO LATE, AND ANGRY ABOUT IT."),
+    "AKARI": dict(full="AKARI KENJI", origin="OSAKA, JAPAN", style="KARATE", weapon="TWIN SAI",
+                  bio="PATIENT. EXACT. ONE OPENING IS ALL SHE NEEDS."),
+    "DIEGO": dict(full="DIEGO SANTOS", origin="MEXICO CITY", style="PRO WRESTLING", weapon="STEEL CHAIR",
+                  bio="A RING VETERAN. THE CHAIR IS ALWAYS NEAR."),
+    "KATO": dict(full="KATO", origin="IGA, JAPAN", style="NINJUTSU", weapon="KUSARIGAMA",
+                 bio="A SHADOW FOR HIRE. THE CHAIN STRIKES FIRST."),
+    "VARK": dict(full="VARK", origin="UNKNOWN WORLD", style="PREDATOR", weapon="BONE BLADES",
+                 bio="ALIEN HUNTER. IT GROWS BLADES OF BONE."),
+    "AEGIS-09": dict(full="AEGIS-09", origin="PROTOTYPE LAB", style="COMBAT ANDROID", weapon="PLASMA BLADE",
+                     bio="A WAR MACHINE. ITS BLADE OPENS FROM ITS ARM."),
+    "MALACHI": dict(full="MALACHI", origin="ANCIENT GREECE", style="PANKRATION", weapon="EXECUTION FLAIL",
+                    bio="AN UNDEAD GLADIATOR. THE ARENA KEPT HIM."),
+}
+SELECT_GRID = ["JACK", "LUNA", "BJORN", "AKARI", "DIEGO", "NALIN",
+               "KATO", "VERA", "VARK", "AEGIS-09", "MIN-JAE", "MALACHI"]
+SEL_W, SEL_LINES = 15, 3        # text width in a panel, bio lines
+
+def wrap_bio(text):
+    """bio -> at most SEL_LINES lines of SEL_W characters ('|' forces a break)"""
+    lines = []
+    for para in text.split("|"):
+        cur = ""
+        for w in para.split():
+            if cur and len(cur) + 1 + len(w) > SEL_W: lines.append(cur); cur = w
+            else: cur = (cur + " " + w) if cur else w
+        lines.append(cur)
+    assert len(lines) <= SEL_LINES and all(len(l) <= SEL_W for l in lines), ("bio too long", text, lines)
+    return lines
+
+def select_info():
+    """[(grid key, fighter index or None, info)] for the twelve slots"""
+    by = {c["name"]: i for i, c in enumerate(ROSTER)}
+    out = []
+    for k in SELECT_GRID:
+        i = by.get(k)
+        inf = ROSTER[i]["info"] if i is not None else PLANNED[k]
+        for f in ("full", "origin", "style", "weapon"): assert len(inf[f]) <= SEL_W, (k, f, inf[f])
+        out.append((k, i, inf))
+    assert all(c["name"] in SELECT_GRID for c in ROSTER), "every fighter needs a select slot"
+    return out
+
+def select_tables():
+    """select screen data: slot -> fighter, fighter -> slot, and each slot's text (bank 16)"""
+    info = select_info()
+    out = ['.segment "RODATA"', ".export selChar, charSlot",
+           "selChar: .byte " + ", ".join("$FF" if i is None else str(i) for _, i, _ in info),
+           "charSlot: .byte " + ", ".join(str([i for _, i, _ in info].index(n)) for n in range(len(ROSTER))),
+           '.segment "BANK16"', ".export selInfo", "selInfo:"]
+    strs = []
+    for s, (k, i, inf) in enumerate(info):
+        fields = [inf["full"], inf["origin"], inf["style"], inf["weapon"]] + wrap_bio(inf["bio"])
+        fields += [""] * (4 + SEL_LINES - len(fields))
+        out.append("    .word " + ", ".join(".loword(sel%d_%d)" % (s, f) for f in range(len(fields))))
+        strs += ['sel%d_%d: .byte "%s", 0' % (s, f, t) for f, t in enumerate(fields)]
+    return out + strs
 
 def active_window(ch, keys, hj):
     """hit frames = where the striking joint reaches furthest forward (between the
@@ -1083,7 +1156,7 @@ def main():
     base = list(ANIMS.keys()) + list(VICTIM.keys())
     assert 2 <= len(ROSTER) <= 32
     names_ = [c["name"] for c in ROSTER]
-    consts = {"DEF_P1": names_.index("JACK"), "DEF_P2": names_.index("LUNA"), "NJOINT": NJ, "JBASE": NJ * 2, "NFIGHTER": len(ROSTER), "LADDER_LEN": min(5, len(ROSTER) - 1), "NBASEANIM": len(base),
+    consts = {"DEF_P1": names_.index("JACK"), "DEF_P2": names_.index("NALIN"), "SEL_N": len(SELECT_GRID), "SEL_COLS": 6, "NJOINT": NJ, "JBASE": NJ * 2, "NFIGHTER": len(ROSTER), "LADDER_LEN": min(5, len(ROSTER) - 1), "NBASEANIM": len(base),
               "MAXMOVES": MAXMOVES, "MVF_CANCEL": MVF_CANCEL, "MVF_SHOT": MVF_SHOT, "MVF_BLADE": MVF_BLADE, "MVF_PARRY": MVF_PARRY,
               "FRAMESZ": FRAMESZ}
     for i, n in enumerate(base): consts["AN_" + n.upper()] = i
@@ -1243,6 +1316,7 @@ def main():
     asm.append('.export ballCount\nballCount: .byte ' + ", ".join(str(len(build_balls(c))) for c in ROSTER))
     asm.append('.export segCount\nsegCount: .byte ' + ", ".join(str(len(base_segs(c["body"], c["mats"]))) for c in ROSTER))
     asm.extend(roster_tables())
+    asm.extend(select_tables())
     print("fighter data: banks %d-%d" % (banks.FIRST_BANK, banks.bank))
     open(os.path.join(OUT, "fighters.s"), "w").write("\n".join(asm) + "\n")
     open(os.path.join(OUT, "movelist.md"), "w").write("\n".join(legend) + "\n")

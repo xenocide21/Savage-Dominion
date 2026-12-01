@@ -1,6 +1,41 @@
 # Character Select Screen
 
-Status: **planned, not started.** Documented for a later build.
+Status: **built** (branch `character-select`). See `preview/select_screen.png` and `preview/arena_select.png`.
+
+## As built
+
+- **Display:** a select-only layout on the fight display: BG2 backdrop (red player 1 panel, blue player 2
+  panel, matching the fight HUD; spotlight and floor disc behind each fighter; dark band behind the text),
+  BG1 the 6 × 2 portrait grid, BG3 text, OBJ the two fighters and the cursor frames. Art from
+  `tools/select_art.py`; code in `src/select.s`.
+- **Previews:** the real Super FX models, idle animation, weapon in its resting place, raised and spaced into
+  the panels (no second model, no new renderer). Locking in plays the victory pose. A fighter's palette is
+  uploaded with the first frame drawn for it, so a switch never flashes the old frame in new colours.
+- **Portraits:** 24 × 24 headshots rendered from each model in its own palette (4× supersampled, majority
+  vote, outline), packed into BG palettes 1-5; new fighters get theirs automatically.
+- **Data:** `fighter(info=...)` in `tools/fighters.py` (full name, origin, style, weapon, bio) for built
+  fighters, `PLANNED` for the seven still to build, `SELECT_GRID` for the order. Bios are wrapped at build
+  time (15 characters, 3 lines, checked).
+- **Unbuilt fighters:** shown as locked silhouettes with their full info and "COMING SOON" in the panel;
+  they can be browsed but not picked.
+- **Input:** one step per press (no repeat), wrapping grid, A / X / Y / START lock, B cancels until both are
+  in (B before locking: player 1 back to the menu; practice dummy back to your own pick).
+- **Modes:** tournament = player 1 cursor plus the CPU's pick (`oppChar`), then straight into the fight in a
+  random arena; practice = your pick, then the same pad picks the dummy, then arena select; 2 player = both
+  pads at once, then arena select. After a 2 player or practice match you return here with the last picks.
+- **Arena select:** the old select view (both fighters idle in the arena), left / right through the arenas
+  (`NARENA`, only The Pit), A fights, B returns to the grid.
+- **Fix on the way:** after a screen load the game no longer replays stale pad samples (one press could
+  run through title, menu and select).
+
+## Still open
+
+- Turntable / presentation rotation of the previews (the cut-out models only look right side-on).
+- Boss arena for the tournament's last fight, once The Sovereign and his arena exist.
+- About 8 frames between a cursor move and the new model appearing (the Super FX frame latency).
+
+## Original specification
+
 
 Replaces the current fighter grid with an arcade-style select screen (Killer Instinct / Mortal Kombat
 inspired). It is built from the game's real polygon models and SNES graphics, not a separate mockup.
