@@ -418,7 +418,8 @@ def far_variant(part):
     q.is_far = True
     idx = [i for i in range(len(part.polys)) if i not in getattr(part, "nearonly", ())]
     q.faronly = {j for j, i in enumerate(idx) if i in getattr(part, "faronly", ())}
-    q.polys = [(shift_far(part.polys[i][0]), part.polys[i][1]) for i in idx]
+    ns = getattr(part, "noshift", ())     # polygons that keep their colour on the far side (cloth spanning both legs)
+    q.polys = [(part.polys[i][0] if i in ns else shift_far(part.polys[i][0]), part.polys[i][1]) for i in idx]
     q.keep = {j for j, i in enumerate(idx) if i in getattr(part, "keep", ())}
     return q
 
@@ -429,10 +430,7 @@ STYLES = {
     # (torso / sleeve / baggy ...) still drive the head, hair and accessory chains.
     "JACK": dict(sculpt=True, simplify=0.8, far_simplify=1.6),
     "VERA": dict(sculpt=True, simplify=0.8, far_simplify=1.6),
-    "LUNA": dict(v2=True, simplify=0.8, mats=dict(torso="a", legs="a", shins="a", feet="skin"),
-                 costume=dict(top_inflate=0.3, belt="b", pants="a", pants_inflate=1.4, hem=0.88, gathered=True),
-                 torso=["bust", "belt"], beltmat="b", hair="ponytail", lips="a", baggy=True,
-                 chains=[(3, 16, 2.6, 2.4, "hair", -2), (16, 17, 2.4, 1.8, "hair", -2), (17, 18, 1.8, 1.0, "hair", -2), (2, 19, 2.2, 1.6, "b", 1)]),
+    "LUNA": dict(sculpt=True, simplify=0.8, far_simplify=1.6),
 }
 
 def parts_for(ch, F):

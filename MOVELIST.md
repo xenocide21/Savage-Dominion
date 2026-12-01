@@ -61,9 +61,12 @@ strikes a victory pose.  Any normal hit just knocks them out.
 | Meia Lua | ->A / after Bencao: A | high | knockdown as a combo ender (5+ hits) |
 | Queixada | <-A | high | knockdown as a combo ender (5+ hits) |
 | Balao | L | throw | throw (unblockable, close) |
-| Air Strike | Air Y / Air X | mid |  |
+| Air Slap | Air Y / Air X | mid |  |
 | Voo Kick | Air B / Air A | mid |  |
-| **FATALITY: Carnaval Storm** | <- Down -> A | - | only on a dizzy opponent, close range |
+| Navalha | <-Y | mid |  |
+| Flick | after Navalha: Y | mid |  |
+| Shin Cut | Down+Y | low |  |
+| **FATALITY: Navalha De Sangue** | <- Down -> A | - | only on a dizzy opponent, close range |
 
 ## VERA - Combat Sambo
 

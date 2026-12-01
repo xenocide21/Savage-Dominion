@@ -2,7 +2,7 @@
 
 ## Next
 
-- The remaining ten fighters (Luna's real model and moves first), each to the Jack / Vera standard: sculpted
+- The remaining nine fighters, each to the Jack / Vera standard: sculpted
   model, full move set, signature weapon in the chains, Fatality and victory pose.
 - The Sovereign: larger than the 64×96 fighter box; needs a display experiment (a background-layer bitmap or a
   second box).
@@ -24,4 +24,4 @@
 - Records persistence is untested on real hardware and other emulators (battery RAM header: RAM size $06,
   type $15).
 - Nothing has run on a real console yet.
-- `model.build`'s old limb and torso code and `tools/anatomy.py` can go once Luna is sculpted.
+- `model.build`'s old limb and torso code can go now that all three fighters are sculpted (`tools/anatomy.py` stays: `sculpt.py` imports its profile helpers).
