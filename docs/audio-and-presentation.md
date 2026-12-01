@@ -63,7 +63,7 @@ In tournament mode the CPU opponent's theme plays automatically.
 
 The environment shapes each theme. Examples: industrial facility (mechanical percussion, industrial metal),
 ruined cathedral (gothic metal, choir), **underground fighting pit (thrash, aggressive percussion: The
-Pit, the only arena so far)**, volcanic arena (dark cinematic metal), futuristic laboratory (electronic
+Pit)**, **volcanic arena (dark cinematic metal: The Caldera)**, futuristic laboratory (electronic
 industrial).
 
 ### Stingers and dynamic touches

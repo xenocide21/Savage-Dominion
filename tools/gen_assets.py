@@ -68,10 +68,13 @@ def tiles4(img, w, h):
 # BG2 = far brick wall and crowd (slow parallax); BG1 = lamps, cage barrier and the
 # concrete floor.  Both maps are 512 x 256 and repeat every 128 px (BG1) / 256 px (BG2).
 # The floor's pseudo-perspective comes from a per-line BG1 scroll table (HDMA).
-import stage_pit
-far_img, far_pal, near_img, near_pal, floor_pal = stage_pit.draw(512, 256, FLOORTOP, FEET_Y)
+import stage_pit, stage_caldera
+# every arena: (name shown in the arena select, generator).  Arena 0 keeps its data in the
+# original banks; arena k >= 1 has its tiles in bank 50 + 2(k-1), maps, palette and palette
+# animations in the bank after it.
+STAGES = [("THE PIT", stage_pit), ("THE CALDERA", stage_caldera)]
 
-def stage_layer(img, name, pal_of_row, limit):
+def stage_layer(img, name, pal_of_row, limit, seg_t, seg_m):
     t, m = tiles4(img, 512, 256)
     blank = bytes(32)
     if t[0] != blank:                       # tile 0 stays empty (transparent)
@@ -84,13 +87,35 @@ def stage_layer(img, name, pal_of_row, limit):
             e = m[ty * 64 + tx] | (pal_of_row(ty) << 10)
             pos = (ty * 32 + (tx % 32)) + (0 if tx < 32 else 32 * 32)
             mp[pos * 2] = e & 0xFF; mp[pos * 2 + 1] = e >> 8
-    consts[name.upper() + "_TILES"] = len(t)
-    blob(name + "_tiles", b"".join(t), 2 if name == "near" else 13)
-    blob(name + "_map", mp, 4)
+    blob(name + "_tiles", b"".join(t), seg_t)
+    blob(name + "_map", mp, seg_m)
     return len(t)
 
-n_near = stage_layer(near_img, "near", lambda ty: 4 if ty * 8 >= FLOORTOP else 3, 512)
-n_far = stage_layer(far_img, "far", lambda ty: 2, 256)
+stage_rows = []
+for si, (sname, gen) in enumerate(STAGES):
+    r = gen.draw(512, 256, FLOORTOP, FEET_Y)
+    far_img_, far_pal_, near_img_, near_pal_, floor_pal_ = r[:5]
+    anims = r[5] if len(r) > 5 else []
+    sfx_ = "" if si == 0 else "_%d" % si
+    tN, tF, sm = (2, 13, 4) if si == 0 else (50 + 2 * (si - 1), 50 + 2 * (si - 1), 51 + 2 * (si - 1))
+    nn = stage_layer(near_img_, "near" + sfx_, lambda ty: 4 if ty * 8 >= FLOORTOP else 3, 512, tN, sm)
+    nf = stage_layer(far_img_, "far" + sfx_, lambda ty: 2, 256, tF, sm)
+    pal = []
+    for p_ in (far_pal_, near_pal_, floor_pal_):
+        pal += list(p_) + [(0, 0, 0)] * (16 - len(p_))
+    blob("stgpal" + sfx_, b"".join(bytes([c5(*c) & 0xFF, c5(*c) >> 8]) for c in pal), sm)
+    an = bytearray([len(anims)])
+    for cg, per, frames in anims:
+        an += bytes([cg, per, len(frames), len(frames[0])])
+        for fr in frames:
+            for c in fr: an += bytes([c5(*c) & 0xFF, c5(*c) >> 8])
+    blob("stganim" + sfx_, an, sm)
+    stage_rows.append((sfx_, nn, nf, sname))
+    if si == 0:
+        n_near, n_far = nn, nf
+        far_pal, near_pal, floor_pal = far_pal_, near_pal_, floor_pal_
+consts["NARENA"] = len(STAGES)
+consts["NEAR_TILES"], consts["FAR_TILES"] = n_near, n_far
 
 # per 2-line floor band: horizontal scroll factor * 128 (1.0 at the feet line)
 bands = list(range(FLOORTOP, 224, 2))
@@ -364,5 +389,14 @@ with open(os.path.join(OUT, "assets.s"), "w") as f:
         open(os.path.join(OUT, fn), "wb").write(data)
         f.write('.segment "%s"\n.export %s\n%s: .incbin "%s"\n' %
                 ("BANK%d" % seg if seg is not None else "RODATA", label, label, fn))
+    # the arena table: per arena near tiles (long, bytes), far tiles (long, bytes), near map,
+    # far map, palette (CGRAM 32-79), palette animations (longs); 22 bytes each
+    f.write('.segment "RODATA"\n.export stageTab, arenaNames\nstageTab:\n')
+    for sfx_, nn, nf, sname in stage_rows:
+        f.write("    .faraddr near%s_tiles\n    .word %d\n    .faraddr far%s_tiles\n    .word %d\n" % (sfx_, nn * 32, sfx_, nf * 32))
+        f.write("    .faraddr near%s_map, far%s_map, stgpal%s, stganim%s\n" % (sfx_, sfx_, sfx_, sfx_))
+    f.write("arenaNames: .word %s\n" % ", ".join(".loword(arenaName%d)" % i for i in range(len(stage_rows))))
+    for i, (_, _, _, sname) in enumerate(stage_rows):
+        f.write('arenaName%d: .byte "%s", 0\n' % (i, sname))
 print("stage tiles: near %d, far %d; OBJ tiles used %d" %
       (n_near, n_far, sum(1 for r in grid for c in r if c)))

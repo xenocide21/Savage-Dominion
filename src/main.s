@@ -15,7 +15,7 @@
 .include "fighters.inc"
 .include "regs.inc"
 
-.import near_tiles, near_map, far_tiles, far_map, floor_k, math_fight, math_title, tm_title
+.import stageTab, arenaNames, floor_k, math_fight, math_title, tm_title
 .import bg_pal, font2, bar2, obj_tiles
 .import gsu_code, gsu_circ, sin8, cos8, recip, atan64, scale8
 .import palTab, ballListTab, moveTab, segTab, partTab, shapeTab, animTabLo, animTabBk
@@ -196,6 +196,10 @@ nmi:
         lda     nmiFlag
         sta     dbgUpN
 @common:
+        lda     selDisp                 ; the arena's animated colours (not on the select screen)
+        bne     :+
+        jsr     stgNmi
+:
         lda     selDisp
         beq     :+
         jsr     selNmi              ; select screen: cursor colours, text layer
@@ -330,13 +334,253 @@ clearRam:
         sta     MDMAEN
 .endmacro
 
+; ---------------------------------------------------------------- the arena
+; Display off.  The current arena's backdrop (tools/gen_assets.py stageTab: near and far
+; tiles, maps, palette, palette animations) into VRAM / CGRAM, its animations armed.
+STG_ROW = 22
+STG_MAXCH = 3           ; palette animation channels per arena
+loadStage:
+        .a8
+        lda     #$80
+        sta     VMAIN
+        rep     #$20
+        .a16
+        lda     arena
+        and     #$00FF
+        asl     a
+        sta     tmp0                    ; *2
+        asl     a
+        sta     tmp1                    ; *4
+        asl     a
+        asl     a                       ; *16
+        clc
+        adc     tmp0
+        adc     tmp1                    ; *22
+        tax
+        ldy     #$0000                  ; near tiles -> $0000
+        lda     stageTab + 3,x
+        jsr     stgDma
+        inx
+        inx
+        inx
+        inx
+        inx
+        ldy     #$2000                  ; far tiles -> $2000
+        lda     stageTab + 3,x
+        jsr     stgDma
+        inx
+        inx
+        inx
+        inx
+        inx
+        ldy     #$3000                  ; near map
+        lda     #4096
+        jsr     stgDma
+        inx
+        inx
+        inx
+        ldy     #$3800                  ; far map
+        lda     #4096
+        jsr     stgDma
+        inx
+        inx
+        inx
+        sep     #$20                    ; palette -> CGRAM 32..79
+        .a8
+        lda     #32
+        sta     CGADD
+        ldy     #$2200
+        sty     DMAP0
+        ldy     stageTab,x
+        sty     A1T0L
+        lda     stageTab + 2,x
+        sta     A1B0
+        ldy     #96
+        sty     DAS0L
+        lda     #$01
+        sta     MDMAEN
+        rep     #$20
+        .a16
+        inx
+        inx
+        inx
+        lda     stageTab,x              ; palette animations
+        sta     stgAnP
+        lda     stageTab + 1,x
+        sta     stgAnP + 1
+        ; channels: header offsets, timers, frames
+        lda     [stgAnP]
+        and     #$00FF
+        cmp     #STG_MAXCH + 1
+        bcc     :+
+        lda     #STG_MAXCH
+:       asl     a
+        sta     stgN2
+        ldy     #1
+        ldx     #0
+@ch:    cpx     stgN2
+        bcs     @chd
+        tya
+        sta     stgOff,x
+        lda     #1
+        sta     stgT,x
+        lda     #$FFFF
+        sta     stgF,x
+        lda     [stgAnP],y              ; cg | period << 8
+        and     #$00FF
+        sta     stgCg,x
+        iny
+        iny
+        lda     [stgAnP],y              ; frames | count << 8
+        sta     tmp0
+        and     #$00FF
+        sta     stgNF,x
+        lda     tmp0
+        xba
+        and     #$00FF
+        sta     stgCnt,x
+        iny
+        iny
+        ; skip the frames: frames * count * 2 bytes
+        lda     stgNF,x
+        sta     tmp1
+        lda     #0
+:       clc
+        adc     stgCnt,x
+        dec     tmp1
+        bne     :-
+        asl     a
+        sta     tmp1
+        tya
+        clc
+        adc     tmp1
+        tay
+        inx
+        inx
+        bra     @ch
+@chd:   stz     stgDirty
+        sep     #$20
+        .a8
+        rts
+; A16 = bytes, Y = VRAM word address, X -> long source in stageTab
+stgDma:
+        .a16
+        sta     DAS0L
+        sty     VMADDL
+        lda     #$1801
+        sta     DMAP0
+        lda     stageTab,x
+        sta     A1T0L
+        sep     #$20
+        .a8
+        lda     stageTab + 2,x
+        sta     A1B0
+        lda     #$01
+        sta     MDMAEN
+        rep     #$20
+        .a16
+        rts
+
+; each tick (fight display): step the arena's palette animations; the NMI uploads them
+stgAnimTick:
+        .a16
+        ldx     #0
+@ch:    cpx     stgN2
+        bcs     @done
+        dec     stgT,x
+        bne     @next
+        lda     stgOff,x                ; period
+        tay
+        lda     [stgAnP],y
+        xba
+        and     #$00FF
+        sta     stgT,x
+        lda     stgF,x                  ; next frame
+        inc     a
+        cmp     stgNF,x
+        bcc     :+
+        lda     #0
+:       sta     stgF,x
+        ; its colours: header + 4 + frame * count * 2
+        sta     tmp1
+        lda     #0
+        ldy     tmp1
+        beq     @m0
+:       clc
+        adc     stgCnt,x
+        dey
+        bne     :-
+@m0:    asl     a
+        clc
+        adc     stgOff,x
+        adc     #4
+        tay
+        txa
+        asl     a
+        asl     a
+        asl     a
+        asl     a                       ; channel * 32 (x = channel * 2)
+        sta     tmp2
+        lda     stgCnt,x
+        sta     tmp1
+        phx
+        ldx     tmp2
+:       lda     [stgAnP],y
+        sta     stgBuf,x
+        iny
+        iny
+        inx
+        inx
+        dec     tmp1
+        bne     :-
+        plx
+        lda     stgBit,x
+        tsb     stgDirty
+@next:  inx
+        inx
+        bra     @ch
+@done:  rts
+stgBit: .word 1, 2, 4
+
+; NMI (A8, X16), fight display: the animated colours that changed
+stgNmi:
+        .a8
+        lda     stgDirty
+        bne     :+
+        rts
+:       ldx     #0
+@ch:    cpx     stgN2
+        bcs     @done
+        lda     stgDirty
+        and     stgBit,x
+        beq     @next
+        lda     stgCg,x
+        sta     CGADD
+        phx
+        lda     stgCnt,x
+        asl     a
+        sta     ntmp0
+        txa
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        tax
+:       lda     stgBuf,x
+        sta     CGDATA
+        inx
+        dec     ntmp0
+        bne     :-
+        plx
+@next:  inx
+        inx
+        bra     @ch
+@done:  stz     stgDirty
+        rts
+
 loadGraphics:
         lda     #$80
         sta     VMAIN               ; increment after high byte
-        VRAM_DMA near_tiles, $0000, NEAR_TILES*32
-        VRAM_DMA far_tiles, $2000, FAR_TILES*32
-        VRAM_DMA near_map, $3000, 4096
-        VRAM_DMA far_map, $3800, 4096
         VRAM_DMA font2, $5000, 64*16
         VRAM_DMA bar2, $5200, 9*16
         VRAM_DMA logo2, $5000 + LOGO_T0 * 8, LOGO_NT * 16
@@ -361,6 +605,7 @@ loadGraphics:
         stx     DAS0L
         lda     #$01
         sta     MDMAEN
+        jsr     loadStage           ; the arena: backdrop tiles, maps, palette (CGRAM 32-79)
         ; OBJ palette 7: shadow (black, drawn with half colour math)
         lda     #$F0
         sta     CGADD

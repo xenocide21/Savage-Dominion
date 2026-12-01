@@ -6,7 +6,7 @@
 
 ![menu, fight and Fatality](preview/screens.png)
 
-- **In development.** Six of the twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park and Diego Santos). One arena so far, **The Pit**.
+- **In development.** Six of the twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park and Diego Santos). Two arenas so far, **The Pit** and **The Caldera**.
 - **Mature content:** every hit draws blood, and matches end in on-screen Fatalities.
 - Concept and direction by Xenocide21. Code, art, sound and documents written with
   [Claude](https://claude.ai), an AI model made by Anthropic.
@@ -36,7 +36,7 @@ Each player has their own cursor and pad. D-pad moves (the grid wraps), A / X / 
 fighter takes a victory pose), B takes the lock back until both players are in; B before locking in returns
 to the main menu. Fighters not built yet show as locked "coming soon" slots. In the tournament the right
 panel is your CPU opponent; in practice your pad picks the dummy after your own fighter. Then **arena
-select** (2 player and practice): left / right chooses the arena (only The Pit so far), A fights, B goes
+select** (2 player and practice): left / right chooses the arena (The Pit or The Caldera), A fights, B goes
 back. The tournament skips it and picks the arena at random.
 
 **Pause (START in a fight):** RESUME, MOVE LIST, FORFEIT (or EXIT PRACTICE). The move list is locked out in
@@ -125,6 +125,19 @@ hit just knocks them out.
 | Nalin Soraya | The Eighth Limb | Down Down -> B | A head kick drops them to their knees, the plum clinch drives knee after knee into the face, then a leaping elbow comes down through the skull |
 | Diego Santos | Steel Chair Decapitation | -> <- -> X | A headbutt drops them to their knees. He steps back, opens his hand and the steel chair is in it; he winds it back over his shoulder and swings the edge of the seat through the neck. The head flies off and rolls away across the floor, the neck fountains straight up, the body sags back and goes over. The chair drops from his hand and is gone; he raises both arms over them |
 | Min-jae Park | The Last Lesson | <- <- -> X | He steps back, draws and gives them one last chance. They charge; a flick of the sword knocks the blow aside, one thrust to the throat and time stands still, the blood hanging in the air. He draws the sword out, they fall, and he bows to them before sheathing it |
+
+## Arenas
+
+| Arena | Where | Animation | Theme |
+|---|---|---|---|
+| **The Pit** | An underground fight club: brick walls, a crowd in the half dark, hanging lamps, a roped-off concrete floor stained with old blood | | Underground thrash, 176 BPM |
+| **The Caldera** | A basalt shelf over a lava sea under an erupting volcano, fire braziers on basalt columns, a cracked floor | The lava runs down the volcano and rolls across the sea, the crater and the floor's cracks glow and breathe, the braziers flicker | Cinematic doom, 100 BPM: war drums, choir, a crushing riff |
+
+![The Caldera](preview/stage_caldera.png)
+
+Each arena is a generator in `tools/stage_*.py` (procedural, original art) listed in `tools/gen_assets.py`
+`STAGES`; the build exports its tiles, maps, palette and palette animations, and the game loads the chosen one
+(`loadStage`, `src/main.s`).  Five more are planned, plus the boss arena.
 
 ## The roster
 

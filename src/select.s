@@ -26,7 +26,6 @@ SEL_WAIT  = 45          ; ticks from both locked in to the next screen
 CUR_T1    = 192         ; OBJ tiles of the cursor frames (tools/select_art.py)
 CUR_T2    = 196
 CUR_TC    = 200
-NARENA    = 1           ; arenas built so far (The Pit)
 ATTR_W    = $2000       ; BG3 text: white
 ATTR_P1   = $2400       ;           player 1 red
 ATTR_P2   = $2800       ;           player 2 blue
@@ -501,6 +500,12 @@ arenaTick:
         bpl     @set
         lda     #NARENA - 1
 @set:   sta     arena
+        jsr     dispOff                 ; the new arena's backdrop
+        MA8
+        jsr     loadStage
+        jsr     setupHdma
+        MA16
+        jsr     dispOn
         lda     #SFX_SELECT
         jsr     playSfx
         lda     #1
@@ -889,8 +894,6 @@ arenaHud:
         jmp     hudCenter
 
 .segment "RODATA"
-arenaNames: .word .loword(txtPit)
-txtPit:     .byte "THE PIT", 0
 txtArenaT:  .byte "SELECT ARENA", 0
 txtArenaH:  .byte "A: FIGHT    B: BACK", 0
 

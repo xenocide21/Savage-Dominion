@@ -334,7 +334,10 @@ gameTick:
         bra     @shk
 :       lda     #$00FD
 @shk:   sta     shakeV
-        jsr     poolTick                ; (also through slow motion and after the bell)
+        lda     selDisp                 ; the arena's palette animations
+        bne     :+
+        jsr     stgAnimTick
+:       jsr     poolTick                ; (also through slow motion and after the bell)
         MA8
         jsr     facing
         jsr     cameraFollow

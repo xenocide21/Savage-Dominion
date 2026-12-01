@@ -288,6 +288,71 @@ def pit():
 
 add("pit", pit())
 
+# ================================================================== THE CALDERA (arena theme)
+# 100 BPM, D minor (harmonic): cinematic doom over a lava sea.  The choir states the Dominion
+# motif (D - Eb - A - G) over war drums; a slow crushing riff; the theme over i - VI - VII - V;
+# a breakdown of tribal toms and orchestra hits with the choir; the riff again over double kick
+# with a lead running the harmonic minor.
+# Fight layers: drums and bass (0), rhythm (1), lead (2), colour (3).
+def caldera():
+    pats = {
+        "ra": "@i:power D2:4 @i:chug D2:2 D2:2 @i:power F2:4 E2:2 @i:chug D2:2",
+        "rb": "@i:power D2:4 @i:chug D2:2 D2:2 @i:power A#1:4 A1:4",
+        "ba": "D1:4 D1:2 D1:2 F1:4 E1:2 D1:2",
+        "bb": "D1:4 D1:2 D1:2 A#1:4 A1:4",
+    }
+    D["doom"] = "k:4 h:2 h:2 s:4 h:2 k:2"
+    D["doom2"] = "k:2 k:2 h:2 h:2 s:4 k:2 h:2"
+    riff_g = "[ra] [rb] [ra] [rb]"
+    riff_b = "[ba] [bb] [ba] [bb]"
+    # intro (4 bars): war drums, the choir's motif over a held bass
+    i_d = J("@i:kit", drums("tribal", "tribal", "tribal", "tomfill"))
+    i_b = "D1:64"
+    i_g = "r:64"
+    i_l = "r:64"
+    i_c = "@i:choir @vib:6,10,30 D4:16 D#4:16 A4:16 G4:16"
+    # main riff (8 bars)
+    m_d = drums("doom", "doom", "doom", "doom2", "doom", "doom", "doom", "fill")
+    m_g = J(riff_g, riff_g)
+    m_b = J(riff_b, riff_b)
+    m_l = "@i:lead r:128"
+    m_c = "@i:pad D3:32 A#2:32 D3:32 A2:32"
+    # the theme (8 bars): i - VI - VII - V, two bars each
+    chord = lambda r: "@i:power %s:4 @i:chug %s:2 %s:2 @i:power %s:8" % (r, r, r, r)
+    t_g = J(*[chord(r) for r in "D2 D2 A#1 A#1 C2 C2 A1 A1".split()])
+    t_b = eighths("D1 D1 A#1 A#1 C2 C2 A1 A1")
+    t_d = drums("crashk", "doom2", "doom2", "doom2", "doom2", "doom2", "doom2", "fill")
+    t_l = J("@vib:12,14,20", "A4:8 D5:4 F5:4", "E5:8 D5:4 C5:4", "D5:16", "r:4 A4:4 A#4:4 C5:4",
+            "C5:8 D5:4 E5:4", "F5:8 E5:4 C5:4", "C#5:16", "E5:8 A4:8")
+    t_c = "@i:choir @v:110 D4:32 D4:32 E4:32 C#4:32"
+    # breakdown (8 bars): toms and orchestra hits, the choir sings the motif over them
+    b_d = drums("tribal", "tribal", "tribal", "tribal", "tribal", "tribal", "tomfill", "fill")
+    b_g = "@i:power D2:16 r:16 D#2:16 r:16 D2:16 r:16 A1:16 G1:16"
+    b_b = "D1:16 r:16 D#1:16 r:16 D1:16 r:16 A1:16 G1:16"
+    b_l = "@i:choir @vib:6,10,30 D4:16 D#4:16 A4:16 G4:16 D4:16 D#4:16 A4:32"
+    b_c = J("@i:orch", "D3:2 r:14", "D3:2 r:14", "D#3:2 r:14", "D#3:2 r:6 D#3:2 r:6",
+            "D3:2 r:14", "D3:2 r:14", "A2:2 r:14", "G2:2 r:6 G2:2 r:6")
+    # return (8 bars): the riff over double kick, a lead through the harmonic minor
+    r_d = drums("dbl", "dbl", "dbl", "dbl2", "dbl", "dbl", "blast", "fill")
+    r_g, r_b = J(riff_g, riff_g), J(riff_b, riff_b)
+    run = lambda *n: " ".join("%s:1" % t for t in n)
+    r_l = J("@i:lead @vib:16,16,10", run("D5", "F5", "A5", "D6", "A5", "F5", "D5", "F5"), "A5:8",
+            "C6:4 A#5:4 A5:8", run("D6", "C6", "A#5", "A5", "G5", "F5", "E5", "D5"), "E5:8",
+            "F5:4 E5:4 D5:8", run("A5", "A#5", "C6", "D6", "E6", "F6", "E6", "D6"), "C#6:8",
+            "D6:4 C6:4 A#5:4 A5:4", "G5:2 A5:2 A#5:2 C#6:2 E6:8", "D6:16")
+    r_c = "@i:kit c:16 r:48 x:16 r:48"
+    ch = [
+        (J(i_d, "@loop", m_d, t_d, b_d, r_d), 0),
+        (J("@i:bass", i_b, "@loop", m_b, t_b, b_b, r_b), 0),
+        (J(i_g, "@loop", m_g, t_g, b_g, r_g), 1),
+        (J("@e:1", i_l, "@loop", m_l, t_l, b_l, r_l), 2),
+        (J("@e:1", i_c, "@loop", m_c, t_c, b_c, r_c), 3),
+    ]
+    PARTS["caldera"] = (30, [t_d, t_b, t_g, t_l, t_c], pats, "lead")
+    return song(30, ch, pats, echo=24)
+
+_caldera = caldera()
+
 # ================================================================== DIEGO SANTOS
 # 150 BPM, G Phrygian dominant (G Ab B C D Eb F): arena wrestling with Latin metal.  Signature:
 # a tom groove in 3-3-2 with the bass, brass-like stabs.  Fanfare intro; the 3-3-2 riff; a
@@ -782,7 +847,7 @@ add("end_lose", end_lose())
 # a medley at each theme's own tempo: the main menu's hook, The Pit, Jack, Luna, Nalin, Vera,
 # Diego, Min-jae; then the motif resolved in E major with the full band.
 def credits():
-    order = ["menu", "pit", "jack", "luna", "nalin", "vera", "diego", "minjae"]
+    order = ["menu", "pit", "caldera", "jack", "luna", "nalin", "vera", "diego", "minjae"]
     import re as _re
     pats, chans = {}, [[] for _ in range(5)]
     for k in order:
@@ -803,6 +868,7 @@ def credits():
     return song(20, ch, pats, echo=30, loop=False)
 
 add("credits", credits())
+add("caldera", _caldera)            # (after the credits: the earlier songs keep their ids)
 
 # ================================================================== STINGERS (3 voices, over the ducked song)
 # a fighter's intro: the first phrase of their theme on its signature sound; their victory: the
@@ -825,7 +891,7 @@ STINGERS["final_round"] = sting(20, ["@i:orch E3:4 F3:4 r:8", "@i:power E2:4 F2:
 STINGERS["game_over"] = sting(30, ["@e:1 @i:choir @vib:6,10,20 A4:8 B4:8 F4:8 E4:16", "@i:pad A3:8 B3:8 F3:8 E3:16", "@i:power r:24 E2:16"])
 
 # ------------------------------------------------------------------ sound test names (OPTIONS)
-TITLES = {"menu": "MAIN MENU", "select": "SELECT", "pit": "THE PIT", "diego": "DIEGO SANTOS", "jack": "JACK MERCER",
+TITLES = {"menu": "MAIN MENU", "select": "SELECT", "pit": "THE PIT", "caldera": "THE CALDERA", "diego": "DIEGO SANTOS", "jack": "JACK MERCER",
           "vera": "VERA VOLKOVA", "luna": "LUNA REYES", "nalin": "NALIN SORAYA", "minjae": "MIN-JAE PARK",
           "boss": "THE SOVEREIGN", "tourn_intro": "TOURNAMENT", "results": "RESULTS", "end_win": "VICTORY",
           "end_lose": "DEFEAT", "credits": "CREDITS",
@@ -837,5 +903,5 @@ TITLES = {"menu": "MAIN MENU", "select": "SELECT", "pit": "THE PIT", "diego": "D
 # ------------------------------------------------------------------ what plays where
 CONTEXT_SONG = {"MENU": "menu", "SELECT": "select", "TOURN_INTRO": "tourn_intro", "RESULTS": "results", "BOSS": "boss",
                 "END_WIN": "end_win", "END_LOSE": "end_lose", "CREDITS": "credits"}
-ARENA_THEME = ["pit"]
+ARENA_THEME = ["pit", "caldera"]
 DEFAULT_MUSIC = dict(theme="pit", intro="final_round", win="perfect")

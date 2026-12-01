@@ -24,7 +24,7 @@ Status: **built** (branch `character-select`). See `preview/select_screen.png` a
   random arena; practice = your pick, then the same pad picks the dummy, then arena select; 2 player = both
   pads at once, then arena select. After a 2 player or practice match you return here with the last picks.
 - **Arena select:** the old select view (both fighters idle in the arena), left / right through the arenas
-  (`NARENA`, only The Pit), A fights, B returns to the grid.
+  (`NARENA` from `tools/gen_assets.py STAGES`: The Pit, The Caldera; switching reloads the backdrop), A fights, B returns to the grid.
 - **Fix on the way:** after a screen load the game no longer replays stale pad samples (one press could
   run through title, menu and select).
 

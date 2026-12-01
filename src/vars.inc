@@ -60,6 +60,7 @@ dimLvl: .res 1          ; screen dim (0 = full brightness)
 sndSeq: .res 1          ; opponent slot (0/2)
 sp:     .res 3          ; long pointer: select screen text
 ap:     .res 3          ; long pointer: song upload
+stgAnP: .res 3          ; long pointer: the arena's palette animations
 
 ; ---------------------------------------------------------------- low WRAM
 .segment "BSS"
@@ -140,6 +141,16 @@ fGrabB: .res 4
 fGrabF: .res 4          ; ... the last frame whose impact was played
 fWpn:   .res 4          ; a summoned weapon was drawn last frame (for its flash)
 gTmp:   .res 2
+; ---- the arena's palette animations (main.s loadStage / stgAnimTick / stgNmi)
+stgN2:  .res 2          ; channels * 2
+stgOff: .res 6          ; each channel: its header's offset in the data
+stgT:   .res 6          ;   ticks to its next step
+stgF:   .res 6          ;   current frame
+stgCg:  .res 6          ;   first CGRAM colour
+stgNF:  .res 6          ;   frames
+stgCnt: .res 6          ;   colours
+stgBuf: .res 96         ;   this frame's colours (32 bytes per channel)
+stgDirty: .res 2        ; channels whose colours the NMI still has to upload
 wpnInit: .res 2         ; weaponFlash has seen this round's first frame
 shakeT: .res 2          ; floor shake: ticks left
 shakeV: .res 2          ; ... this frame's v-scroll for BG1 / BG2 ($FF = still)
