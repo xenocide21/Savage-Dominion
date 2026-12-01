@@ -49,6 +49,7 @@ reset:
         jsr     initHardware
         jsr     spcUpload
         jsr     clearRam
+        jsr     audioInit
         jsr     loadGraphics
         jsr     gsuInit
         rep     #$20

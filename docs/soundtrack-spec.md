@@ -1,8 +1,31 @@
 # Savage Dominion — Soundtrack Specification
 
-Status: **draft for review.** Everything is composed directly as data in `tools/music.py`, played by the
-driver in `tools/spc.py`, and picked by the audio manager in `src/sound.s` (see
-`docs/audio-and-presentation.md`). This document is what each track must be before it's written.
+Status: **first full pass composed** (`tools/songs.py`), waiting on listening notes. Instruments are in
+`tools/sound_bank.py`, music data and notation in `tools/music.py`, the driver in `tools/spc.py`, the audio
+manager in `src/sound.s` (see `docs/audio-and-presentation.md`). Every track can be played from
+**OPTIONS → SOUND TEST**; `tools/midi_export.py` writes them all as MIDI files.
+
+| # | Track | Tempo, key | Length |
+|---|---|---|---|
+| 1 | Main Menu | 150, E minor | 77 s loop |
+| 2 | Character Select | 176, A minor | 44 s loop |
+| 3 | The Pit (arena) | 176, E minor | 60 s loop |
+| 4 | Diego Santos | 150, G Phrygian dominant | 70 s loop |
+| 5 | Jack Mercer | 167 shuffle, E blues | 61 s loop |
+| 6 | Vera Volkova | 143, D harmonic minor | 74 s loop |
+| 7 | Luna Reyes | 136, D Phrygian dominant | 77 s loop |
+| 8 | Nalin Soraya | 158, B minor | 67 s loop |
+| 9 | Min-jae Park | 143, A minor (gugak pentatonic) | 74 s loop |
+| 10 | The Sovereign (boss) | 143, E Phrygian | 74 s loop |
+| 11 | Tournament Introduction | 120 → 167, D minor | 14 s |
+| 12 | Fight Results | 100, C minor | 38 s loop |
+| 13 | Victory Ending | 120 → 150, E major | 58 s |
+| 14 | Defeat Ending | 90, E minor | 21 s |
+| 15 | Credits (medley) | each theme's own | 2 min |
+
+Stingers: intro and victory for Diego, Jack, Vera, Luna, Nalin and Min-jae; perfect, final round, game over.
+Still to write: the themes and stingers of the six fighters not yet built (Bjorn, Akari, Kato, Vark, AEGIS-09,
+Malachi), and future arenas. The credits run about 2 minutes, not 3; they grow as more themes are written.
 
 ## 1. Identity
 
@@ -107,8 +130,9 @@ from elsewhere.
 
 ### Driver features the soundtrack needs
 
-To be added to the driver before composing: vibrato and pitch slides (bends and slides make a metal lead),
-accents (per-note volume), echo on or off per channel, tempo change within a song, and a fade-in.
+All added: vibrato with a delay, pitch slides and bends (on a new note or a held one), accents, echo on or off
+per channel (48 ms, a gentle low-pass, light feedback; each song sets its echo level), tempo changes within a
+song, and fade-ins.
 
 ## 4. Track briefs
 

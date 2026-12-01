@@ -1,6 +1,7 @@
 # Soundtrack, Audio Manager, Match Statistics and Results Screen
 
-Status: **audio manager built** (section 3a). Soundtrack, statistics and the results screen still to do.
+Status: **audio manager built** (section 3a); **soundtrack first pass composed** (`docs/soundtrack-spec.md`).
+Statistics and the results screen still to do.
 They come before Diego, so he can use these systems as soon as he's built: his theme, his entrance stinger
 and his match statistics.
 

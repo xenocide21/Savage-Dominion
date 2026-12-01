@@ -43,7 +43,7 @@ OPS = {
     "dbnzy,r": 0xFE, "nop": 0x00, "addwya,d": 0x7A, "incwd": 0x3A,
     "mov[d]+y,a": 0xD7, "incd+x": 0xBB, "decd+x": 0x9B, "anda,d": 0x24, "cmpa,d+x": 0x74, "jmp!w": 0x5F,
     "decwd": 0x1A, "movd+x,y": 0xDB, "movy,d+x": 0xFB, "adca,d+x": 0x94, "cmpx,d": 0x3E, "eora,d": 0x44,
-    "dbnzd,r": 0x6E, "sbca,d": 0xA4, "cmpa,!w": 0x65, "lsrd": 0x4B, "rola": 0x3C, "rora": 0x7C, "adca,!w+y": 0x96, "ora,d+x": 0x14,
+    "dbnzd,r": 0x6E, "sbca,d": 0xA4, "cmpa,!w": 0x65, "lsrd": 0x4B, "rola": 0x3C, "adca,!w+x": 0x95, "sbca,!w+x": 0xB5, "ora,!w+x": 0x15, "cmpa,!w+x": 0x75, "asld": 0x0B, "rold": 0x2B, "rora": 0x7C, "adca,!w+y": 0x96, "ora,d+x": 0x14,
 }
 
 def assemble(src, org, syms):
@@ -195,7 +195,7 @@ def wave_saw(n=32):    return [clip(30000 * (1 - 2 * i / n) * 0.8) for i in rang
 def wave_square(n=32): return [clip(20000 if i < n * 0.25 else -20000) for i in range(n)]
 def wave_tri(n=32):    return [clip(30000 * (1 - 4 * abs(i / n - 0.5))) - 0 for i in range(n)]
 
-SR = 16000            # one-shot samples are made at 16 kHz and played at pitch $0800
+SR = 11025            # sound effects are made at 11 kHz (pitch $0800 in the table = their old 16 kHz: scaled below)
 def kick():
     n = int(SR * 0.22); ph = 0; out = []
     for i in range(n):
@@ -248,7 +248,7 @@ def thud():
         out.append(clip((math.sin(ph) * 26000 + lp * 30000) * env(i, n, 0.001, 1.8)))
     return out
 def splash():
-    n = int(SR * 0.48); out = []; lp = 0
+    n = int(SR * 0.4); out = []; lp = 0
     for i in range(n):
         t = i / n
         nz = random.uniform(-1, 1); lp = lp * 0.55 + nz * 0.45
@@ -267,7 +267,7 @@ def shot():
         out.append(clip((crack + thump) * min(1, i / (SR * 0.0005))))
     return out
 def gong():
-    n = int(SR * 0.72); out = []
+    n = int(SR * 0.55); out = []
     parts = [(220, 1.0), (331, 0.6), (467, 0.45), (603, 0.3), (859, 0.2)]
     for i in range(n):
         t = i / SR
@@ -305,13 +305,13 @@ def clang():
         out.append(clip(v))
     return out
 
-SAMPLES = [  # name, data, loop
-    ("saw", wave_saw(), True), ("square", wave_square(), True), ("tri", wave_tri(), True),
-    ("kick", kick(), False), ("snare", snare(), False), ("hat", hat(), False),
-    ("hit", hit(False), False), ("hithv", hit(True), False), ("block", block(), False),
-    ("swish", swish(), False), ("thud", thud(), False), ("splash", splash(), False), ("gong", gong(), False),
-    ("shot", shot(), False), ("blade", blade(), False), ("clang", clang(), False),
-]
+import sound_bank
+SAMPLES = [  # name, data, loop start (None: one-shot)
+    ("saw", wave_saw(), 0), ("square", wave_square(), 0), ("tri", wave_tri(), 0),
+    ("hit", hit(False), None), ("hithv", hit(True), None), ("block", block(), None),
+    ("swish", swish(), None), ("thud", thud(), None), ("splash", splash(), None), ("gong", gong(), None),
+    ("shot", shot(), None), ("blade", blade(), None), ("clang", clang(), None),
+] + sound_bank.samples()
 SIDX = {s[0]: i for i, s in enumerate(SAMPLES)}
 
 
@@ -348,15 +348,22 @@ def pitch_of(n):    # 32-sample waveforms: 1000 Hz at $1000 (instruments carry a
 # Channel bytecode:  $00 end | $01-$60 note (then wait) | $61 tie | $62 rest (key off)
 #   $80+n duration n+1 rows | $C0+i instrument | $E0 v volume | $E1 p pan (0-16)
 #   $E2 n lo hi call a pattern n times | $E3 return | $E4 lo hi jump | $E5 t transpose
+#   $E6 d r w vibrato (depth, rate, delay ticks; depth 0 = off) | $E7 n lo hi slide to note n,
+#   step per tick (from the next note or tie) | $E8 v accent (next note's volume) | $E9 0/1 echo
+#   | $EA s speed (ticks per row)
 # Addresses are relative to the song (or stinger bank) start.
 END, TIE, REST = 0x00, 0x61, 0x62
 class Chan:
-    """one channel's events, built with the methods below; 'pat' names a shared pattern"""
+    """one channel's events, built with the methods below (or from text: tools/music.py)"""
     def __init__(self, inst=0, vol=127, pan=8, layer=0):
         self.ev = [("inst", inst), ("vol", vol), ("pan", pan)]; self.layer = layer
-    def n(self, note, dur):  self.ev.append(("note", nn(note) if isinstance(note, str) else note, dur)); return self
+    def n(self, note, dur, slide=None):
+        if slide: self.ev.append(("slide", nn(slide[0]) if isinstance(slide[0], str) else slide[0], slide[1]))
+        self.ev.append(("note", nn(note) if isinstance(note, str) else note, dur)); return self
     def k(self, drum, dur):  self.ev.append(("note", drum, dur)); return self       # drum kit hit
-    def tie(self, dur):      self.ev.append(("tie", dur)); return self
+    def tie(self, dur, slide=None):
+        if slide: self.ev.append(("slide", nn(slide[0]) if isinstance(slide[0], str) else slide[0], slide[1]))
+        self.ev.append(("tie", dur)); return self
     def rest(self, dur):     self.ev.append(("rest", dur)); return self
     def inst(self, i):       self.ev.append(("inst", i)); return self
     def vol(self, v):        self.ev.append(("vol", v)); return self
@@ -365,51 +372,73 @@ class Chan:
     def pat(self, name, times=1): self.ev.append(("call", name, times)); return self
     def loop(self):          self.ev.append(("loop",)); return self               # the jump target
 
-def encode(events, pats, here, addr_of):
-    """events -> bytes; pattern calls resolved through addr_of (relative addresses)"""
+TUNES = {}            # instrument index -> tune (set by tools/music.py) for slide steps
+def encode(events, pats, here, addr_of, speed=12, state=None):
+    """events -> bytes; pattern calls resolved through addr_of (relative addresses).
+    state carries instrument / transpose / last note / speed across patterns (approximately)"""
     out = bytearray(); dur = None; loop_at = None
+    st = state if state is not None else {}
+    st.setdefault("speed", speed); st.setdefault("inst", 0); st.setdefault("tr", 0); st.setdefault("note", 49)
+    pend = None
     def setdur(d):
         nonlocal dur
         if d != dur: out.append(0x80 + d - 1); dur = d
+    def pitch(n):
+        k = max(1, min(96, n + st["tr"] + TUNES.get(st["inst"], 0)))
+        return pitch_of(k)
     for e in events:
         k = e[0]
+        if k == "slide": pend = (e[1], e[2]); continue
+        if k in ("note", "tie") and pend:
+            tgt, rows = pend; pend = None
+            src = e[1] if k == "note" else st["note"]
+            ticks = max(1, rows * st["speed"])
+            step = int(round((pitch(tgt) - pitch(src)) / ticks)) or (1 if tgt > src else -1)
+            out += bytes([0xE7, tgt, step & 0xFF, (step >> 8) & 0xFF])
         if k in ("note", "tie", "rest"):
             d = e[-1]; first = True
             while d > 0:
-                step = min(64, d); setdur(step)
+                step_ = min(64, d); setdur(step_)
                 if first: out.append(e[1] if k == "note" else (TIE if k == "tie" else REST))
                 else: out.append(TIE)
-                first = False; d -= step
-        elif k == "inst": out.append(0xC0 + e[1])
+                first = False; d -= step_
+            if k == "note": st["note"] = e[1]
+        elif k == "inst": out.append(0xC0 + e[1]); st["inst"] = e[1]
         elif k == "vol": out += bytes([0xE0, e[1]])
         elif k == "pan": out += bytes([0xE1, e[1]])
-        elif k == "tr": out += bytes([0xE5, e[1] & 0xFF])
+        elif k == "tr": out += bytes([0xE5, e[1] & 0xFF]); st["tr"] = e[1]
+        elif k == "vib": out += bytes([0xE6, e[1], e[2], e[3]])
+        elif k == "acc": out += bytes([0xE8, e[1]])
+        elif k == "echo": out += bytes([0xE9, e[1]])
+        elif k == "tempo": out += bytes([0xEA, e[1]]); st["speed"] = e[1]
         elif k == "call":
             a = addr_of(e[1]); out += bytes([0xE2, e[2], a & 0xFF, a >> 8]); dur = None
         elif k == "loop": loop_at = here + len(out); dur = None
         elif k == "ret": out.append(0xE3)
+        else: raise ValueError(e)
     return out, loop_at
 
 def compile_song(song, base=0):
-    """song dict -> bytes: header (speed, 0, 5 channel pointers, 5 layers) then the channels
-    and patterns.  Looping songs jump back to each channel's loop() (or its start)."""
+    """song dict -> bytes: header (speed, echo volume, 5 channel pointers, 5 layers) then the
+    patterns and channels.  Looping songs jump back to each channel's loop() (or its start)."""
     nch = len(song["ch"]); assert nch <= 5
     pats = song.get("pats", {})
     hdr = 2 + 10 + 5
-    # lay out patterns first (their sizes don't depend on addresses: calls are fixed-size)
+    sp = song["speed"]
     blobs, addr = {}, {}
     pos = hdr
     for name, evs in pats.items():
-        b, _ = encode(list(evs) + [("ret",)], pats, 0, lambda n: 0)
+        b, _ = encode(list(evs) + [("ret",)], pats, 0, lambda n: 0, sp)
         addr[name] = base + pos; pos += len(b)
     for name, evs in pats.items():
-        blobs[name], _ = encode(list(evs) + [("ret",)], pats, 0, lambda n: addr[n])
+        blobs[name], _ = encode(list(evs) + [("ret",)], pats, 0, lambda n: addr[n], sp)
     out = bytearray(hdr)
-    out[0] = song["speed"]
+    out[0] = sp
+    out[1] = song.get("echo", 0)
     for name in pats: out += blobs[name]
     for i, ch in enumerate(song["ch"]):
         start = base + len(out)
-        b, loop_at = encode(ch.ev, pats, start, lambda n: addr[n])
+        b, loop_at = encode(ch.ev, pats, start, lambda n: addr[n], sp)
         if song.get("loop", True):
             tgt = loop_at if loop_at is not None else start
             b += bytes([0xE4, tgt & 0xFF, tgt >> 8])
@@ -428,7 +457,7 @@ def compile_stingers(stingers, base):
         out[1 + i * 7] = st["speed"]
         for c, ch in enumerate(st["ch"]):
             start = base + len(out)
-            b, _ = encode(ch.ev, {}, start, None); b.append(END)
+            b, _ = encode(ch.ev, {}, start, None, st["speed"]); b.append(END)
             out[2 + i * 7 + c * 2:4 + i * 7 + c * 2] = bytes([(start - base) & 0xFF, (start - base) >> 8])
             out += b
     return bytes(out)
@@ -462,6 +491,12 @@ lastvol .equ $18
 len     .equ $19        ; (2) upload length
 cnt     .equ $1B
 vb      .equ $1C
+eon     .equ $1D        ; echo on (voice bits)
+fadeup  .equ $1E        ; 1 = the fade is rising
+t5      .equ $1F
+fxl     .equ $A8        ; slide / vibrato work: pitch, offset high byte
+fxh     .equ $A9
+fxo     .equ $AA
 c_pl    .equ $20        ; per channel (8): event pointer
 c_ph    .equ $28
 c_wait  .equ $30        ; rows to the next event
@@ -481,6 +516,7 @@ c_base  .equ $98        ; data page of the song / stinger bank
 c_bv    .equ $A0        ; note volume before levels (for refreshes)
 
 start:
+        mov $F6,#0          ; (not ready: the 65816 waits for $5A here)
         mov x,#0
         mov a,#0
 clr:    mov $00+x,a
@@ -507,6 +543,34 @@ clr:    mov $00+x,a
         mov $F3,#DIRPAGE    ; sample directory
         mov $F2,#$5C
         mov $F3,#$00        ; KOFF
+        ; echo: clear its buffer ($E800-$FFFF), 48 ms delay, a gentle low-pass, light feedback
+        mov ptr,#0
+        mov ptr+1,#ECHOPAGE
+        mov y,#0
+        mov a,#0
+ec_clr: mov [ptr]+y,a
+        inc y
+        bne ec_clr
+        inc ptr+1
+        bne ec_clr
+        mov $F2,#$6D
+        mov $F3,#ECHOPAGE   ; ESA
+        mov $F2,#$7D
+        mov $F3,#ECHODL     ; EDL
+        mov $F2,#$0D
+        mov $F3,#$38        ; EFB
+        mov x,#0
+ec_fir: mov a,x
+        xcn a
+        or a,#$0F
+        mov $F2,a
+        mov a,!firtab+x
+        mov $F3,a
+        inc x
+        cmp x,#8
+        bne ec_fir
+        mov $F2,#$6C
+        mov $F3,#$00        ; FLG: unmuted, echo writes on
         mov $FA,#40         ; timer 0: 8 kHz / 40 = 200 Hz
         mov $F1,#$01
         mov fade,#16
@@ -515,6 +579,7 @@ clr:    mov $00+x,a
         mov a,$F4
         mov cmd,a
         mov $F4,a
+        mov $F6,#$5A        ; ready
 
 main:   mov a,$F7
         mov vol,a
@@ -641,6 +706,21 @@ sp_nx:  inc x
         bne sp_ch
         mov fade,#16
         mov fadesp,#0
+        mov fadeup,#0
+        mov a,arg               ; fade in?
+        beq sp_fi
+        mov fadesp,a
+        mov fadet,a
+        mov fade,#0
+        mov fadeup,#1
+sp_fi:  mov $F2,#$2C            ; echo volume: the song's own
+        mov a,!SONGBUF+1
+        mov $F3,a
+        mov $F2,#$3C
+        mov $F3,a
+        mov eon,#0
+        mov $F2,#$4D
+        mov $F3,#$00
         mov mplay,#1
         mov $F2,#$5C
         mov $F3,#$00
@@ -659,6 +739,11 @@ chinit: mov a,#1
         mov c_vol+x,a
         mov a,#8
         mov c_pan+x,a
+        mov a,#0
+        mov !v_flag+x,a
+        mov !v_vd+x,a
+        mov !v_acc+x,a
+        mov !v_qn+x,a
         ret
 
 songstop:
@@ -789,12 +874,21 @@ upbyte: mov tmp,a
 ub_r:   ret
 
 ; ---- 200 Hz
-tick:   mov a,fadesp
+tick:   call fx
+        mov a,fadesp
         beq tk_mus
         dec fadet
         bne tk_mus
         mov fadet,fadesp
-        dec fade
+        mov a,fadeup
+        beq tk_dn
+        inc fade                ; fading in
+        mov a,fade
+        cmp a,#16
+        bne tk_fd
+        mov fadesp,#0
+        bra tk_fd
+tk_dn:  dec fade
         bne tk_fd
         mov arg,#0
         call songstop
@@ -884,7 +978,10 @@ cr_1:   cmp a,#$61
         call playnote
         jmp !cr_wait
 cr_2:   bne cr_3
-        jmp !cr_wait            ; tie
+        mov a,!v_qn+x           ; tie: a pending slide starts from the held pitch
+        beq cr_tw
+        call slidego
+cr_tw:  jmp !cr_wait
 cr_3:   cmp a,#$62
         bne cr_4
         call bitx               ; rest
@@ -965,7 +1062,60 @@ cr_11:  cmp a,#$E5
         bne cr_12
         call nextb
         mov c_tr+x,a
-cr_12:  jmp !cr_ev
+        jmp !cr_ev
+cr_12:  cmp a,#$E6
+        bne cr_13
+        call nextb              ; vibrato: depth, rate, delay
+        mov !v_vd+x,a
+        call nextb
+        mov !v_vr+x,a
+        call nextb
+        mov !v_vdl+x,a
+        jmp !cr_ev
+cr_13:  cmp a,#$E7
+        bne cr_14
+        call nextb              ; slide (on the next note or tie): target note, step per tick
+        mov !v_qn+x,a
+        call nextb
+        mov !v_qsl+x,a
+        call nextb
+        mov !v_qsh+x,a
+        jmp !cr_ev
+cr_14:  cmp a,#$E8
+        bne cr_15
+        call nextb              ; accent: the next note's volume
+        mov !v_acc+x,a
+        jmp !cr_ev
+cr_15:  cmp a,#$E9
+        bne cr_16
+        call nextb              ; echo on / off
+        mov tmp,a
+        cmp x,#5
+        bcs cr_e
+        call bitx
+        mov t5,a
+        mov a,tmp
+        beq cr_eof
+        mov a,t5
+        or a,eon
+        bra cr_eset
+cr_eof: mov a,t5
+        eor a,#$FF
+        and a,eon
+cr_eset:
+        mov eon,a
+        mov $F2,#$4D
+        mov $F3,a
+cr_e:   jmp !cr_ev
+cr_16:  cmp a,#$EA
+        bne cr_17
+        call nextb              ; tempo
+        cmp x,#5
+        bcs cr_ts
+        mov mspeed,a
+        jmp !cr_ev
+cr_ts:  mov sspeed,a
+cr_17:  jmp !cr_ev
 cr_wait:
         mov a,c_dur+x
         mov c_wait+x,a
@@ -974,6 +1124,168 @@ cr_save:
         mov c_pl+x,a
         mov a,ptr+1
         mov c_ph+x,a
+        ret
+
+; X = channel: start the pending slide from the current pitch to note v_qn (+ transpose, tune t5)
+slidego:
+        mov a,c_inst+x
+        asl a
+        asl a
+        asl a
+        mov y,a
+        mov a,!v_qn+x
+        clrc
+        adc a,c_tr+x
+        clrc
+        adc a,!insttab+4+y
+        asl a
+        mov y,a
+        mov a,!pitchtab-2+y
+        mov !v_stl+x,a
+        mov a,!pitchtab-1+y
+        mov !v_sth+x,a
+        mov a,!v_qsl+x
+        mov !v_ssl+x,a
+        mov a,!v_qsh+x
+        mov !v_ssh+x,a
+        mov a,#0
+        mov !v_qn+x,a
+        mov a,!v_flag+x
+        or a,#1
+        mov !v_flag+x,a
+        ret
+
+; 200 Hz: slides and vibrato on every sounding channel that has them
+fx:     mov x,#0
+fx_lp:  mov a,c_on+x
+        beq fx_nx
+        mov a,!v_flag+x
+        beq fx_nx
+        call fxch
+fx_nx:  inc x
+        cmp x,#8
+        bne fx_lp
+        ret
+fxch:   and a,#1
+        beq fx_vib
+        mov a,!v_pl+x           ; slide: pitch += step until it passes the target
+        clrc
+        adc a,!v_ssl+x
+        mov !v_pl+x,a
+        mov a,!v_ph+x
+        adc a,!v_ssh+x
+        mov !v_ph+x,a
+        mov a,!v_ssh+x
+        bmi fx_down
+        mov a,!v_pl+x           ; rising: done once pitch >= target
+        setc
+        sbc a,!v_stl+x
+        mov a,!v_ph+x
+        sbc a,!v_sth+x
+        bcc fx_vib
+        bra fx_land
+fx_down:
+        mov a,!v_stl+x          ; falling: done once target >= pitch
+        setc
+        sbc a,!v_pl+x
+        mov a,!v_sth+x
+        sbc a,!v_ph+x
+        bcc fx_vib
+fx_land:
+        mov a,!v_stl+x
+        mov !v_pl+x,a
+        mov a,!v_sth+x
+        mov !v_ph+x,a
+        mov a,!v_flag+x
+        and a,#$FE
+        mov !v_flag+x,a
+fx_vib: mov a,!v_pl+x
+        mov fxl,a
+        mov a,!v_ph+x
+        mov fxh,a                ; (fxl, fxh: the pitch to write)
+        mov a,!v_flag+x
+        and a,#2
+        bne fx_vk
+        jmp !fx_out
+fx_vk:  mov a,!v_vdc+x          ; delay first
+        beq fx_on
+        dec a
+        mov !v_vdc+x,a
+        jmp !fx_out
+fx_on:  mov a,!v_vp+x
+        clrc
+        adc a,!v_vr+x
+        mov !v_vp+x,a
+        bpl fx_tri
+        eor a,#$FF              ; triangle 0..127
+fx_tri: setc
+        sbc a,#64               ; -64..63
+        mov t5,a
+        bpl fx_mag
+        eor a,#$FF
+        inc a
+fx_mag: mov tmp,a                ; v = depth * |s| / 64
+        mov a,!v_vd+x
+        mov y,a
+        mov a,tmp
+        mul ya
+        mov tmp,a
+        mov a,y
+        asl tmp
+        rol a
+        asl tmp
+        rol a                   ; (YA << 2, high byte = >> 6)
+        mov vb,a
+        mov a,fxh                ; ph = pitch >> 6
+        mov tmp,a
+        mov a,fxl
+        asl a
+        rol tmp
+        asl a
+        rol tmp
+        mov a,tmp
+        mov y,vb
+        mul ya                  ; off = ph * v / 16
+        mov tmp,a
+        mov a,y
+        xcn a
+        mov vb,a
+        and a,#$0F
+        mov fxo,a               ; (fxo: high byte)
+        mov a,vb
+        and a,#$F0
+        mov vb,a
+        mov a,tmp
+        xcn a
+        and a,#$0F
+        or a,vb
+        mov tmp,a               ; tmp:fxo = offset
+        mov a,t5
+        bmi fx_sub
+        mov a,fxl
+        clrc
+        adc a,tmp
+        mov fxl,a
+        mov a,fxh
+        adc a,fxo
+        mov fxh,a
+        bra fx_out
+fx_sub: mov a,fxl
+        setc
+        sbc a,tmp
+        mov fxl,a
+        mov a,fxh
+        sbc a,fxo
+        mov fxh,a
+fx_out: mov a,x
+        xcn a
+        or a,#2
+        mov $F2,a
+        mov a,fxl
+        mov $F3,a
+        inc $F2
+        mov a,fxh
+        mov $F3,a
         ret
 
 nextb:  mov y,#0
@@ -1029,8 +1341,12 @@ playnote:
         inc $F2
         mov a,!kittab+0+y
         mov $F3,a
+        mov a,#0
+        mov !v_flag+x,a         ; (drums: no vibrato, no slides)
+        mov !v_qn+x,a
         mov a,!kittab+3+y
-        bra pn_vol
+        mov vb,a
+        jmp !pn_vol
 pn_tone:
         mov a,dspv
         or a,#4
@@ -1057,11 +1373,32 @@ pn_tone:
         mov $F2,a
         mov a,!pitchtab-2+y
         mov $F3,a
+        mov !v_pl+x,a
         inc $F2
         mov a,!pitchtab-1+y
         mov $F3,a
-        mov a,vb
+        mov !v_ph+x,a
+        mov a,#0
+        mov !v_flag+x,a
+        mov a,!v_vd+x           ; vibrato: restart (after its delay)
+        beq pn_ns
+        mov a,!v_vdl+x
+        mov !v_vdc+x,a
+        mov a,#64
+        mov !v_vp+x,a
+        mov a,#2
+        mov !v_flag+x,a
+pn_ns:  mov a,!v_qn+x
+        beq pn_v
+        call slidego
+pn_v:   mov a,vb
 pn_vol: mov y,c_vol+x           ; note volume = instrument (or kit) * channel / 128
+        mov a,!v_acc+x          ; (an accent overrides the channel volume once)
+        beq pn_va
+        mov y,a
+        mov a,#0
+        mov !v_acc+x,a
+pn_va:  mov a,vb
         mul ya
         mov a,y
         asl a
@@ -1183,10 +1520,12 @@ sscale: push y
 voltab:  .db 0, 2, 3, 5, 6, 8, 10, 11, 13, 14, 16, 16, 16, 16, 16, 16
 panl:    .db 255, 255, 255, 255, 255, 255, 255, 255, 255, 224, 192, 160, 128, 96, 64, 32, 0
 panr:    .db 0, 32, 64, 96, 128, 160, 192, 224, 255, 255, 255, 255, 255, 255, 255, 255, 255
+firtab:  .db $40, $20, $10, $08, $04, $02, $01, $01
 """
 
 # ------------------------------------------------------------------ build
-SONGBUF = 0xC000              # the song buffer (songs are uploaded here); up to $FE00
+SONGBUF = 0xC800              # the song buffer (songs are uploaded here): 8 KB
+ECHO, ECHO_DL = 0xE800, 3     # the echo buffer: $E800-$FFFF, 3 x 16 ms
 def build():
     import music, fighters
     os.makedirs(OUT, exist_ok=True)
@@ -1199,17 +1538,23 @@ def build():
         src.append(line)
     src = "\n".join(src)
     tabs = ["sfxtab", "pitchtab", "insttab", "kittab"]
-    dummy = dict(syms, DIRPAGE=0, SONGBUF=SONGBUF, SONGHI=SONGBUF >> 8, STINGBUF=0, STINGLO=0, STINGHI=0, **{t: 0 for t in tabs})
+    VARS = ["v_pl", "v_ph", "v_flag", "v_vd", "v_vr", "v_vp", "v_vdl", "v_vdc", "v_ssl", "v_ssh", "v_stl", "v_sth",
+            "v_qn", "v_qsl", "v_qsh", "v_acc"]
+    syms.update(ECHOPAGE=ECHO >> 8, ECHODL=ECHO_DL)
+    dummy = dict(syms, DIRPAGE=0, SONGBUF=SONGBUF, SONGHI=SONGBUF >> 8, STINGBUF=0, STINGLO=0, STINGHI=0,
+                 **{t: 0 for t in tabs}, **{v: 0 for v in VARS})
     code, _ = assemble(src, ORG, dummy)
     # tables after the code
     sfx_bytes = bytearray()
     for name, smp, p, vol, v in SFX:
+        p = int(p * SR / 16000)                     # (the table's pitches are for 16 kHz)
         sfx_bytes += bytes([v, vol, p & 0xFF, p >> 8, SIDX[smp], 1 << v, 0, 0])
     pitch_bytes = b"".join(struct.pack("<H", pitch_of(n)) for n in range(1, 97))
     inst_bytes = bytearray()
     assert len(music.INSTRUMENTS) <= 32
-    for name, smp, a1, a2, vol, tune, kit in music.INSTRUMENTS:
+    for i, (name, smp, a1, a2, vol, tune, kit) in enumerate(music.INSTRUMENTS):
         inst_bytes += bytes([SIDX[smp] if smp else 0, a1, a2, vol, tune & 0xFF, 1 if kit else 0, 0, 0])
+        TUNES[i] = tune
     kit_bytes = bytearray(256)
     for k, (smp, p, vol) in music.KIT.items():
         assert 1 <= k < 64
@@ -1219,14 +1564,18 @@ def build():
     tables = bytearray()
     for t, b in (("sfxtab", sfx_bytes), ("pitchtab", pitch_bytes), ("insttab", inst_bytes), ("kittab", kit_bytes)):
         place[t] = at + len(tables); tables += b
-    DIR = (at + len(tables) + 255) & ~255
+    vars_at = at + len(tables)                      # driver work arrays (8 bytes each), zero in the image
+    for i, v in enumerate(VARS): place[v] = vars_at + 8 * i
+    DIR = (vars_at + 8 * len(VARS) + 255) & ~255
     # samples, then the resident stinger bank
     dirbytes = bytearray(); sdata = bytearray()
     sbase = DIR + 4 * len(SAMPLES)
     for name, data, loop in SAMPLES:
-        b = brr_simple(list(data), loop)
+        data = list(data)
+        if loop is not None: assert loop % 16 == 0 and len(data) % 16 == 0, name
+        b = brr_simple(data, loop is not None)
         addr = sbase + len(sdata)
-        dirbytes += struct.pack("<HH", addr, addr)
+        dirbytes += struct.pack("<HH", addr, addr + (loop // 16 * 9 if loop else 0))
         sdata += b
     STING = (sbase + len(sdata) + 255) & ~255
     sting_names = list(music.STINGERS)
@@ -1242,6 +1591,8 @@ def build():
     img[sbase:sbase + len(sdata)] = sdata
     img[STING:end] = sting
     open(os.path.join(OUT, "spc.bin"), "wb").write(img[ORG:end])
+    open(os.path.join(OUT, "spcA.bin"), "wb").write(img[ORG:min(end, ORG + 0x8000)])     # (a ROM bank each)
+    open(os.path.join(OUT, "spcB.bin"), "wb").write(img[ORG + 0x8000:end] if end > ORG + 0x8000 else b"\0")
     # songs: compiled for the song buffer, kept in ROM (banks 19+), uploaded on demand
     song_names = list(music.SONGS)
     sid = {n: i for i, n in enumerate(song_names)}
@@ -1251,7 +1602,7 @@ def build():
     lens = []
     for i, n in enumerate(song_names):
         blob = compile_song(music.SONGS[n])      # (addresses relative: the driver adds the buffer)
-        assert len(blob) <= 0xFE00 - SONGBUF, "song %s too long" % n
+        assert len(blob) <= ECHO - SONGBUF, "song %s too long (%d bytes)" % (n, len(blob))
         if used + len(blob) > 0x8000:
             bank += 1; used = 0; asm.append('.segment "BANK%d"' % bank)
             assert bank < 29
@@ -1270,10 +1621,17 @@ def build():
     asm.append("charWin: .byte " + ", ".join(str(stid[m["win"]]) for m in mus))
     asm.append("arenaTheme: .byte " + ", ".join(str(sid[n]) for n in music.ARENA_THEME))
     asm.append("ctxSong: .byte " + ", ".join(str(sid.get(music.CONTEXT_SONG.get(c), 0xFF)) for c in music.CONTEXTS))
+    # the sound test (OPTIONS): every song, then every stinger, "NN NAME" padded to 16
+    names = [(n, music.TITLES.get(n, n.upper())) for n in song_names] + [(n, music.TITLES.get(n, n.upper())) for n in sting_names]
+    asm.append(".export sndNames")
+    asm.append("sndNames:")
+    for i, (n, t) in enumerate(names):
+        label = ("%02d %s" % (i + 1, t))[:16].ljust(16)
+        asm.append('    .byte "%s", 0' % label)
     open(os.path.join(OUT, "music.s"), "w").write("\n".join(asm) + "\n")
     with open(os.path.join(OUT, "sound.inc"), "w") as f:
-        f.write("SPC_LOAD = $%04X\nSPC_ENTRY = $%04X\nSPC_SIZE = %d\nSONGBUF = $%04X\nNSONG = %d\n" %
-                (ORG, labels["start"], end - ORG, SONGBUF, len(song_names)))
+        f.write("SPC_LOAD = $%04X\nSPC_ENTRY = $%04X\nSPC_SIZE = %d\nSONGBUF = $%04X\nNSONG = %d\nNSTING = %d\n" %
+                (ORG, labels["start"], end - ORG, SONGBUF, len(song_names), len(sting_names)))
         for i, s in enumerate(SFX): f.write("SFX_%s = %d\n" % (s[0], i))
         for i, c in enumerate(music.CONTEXTS): f.write("CTX_%s = %d\n" % (c, i))
         for n, i in sid.items(): f.write("SONG_%s = %d\n" % (n.upper(), i))
