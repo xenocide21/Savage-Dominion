@@ -42,7 +42,7 @@ POSE_KEYS = ["py", "px", "pz", "lean", "twist", "head",
              "nsh", "nsr", "nel", "fsh", "fsr", "fel",
              "nhp", "nhr", "nkn", "fhp", "fhr", "fkn", "spin",
              "nan", "fan",      # ankle: extra toe-down angle on top of the automatic rule
-             "gun"]             # sidearm: 0 in the thigh holster .. 1 in the near (rear) hand
+             "gun", "gunrot"]           # sidearm: 0 in the thigh holster .. 1 in the near (rear) hand
 def pose(**kw):
     p = {k: 0.0 for k in POSE_KEYS}
     p.update(kw)
@@ -109,6 +109,18 @@ def gun_joints(ch, p, J):
     def unit(a, b):
         d = v_add(b, v_mul(a, -1.0)); L = math.sqrt(sum(c * c for c in d)) or 1.0
         return v_mul(d, 1.0 / L)
+    if G.get("summon"):
+        # a weapon summoned out of thin air: in the near hand while p["gun"] > 0, along the
+        # forearm (rotated by p["gunrot"] degrees in the side view); otherwise both joints
+        # sit on the hand, and a part on a zero-length bone is not drawn (render.s)
+        g = p.get("gun", 0.0)
+        hn = J[6]
+        if g <= 0.0: return hn, hn
+        el = J[5]; fd = unit(el, hn)
+        a = math.radians(p.get("gunrot", 0.0))
+        fd = (fd[0] * math.cos(a) - fd[1] * math.sin(a), fd[0] * math.sin(a) + fd[1] * math.cos(a), fd[2])
+        ag = v_add(hn, v_mul(fd, G["grip"]))
+        return ag, v_add(ag, v_mul(fd, G["barrel"]))
     if G.get("sheath"):
         # a sword in a scabbard on the belt: the mouth at (u forward, v up) in the torso's own
         # side-view frame (as the cut-outs are drawn), the blade pointing back and down at
@@ -349,6 +361,33 @@ fighter(name="MIN-JAE", music=dict(theme="minjae", intro="minjae_intro", win="mi
         speed=1.1, power=0.95, weight=0.9)
 
 
+# DIEGO SANTOS - pro wrestling heavyweight: the biggest frame in the game, a gut over
+# the belt, shirtless; black lucha mask with gold trim over the whole face; heavyweight
+# championship belt (gold centre plate with a star, side plates); black leather
+# bracers on both forearms over bare fists; black leather trunks, knee pads, tall
+# wrestling boots; tribal sleeve on the near arm.  His steel chair is never carried:
+# it is summoned into his hands for the moves that use it (gun joints 18-19,
+# gun_joints "summon": both joints on the hand = not drawn)
+fighter(name="DIEGO", music=dict(theme="diego", intro="diego_intro", win="diego_win"), info=dict(full="DIEGO SANTOS", origin="MEXICO CITY", style="PRO WRESTLING", weapon="STEEL CHAIR",
+        bio="A RING VETERAN. THE CHAIR IS ALWAYS NEAR."),
+        caption="WRESTLING", styleName="Pro Wrestling", mats=dict(top=0, hip=2, thigh=0, shin=2, feet=2, uarm=0, farm=2, hand=0), male=True,
+        body=dict(leg=23.5, ankle=3.3, footl=9.2, torso=29, neck=3.6, headr=9.0, shw=15.2, hipw=8.4, uarm=16.5, farm=14.5, chestr=15, headsz=9.2),
+        colors=[((112, 64, 42), (178, 116, 80), (222, 164, 120)),     # skin: brown
+                ((20, 20, 30), (46, 42, 58), (112, 70, 50)),           # tattoo ink (the light shade doubles as deep skin shadow)
+                ((18, 16, 22), (46, 44, 56), (108, 106, 128)),         # mask, trunks, bracers, boots, chair: black leather / steel
+                ((120, 80, 16), (212, 164, 40), (252, 230, 124))],     # belt plates, mask trim: gold
+        alt=[((112, 64, 42), (178, 116, 80), (222, 164, 120)),
+             ((20, 20, 30), (46, 42, 58), (112, 70, 50)),
+             ((96, 12, 20), (172, 30, 36), (236, 96, 84)),             # mirror match: red mask and leathers
+             ((104, 106, 122), (184, 188, 200), (246, 246, 250))],     # ... and a silver belt
+        extra=[(0, (0, 0, 0)), (0, (0, 0, 0)), (0, (0, 0, 0)), (0, (0, 0, 0))],
+        gun=dict(summon=True, grip=1.0, barrel=40.0),
+        style=dict(hair="none", acc="none"),
+        radius=27,              # the widest body in the game
+        stance=pose(py=-7, spin=-40, twist=-8, lean=12, head=-6, fsh=72, fel=62, fsr=10, nsh=40, nel=70, nsr=20,
+                    nhp=-14, nkn=12, fhp=24, fkn=34, nan=6),
+        speed=0.86, power=1.24, weight=1.35)   # slow, hits hardest, hard to move
+
 # ---------------------------------------------------------------- character select
 # The twelve-fighter select grid, in screen order (two rows of six).  Finished fighters
 # carry their select-screen text in fighter(info=...); the ones still to be built keep
@@ -358,8 +397,6 @@ PLANNED = {
                   bio="A RAIDER BORN TOO LATE, AND ANGRY ABOUT IT."),
     "AKARI": dict(full="AKARI KENJI", origin="OSAKA, JAPAN", style="KARATE", weapon="TWIN SAI",
                   bio="PATIENT. EXACT. ONE OPENING IS ALL SHE NEEDS."),
-    "DIEGO": dict(music=dict(theme="diego", intro="diego_intro", win="diego_win"), full="DIEGO SANTOS", origin="MEXICO CITY", style="PRO WRESTLING", weapon="STEEL CHAIR",
-                  bio="A RING VETERAN. THE CHAIR IS ALWAYS NEAR."),
     "KATO": dict(full="KATO", origin="IGA, JAPAN", style="NINJUTSU", weapon="KUSARIGAMA",
                  bio="A SHADOW FOR HIRE. THE CHAIN STRIKES FIRST."),
     "VARK": dict(full="VARK", origin="UNKNOWN WORLD", style="PREDATOR", weapon="BONE BLADES",
@@ -1094,6 +1131,8 @@ import anim_nalin
 ANIMS_BY["NALIN"], MOVESETS["NALIN"], _ = anim_nalin.build(sys.modules[__name__])
 import anim_minjae
 ANIMS_BY["MIN-JAE"], MOVESETS["MIN-JAE"], _ = anim_minjae.build(sys.modules[__name__])
+import anim_diego
+ANIMS_BY["DIEGO"], MOVESETS["DIEGO"], _ = anim_diego.build(sys.modules[__name__])
 # FATALITY: EXECUTION.  She spins them round and stamps the back of a knee so they kneel
 # with their back to her, draws, and empties the magazine into the back of the head;
 # the last round puts them face down.  She lowers the pistol, holsters it, stands over them.
@@ -1143,6 +1182,8 @@ for _ms in MOVESETS.values():
 for _i in range(len(ROSTER), int(os.environ.get("ROSTER_PAD", "0"))):
     _c = dict(ROSTER[_i % 6]); _c["model"] = _c["name"]; _c["name"] = "TEST%02d" % (_i + 1)
     ROSTER.append(_c)
+
+FINISHERS["DIEGO"] = dict(FINISHERS["JACK"])     # placeholder until his own (model phase)
 
 def main():
     os.makedirs(OUT, exist_ok=True); os.makedirs(PREV, exist_ok=True)

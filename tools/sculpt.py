@@ -901,7 +901,201 @@ def build_minjae(ch, J, style):
     parts.append(gun)
     return parts
 
-BUILDERS = {"JACK": build_jack, "VERA": build_vera, "LUNA": build_luna, "NALIN": build_nalin, "MIN-JAE": build_minjae}
+# ------------------------------------------------------------------ DIEGO
+# the heavyweight: everything about a fifth bigger than Jack, a gut that rolls over the belt
+DIEGO = dict(
+    uarm=[(0.00, 7.6, 8.0), (0.18, 8.2, 7.6), (0.36, 6.8, 6.7), (0.56, 7.5, 6.5), (0.80, 5.9, 5.4), (1.00, 4.9, 4.8), (1.08, 4.4, 4.5)],
+    delt=(7.4, 7.8),
+    farm=[(-0.04, 5.0, 5.2), (0.14, 6.4, 5.8), (0.40, 5.7, 5.2), (0.70, 4.9, 4.5), (0.86, 4.4, 4.2)],
+    elbow=(4.5, 4.8),
+    thigh=[(0.00, 8.6, 9.1), (0.20, 9.6, 8.6), (0.45, 9.2, 7.8), (0.72, 7.7, 6.5), (0.92, 6.4, 5.7), (1.04, 5.8, 5.4)],
+    hip=(6.8, 7.0),
+    calf=[(0.00, 5.8, 5.4), (0.16, 5.8, 7.0), (0.32, 5.4, 7.8), (0.50, 4.9, 6.5), (0.70, 4.1, 4.8), (0.94, 3.9, 4.0), (1.04, 4.0, 4.2)],
+    knee=(5.6, 5.3),
+)
+
+def star(p, col, c, r, ang=90.0):
+    """a five-point star: the inner pentagon and five tips (all convex), kept"""
+    pts = lambda rr, a0: [(c[0] + rr * math.cos(math.radians(a0 + 72 * i)), c[1] + rr * math.sin(math.radians(a0 + 72 * i))) for i in range(5)]
+    O = pts(r, ang); I = pts(r * 0.42, ang + 36)
+    p.poly(col, I); keep(p)
+    for i in range(5):
+        p.poly(col, [O[i], I[i], I[i - 1]]); keep(p)
+
+def chair_part(a, b):
+    """the steel folding chair, open, drawn three-quarter like the reference photo: held
+    by the foot of the near rear leg (t 0); the rear legs run straight up into the
+    backrest uprights, top of the backrest at t 1.  x = toward the seat's front; the
+    chair's width shows as an offset (WX, WY) to the far side.  Authored on a nominal
+    40-unit bone (the summoned weapon is always drawn at that length, gun_joints)."""
+    Lc = 40.0
+    cb = Bone((0.0, 0.0), (0.0, Lc))
+    p = new_part("chair", a, b, cb, depth=-1)
+    WX, WY = 10.0, 3.0
+    C = lambda x, y, far=False: cb.along((y + (WY if far else 0)) / Lc, x + (WX if far else 0))
+    def tube(x0, y0, x1, y1, col=A_M, far=False, w=1.1):
+        p.poly(col, [C(x0 - w, y0, far), C(x0 + w, y0, far), C(x1 + w, y1, far), C(x1 - w, y1, far)], outline=True); keep(p)
+    # far side first: rear leg / upright, front leg
+    tube(0.0, 0.0, -1.2, 39.0, A_D, far=True)
+    tube(15.0, 0.0, 13.6, 18.0, A_D, far=True)
+    # cross bars between the legs, near the feet
+    p.poly(A_D, [C(0.6, 3.6), C(0.6, 5.0), C(WX + 0.6, 5.0 + WY), C(WX + 0.6, 3.6 + WY)], outline=True); keep(p)
+    p.poly(A_D, [C(14.6, 3.6), C(14.6, 5.0), C(WX + 14.6, 5.0 + WY), C(WX + 14.6, 3.6 + WY)], outline=True); keep(p)
+    # seat pan: top in the light, front lip in shadow
+    seat = [C(-0.6, 18.0), C(14.6, 17.0), C(14.6 + WX, 17.0 + WY), C(-0.6 + WX, 18.0 + WY)]
+    p.poly(A_M, seat, outline=True)
+    p.poly(A_L, [C(2.0, 18.4), C(12.6, 17.8), C(12.0 + WX, 18.6 + WY), C(2.4 + WX, 19.2 + WY)])
+    p.poly(A_D, [C(-0.6, 16.0), C(14.6, 15.2), C(14.6, 17.0), C(-0.6, 18.0)], outline=True)
+    # backrest panel between the uprights, sheen across its top
+    back = [C(-0.6, 26.0), C(-0.6 + WX, 26.0 + WY), C(-1.4 + WX, 37.4 + WY), C(-1.4, 37.4)]
+    p.poly(A_M, back, outline=True)
+    p.poly(A_L, [C(-1.0, 33.4), C(-1.0 + WX, 33.4 + WY), C(-1.3 + WX, 36.2 + WY), C(-1.3, 36.2)])
+    # near side on top: front leg, rear leg / upright, rubber feet
+    tube(15.0, 0.0, 13.6, 18.0)
+    tube(0.0, 0.0, -1.2, 39.0)
+    p.poly(INK, [C(-1.0, -0.6), C(1.0, -0.6), C(1.0, 1.6), C(-1.0, 1.6)]); keep(p)
+    p.poly(INK, [C(14.0, -0.6), C(16.0, -0.6), C(16.0, 1.6), C(14.0, 1.6)]); keep(p)
+    return p
+
+def build_diego(ch, J, style):
+    B = ch["body"]
+    D = DIEGO
+    sv = lambda j: (J[j][0], J[j][1])
+    parts = []
+
+    # ================= torso: barrel chest, heavy pecs, a gut over the championship belt
+    tb = Bone(sv(0), sv(1)); L = tb.L
+    tor = new_part("torso", 0, 1, tb, depth=0)
+    T = lambda u, v: tb.along(v / 26.7, u * 1.08)     # authored for a 26.7-unit torso
+    chest = [T(-13.8, 28.0), T(-14.8, 23.0), T(-13.0, 16.5), T(-11.0, 11.0), T(11.6, 11.0), T(13.8, 16.0),
+             T(15.0, 21.0), T(14.4, 27.0), T(7.6, 31.2), T(-4.0, 32.0), T(-11.0, 30.4)]
+    belly = [T(-11.6, 13.5), T(-12.4, 6.0), T(-12.0, 0.0), T(12.0, -1.0), T(15.6, 2.6), T(17.4, 7.0), T(16.6, 11.0), T(14.4, 14.0)]
+    tor.poly(SKIN, chest, outline=True)
+    tor.poly(SKIN, belly, outline=True)
+    tor.poly(SKIN, [T(-10.4, 10.6), T(11.8, 10.6), T(11.8, 13.8), T(-10.4, 13.8)])            # bridge
+    tor.poly(SKIN_D, [T(-13.8, 28.0), T(-14.8, 23.0), T(-13.0, 16.5), T(-11.4, 11.0), T(-12.2, 5.0), T(-8.6, 5.0),
+                      T(-9.0, 16.0), T(-10.4, 23.0), T(-10.4, 29.0)])
+    # pecs, heavy and low; lit band across the top of the chest
+    tor.poly(SKIN_D, [T(-8.4, 19.4), T(2.0, 17.2), T(3.0, 18.8), T(-7.4, 21.2)]); keep(tor)
+    tor.poly(SKIN_D, [T(4.2, 17.0), T(13.8, 17.4), T(14.0, 19.0), T(4.4, 18.6)]); keep(tor)
+    tor.poly(SKIN_L, [T(-6.6, 23.2), T(1.6, 21.0), T(13.4, 21.0), T(13.4, 24.6), T(-5.6, 26.0)])
+    tor.poly(SKIN_D, [T(3.0, 14.0), T(4.0, 14.0), T(3.6, 23.6), T(2.6, 23.6)]); keep(tor)    # sternum
+    # the gut: lit front, the fold beneath it over the belt, navel
+    tor.poly(SKIN_L, [T(9.6, 13.2), T(14.4, 13.6), T(16.8, 10.2), T(16.8, 7.4), T(11.0, 8.4)])
+    tor.poly(SKIN_D, [T(-9.0, 5.4), T(16.4, 4.8), T(17.0, 6.4), T(-9.0, 6.8)]); keep(tor)
+    tor.poly(SKIN_D, [T(9.6, 9.0), T(11.0, 9.0), T(11.0, 10.2), T(9.6, 10.2)]); keep(tor)
+    # trunks: black leather
+    trunks = [T(-12.0, 3.0), T(-12.2, -1.0), T(-11.0, -7.4), T(10.2, -7.4), T(12.0, -1.0), T(12.2, 2.0)]
+    tor.poly(A_M, trunks, outline=True)
+    tor.poly(A_D, [T(-12.0, 3.0), T(-12.2, -1.0), T(-11.0, -7.4), T(-7.4, -7.4), T(-8.4, 3.0)])
+    # championship belt: leather strap, side plate, big gold centre plate with a star
+    tor.poly(A_D, [T(-12.6, -1.4), T(12.4, -2.4), T(15.6, 0.6), T(15.4, 4.6), T(-12.2, 5.2)], outline=True)
+    tor.poly(B_M, [T(-10.4, -0.8), T(-6.6, -1.0), T(-6.6, 4.6), T(-10.4, 4.8)], outline=True)
+    plate = [T(-0.4, -2.0), T(1.6, -4.2), T(11.6, -4.2), T(14.2, -2.0), T(14.4, 5.6), T(12.0, 7.8), T(1.8, 8.0), T(-0.4, 5.8)]
+    tor.poly(B_M, plate, outline=True)
+    tor.poly(B_D, [T(-0.4, -2.0), T(1.6, -4.2), T(11.6, -4.2), T(14.2, -2.0), T(14.2, -0.8), T(-0.4, -0.8)])
+    tor.poly(B_L, [T(1.0, 5.8), T(13.0, 5.6), T(12.0, 7.4), T(1.8, 7.6)])
+    c = T(7.0, 1.9)
+    star(tor, B_L, c, 3.2)
+    parts.append(tor)
+
+    # ================= head: short thick neck; black mask over the whole head, gold trim
+    hb = Bone(sv(2), sv(3)); HL_ = hb.L
+    hd = new_part("head", 2, 3, hb, depth=2)
+    H = lambda x, y: hb.along(1.0 + y / HL_, x)
+    hd.poly(SKIN, [H(-7.0, -5.0), H(2.4, -8.6), H(5.0, -9.8), H(5.4, -14.6), H(-8.4, -14.6), H(-9.0, -8.4)], outline=True)
+    hd.poly(SKIN, [H(-7.0, -12.0), H(4.4, -12.0), H(5.0, -16.0), H(-8.2, -16.0)])
+    hd.poly(SKIN_D, [H(-9.0, -8.4), H(-7.0, -5.0), H(-4.6, -6.6), H(-6.0, -14.6), H(-8.4, -14.6)])
+    mask = [H(-8.0, 0.6), H(-6.6, 6.2), H(-1.0, 9.2), H(4.8, 7.8), H(7.8, 3.2), H(9.0, -1.4),
+            H(8.6, -5.0), H(7.6, -8.6), H(3.0, -10.4), H(-1.8, -8.8), H(-6.2, -4.0)]
+    hd.poly(A_M, mask, outline=True)
+    hd.poly(A_D, [H(-8.0, 0.6), H(-6.2, -4.0), H(-1.8, -8.8), H(-3.6, -2.0), H(-6.8, 4.4)])          # back of the head
+    hd.poly(A_L, [H(-2.6, 8.2), H(1.6, 8.8), H(5.0, 7.2), H(6.4, 4.6), H(2.8, 5.2), H(-1.4, 6.2)])
+    # gold: crest stripe over the crown, eye surround, mouth trim, laces at the back
+    hd.poly(B_M, [H(5.4, 3.6), H(6.8, 3.4), H(3.4, 8.4), H(1.6, 8.8)]); keep(hd)
+    hd.poly(B_M, [H(0.6, 3.8), H(4.4, 3.8), H(7.8, 3.4), H(8.4, 1.2), H(7.4, -1.2), H(4.4, -1.0), H(1.2, 2.2)])
+    hd.poly(SKIN_D, [H(4.2, 2.0), H(5.2, 2.8), H(7.0, 2.6), H(7.6, 1.2), H(6.8, 0.0), H(4.8, 0.2)]); keep(hd)    # the eye hole
+    hd.poly(INK, [H(5.6, 2.2), H(6.8, 2.1), H(6.8, 0.6), H(5.7, 0.6)]); keep(hd)
+    hd.poly(B_M, [H(8.2, 2.4), H(9.0, 1.8), H(9.0, 0.4), H(8.2, 0.6)]); keep(hd)                    # far eye's trim, on the edge
+    hd.poly(B_M, [H(4.4, -5.4), H(8.6, -5.0), H(8.4, -6.2), H(4.6, -6.6)]); keep(hd)                # mouth trim (closed)
+    hd.poly(B_D, [H(-7.6, -0.4), H(-6.4, -0.2), H(-4.4, -5.2), H(-5.6, -5.6)]); keep(hd)            # laces
+    parts.append(hd)
+
+    # ================= arms: huge shoulders, tribal sleeve (near), leather bracers, bare fists
+    for sh, el, hn, side in ((4, 5, 6, "n"), (7, 8, 9, "f")):
+        near = side == "n"
+        ub = Bone(sv(sh), sv(el)); fb = Bone(sv(el), sv(hn))
+        ua = new_part("uarm" + side, sh, el, ub, side=side)
+        st = D["uarm"]
+        ua.poly(SKIN, dome(ub, 0.0, *D["delt"], n=6) + prof(ub, st, 0.0), outline=True, near_only=True)
+        ua.poly(SKIN, dome(ub, 0.0, *D["delt"], n=2) + prof(ub, st, 0.2), outline=True, far_only=True)
+        band(ua, SKIN_D, ub, st, 0.0, 1.05, 0.0, 0.32, near_only=True)
+        band(ua, SKIN_L, ub, st, 0.06, 0.80, 0.60, 0.88, near_only=True)
+        if near:                                          # tribal sleeve: bands and points
+            for t0, t1, a0, a1, tip in ((0.16, 0.20, -2.0, 5.2, (0.40, 3.0)), (0.30, 0.34, -3.2, 4.6, (0.52, -1.0)),
+                                        (0.60, 0.64, -4.0, 4.4, (0.80, 2.2)), (0.70, 0.74, -2.6, 4.0, (0.88, -0.4))):
+                ua.poly(HAIR_D, [ub.along(t0, a0), ub.along(t0, a1), ub.along(t1, a1), ub.along(tip[0], tip[1])]); keep(ua)
+        parts.append(ua)
+
+        fa = new_part("farm" + side, el, hn, fb, side=side)
+        st = D["farm"]
+        fa.poly(SKIN, prof(fb, st, 0.06), outline=True)
+        cap(fa, SKIN, fb, 0.0, *D["elbow"], 0.16, *W(st, 0.16))
+        band(fa, SKIN_D, fb, st, 0.0, 0.30, 0.0, 0.30, near_only=True)
+        # bracer: thick leather from mid forearm to the wrist, two straps
+        fa.poly(A_M, prof(fb, st, 0.30, 0.90, inflate=0.8), outline=True)
+        band(fa, A_D, fb, st, 0.30, 0.90, 0.0, 0.34, inflate=0.8, near_only=True)
+        band(fa, A_L, fb, st, 0.40, 0.46, 0.0, 1.0, inflate=0.9); keep(fa)
+        band(fa, A_L, fb, st, 0.74, 0.80, 0.0, 1.0, inflate=0.9); keep(fa)
+        # bare fist: knuckles forward, thumb across the top
+        k = 1.0 / fb.L; g0 = 0.88
+        G = lambda d, a: fb.along(g0 + d * k, a)
+        fist = [G(0.0, 3.8), G(1.6, 4.4), G(6.4, 4.2), G(8.4, 2.4), G(8.6, -1.4), G(7.2, -3.8), G(1.6, -4.2), G(0.0, -3.8)]
+        fa.poly(SKIN, fist, outline=True)
+        fa.poly(SKIN_D, [G(0.0, -3.8), G(1.6, -4.2), G(7.2, -3.8), G(8.6, -1.4), G(8.4, -0.6), G(0.6, -1.6)])
+        fa.poly(SKIN_L, [G(2.2, 3.8), G(6.0, 3.6), G(6.6, 1.8), G(2.6, 2.0)], near_only=True)
+        fa.poly(SKIN_D, [G(6.0, 3.4), G(6.8, 3.4), G(7.0, -2.4), G(6.2, -2.4)]); keep(fa)        # finger line
+        parts.append(fa)
+
+    # ================= legs: leather trunk legs, knee pads, tall wrestling boots
+    for hp, kn, ft, toe, side in ((10, 11, 12, 20, "n"), (13, 14, 15, 21, "f")):
+        tbn = Bone(sv(hp), sv(kn)); sb = Bone(sv(kn), sv(ft)); fob = Bone(sv(ft), sv(toe))
+        th = new_part("thigh" + side, hp, kn, tbn, side=side)
+        st = D["thigh"]
+        th.poly(SKIN, prof(tbn, st, 0.18), outline=True)
+        band(th, SKIN_D, tbn, st, 0.30, 1.0, 0.0, 0.30, near_only=True)
+        band(th, SKIN_L, tbn, st, 0.34, 0.80, 0.66, 0.90, near_only=True)
+        tl = [(t, f + 0.5, b + 0.5) for t, f, b in st if t <= 0.20] + [(0.26, 9.2, 8.2)]
+        th.poly(A_M, prof(tbn, tl, 0.04), outline=True)
+        cap(th, A_M, tbn, 0.0, *D["hip"], 0.12, *W(tl, 0.12)); th.nearonly.add(len(th.polys) - 1)
+        band(th, A_D, tbn, tl, 0.0, 0.26, 0.0, 0.34, near_only=True)
+        parts.append(th)
+
+        sh_ = new_part("shin" + side, kn, ft, sb, side=side)
+        st = D["calf"]
+        sh_.poly(SKIN, prof(sb, st, 0.10, 0.44), outline=True)
+        sh_.poly(A_M, prof(sb, st, 0.38, inflate=0.8), outline=True)                     # boot shaft
+        band(sh_, A_D, sb, st, 0.38, 1.04, 0.0, 0.32, inflate=0.8, near_only=True)
+        band(sh_, B_M, sb, st, 0.38, 0.43, 0.0, 1.0, inflate=1.0); keep(sh_)            # gold boot top
+        # knee pad: a thick leather dome over the joint
+        f0, b0 = W(st, 0.20)
+        sh_.poly(A_M, dome(sb, 0.02, 6.6, 6.2, n=4) + [sb.along(0.22, f0 + 1.4), sb.along(0.22, -b0 - 1.0)], outline=True)
+        sh_.poly(A_L, [sb.along(-0.08, 4.8), sb.along(0.18, f0 + 1.2), sb.along(0.18, f0 - 1.0), sb.along(-0.04, 2.6)], near_only=True)
+        parts.append(sh_)
+
+        fo = new_part("foot" + side, ft, toe, fob, side=side)
+        A = sv(ft); ah = B.get("ankle", 3.0)
+        Fp = lambda x, y: (A[0] + x, A[1] - ah + y)
+        boot = [Fp(-3.8, 0.0), Fp(9.2, 0.0), Fp(9.8, 1.4), Fp(8.2, 3.0), Fp(3.8, 5.4), Fp(0.0, 7.2), Fp(-3.8, 6.8), Fp(-4.4, 2.6)]
+        fo.poly(A_M, boot, outline=True)
+        fo.poly(A_M, [Fp(-3.4, 5.0), Fp(2.8, 5.0), Fp(3.2, 8.8), Fp(-3.6, 8.8)])
+        fo.poly(A_D, [Fp(-3.8, 0.0), Fp(9.2, 0.0), Fp(9.6, 1.0), Fp(-4.2, 1.1)])
+        parts.append(fo)
+
+    parts.append(chair_part(18, 19))
+    return parts
+
+BUILDERS = {"JACK": build_jack, "VERA": build_vera, "LUNA": build_luna, "NALIN": build_nalin, "MIN-JAE": build_minjae, "DIEGO": build_diego}
 
 def build(ch, J, style):
     parts = BUILDERS[ch.get("model", ch["name"])](ch, J, style)

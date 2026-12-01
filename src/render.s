@@ -2208,7 +2208,19 @@ fighterParts:
         clc
         adc     tmp6
         sta     tmp2
-        iny
+        ; a part on a zero-length bone is not drawn (a summoned weapon while put away)
+        ldx     tmp1
+        lda     jSX,x
+        ldx     tmp2
+        cmp     jSX,x
+        bne     @vis
+        ldx     tmp1
+        lda     jSY,x
+        ldx     tmp2
+        cmp     jSY,x
+        bne     @vis
+        jmp     @next
+@vis:   iny
         iny
         lda     [bp],y              ; side | bias near << 8
         sta     tmp3
@@ -2321,7 +2333,7 @@ fighterParts:
         sta     bSY2,x
         jsr     bbY
         inc     nBall
-        ply
+@next:  ply
         tya
         clc
         adc     #10
