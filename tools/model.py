@@ -433,6 +433,7 @@ STYLES = {
     "LUNA": dict(sculpt=True, simplify=0.8, far_simplify=1.6),
     "NALIN": dict(sculpt=True, simplify=0.8, far_simplify=1.6),
     "MIN-JAE": dict(sculpt=True, simplify=0.8, far_simplify=1.6),
+    "DIEGO": dict(sculpt=True, simplify=0.8, far_simplify=1.6),
 }
 
 def parts_for(ch, F):
@@ -475,6 +476,7 @@ def render(ch, F, J, pal, scale=0.93, flip=False, img=None, at=(0, 0)):
         tol = STYLES[ch.get("model", ch["name"])].get("simplify")
         data = encode(p, so, far_tol(ch, tol) if getattr(p, "is_far", False) else tol)
         A = scr(p.a); Bp = scr(p.b)
+        if J[p.a][0] == J[p.b][0] and J[p.a][1] == J[p.b][1]: continue   # zero-length bone: not drawn
         dx, dy = Bp[0] - A[0], Bp[1] - A[1]
         L = math.hypot(dx, dy) or 1
         ux, uy = -dy / L, dx / L

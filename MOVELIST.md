@@ -167,3 +167,32 @@ strikes a victory pose.  Any normal hit just knocks them out.
 | Dragon's Edge | Down+Y | mid | LINKER, 3 hits |
 | **FATALITY: The Last Lesson** | <- <- -> X | - | only on a dizzy opponent, close range |
 
+## DIEGO - Pro Wrestling
+
+| Move | Input | Hits | Notes |
+|---|---|---|---|
+| Heavy Jab | Y | high |  |
+| Haymaker | X / after Heavy Jab: X | high |  |
+| Lead Hook | after Haymaker: Y | high |  |
+| Uppercut | Down+X / after Lead Hook: X | mid | ender: launcher (4+ hit combo) |
+| Body Hook | Down+Y | mid |  |
+| Clothesline | ->X | high | ender: knockdown (4+ hit combo) |
+| Big Boot | B | high | ender: knockdown (4+ hit combo) |
+| Knee Lift | ->B | mid |  |
+| Stomp | Down+B | low |  |
+| Shoulder Tackle | A | mid |  |
+| Chair Shot | <-X | high | ender: knockdown (4+ hit combo) |
+| Body Slam | L | throw | throw (unblockable, close) |
+| Vertical Suplex | <-L | throw | throw (unblockable, close) |
+| Spinebuster | ->L | throw | throw (unblockable, close) |
+| Bear Hug | Down+L | throw | throw (unblockable, close) |
+| Double Jab | Auto-double: Y | high | auto-double, 2 hits |
+| One-two Haymaker | Auto-double: X | high | auto-double, 2 hits |
+| Double Knee | Auto-double: B | mid | auto-double, 2 hits |
+| Double Stomp | Auto-double: A | low | auto-double, 2 hits |
+| Chop Flurry | ->Y | mid | LINKER, 3 hits |
+| Headbutts | <-Y | high | LINKER, 3 hits |
+| Flying Elbow | Air Y / Air X | mid |  |
+| Big Splash | Air B / Air A | mid |  |
+| **FATALITY: Steel Chair Decapitation** | -> <- -> X | - | only on a dizzy opponent, close range |
+

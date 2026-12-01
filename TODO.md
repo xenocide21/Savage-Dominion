@@ -7,13 +7,16 @@ Roadmap (in order; details in `docs/audio-and-presentation.md`):
 1. ~~Audio manager~~ (done: `src/sound.s`, `tools/spc.py`, `tools/music.py`; placeholder tunes).
 2. ~~Original soundtrack~~ (first pass: 15 tracks and 15 stingers, `tools/songs.py`; OPTIONS → SOUND TEST).
    Revise from listening notes; themes for the six fighters still to build come with them.
-3. Diego Santos, with his theme and stingers. His chair appears from thin air (first summoned weapon; Vark
-   and AEGIS-09 will use the same mechanism).
+3. ~~Diego Santos~~ (done: heavyweight model, four held grapples, summoned chair, Steel Chair Decapitation;
+   `docs/grapples-and-summoned-weapons.md`).  Left: listen-and-tune pass on his slams (a dedicated slam
+   sound), the fountain is small at SNES scale, and his chair could get a second strike (a jab with the legs).
 4. Endings (victory, defeat) and credits.
 5. Match statistics recorded during the fight.
 6. Tournament results screen (last fight's stats, next opponent's model, CONTINUE, progress).
 
-- The remaining eight fighters, each to the Jack / Vera standard: sculpted
+- Grapples for the other fighters on the held-grapple system (Vera's hip throw and ankle lock are the first
+  candidates); Vark and AEGIS-09's blades use the summoned-weapon mechanism.
+- The remaining seven fighters, each to the Jack / Vera standard: sculpted
   model, full move set, signature weapon in the chains, Fatality and victory pose.
 - The Sovereign: larger than the 64×96 fighter box; needs a display experiment (a background-layer bitmap or a
   second box).

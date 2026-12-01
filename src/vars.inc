@@ -132,6 +132,17 @@ fAnimEnd: .res 4
 fOldX:  .res 4
 fOldZ:  .res 4
 fAirHits: .res 4
+fGrab:  .res 4          ; held in a grapple: its id + 1 (0 = not held); see grabStart
+fGrabX: .res 4          ; ... the thrower's position at the grab (the table is relative to it)
+fGrabZ: .res 4
+fGrabP: .res 4          ; ... long pointer to this (grapple, victim) table: address, bank
+fGrabB: .res 4
+fGrabF: .res 4          ; ... the last frame whose impact was played
+fWpn:   .res 4          ; a summoned weapon was drawn last frame (for its flash)
+gTmp:   .res 2
+wpnInit: .res 2         ; weaponFlash has seen this round's first frame
+shakeT: .res 2          ; floor shake: ticks left
+shakeV: .res 2          ; ... this frame's v-scroll for BG1 / BG2 ($FF = still)
 aiT:    .res 4
 aiHold: .res 4
 aiPress: .res 4
@@ -155,7 +166,7 @@ hudChg: .res 2
 p2Human: .res 2
 endKind: .res 2
 winner: .res 2
-msgBuf: .res 20
+msgBuf: .res 30          ; HUD message: up to 29 characters (a Fatality's name)
 scene:  .res 2          ; 0 fight, 1 title (attract), 2 character select
 gmode:  .res 2          ; 0 arcade (1P), 1 versus (2P)
 ladder: .res 2          ; arcade: opponents beaten
