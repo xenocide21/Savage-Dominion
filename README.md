@@ -27,7 +27,8 @@ and PRESS START opens the main menu.
 - **PRACTICE:** pick a fighter, then a sparring dummy. The dummy never fights back and there's no clock.
   SELECT leaves it dizzy so you can practise your Fatality.
 - **2 PLAYER:** both players pick a fighter.
-- **OPTIONS:** music and effects volume. **RECORDS:** the five fastest tournament clears.
+- **OPTIONS:** music and effects volume, and a **SOUND TEST** (every song and stinger). **RECORDS:** the five
+  fastest tournament clears.
 
 **Character select.** All twelve fighters in a 6 × 2 portrait grid, with a panel per player: the fighter's
 real model in its idle stance, full name, origin, fighting style, signature weapon and a short biography.
@@ -176,7 +177,10 @@ Requirements: cc65 (`ca65` / `ld65`) and Python 3 with Pillow.
 | `tools/menu_art.py` | Title logo, title scenery and lineup, in-game move list screens |
 | `tools/stage_pit.py` | The Pit |
 | `tools/spc.py` | SPC700 assembler, the sound driver (5-voice music sequencer with patterns, instruments, drum kits, layers and fades; 3-voice stinger player; sound effects), synthesized samples, song compiler |
-| `tools/music.py` | Music data: instruments, drum kit, songs, stingers, and which track plays for each context, fighter and arena |
+| `tools/music.py` | Music data and song notation: instruments, drum kit, and which track plays for each context, fighter and arena |
+| `tools/songs.py` | The soundtrack (to `docs/soundtrack-spec.md`) |
+| `tools/sound_bank.py` | The synthesized instrument bank (guitars, bass, drums, pad, choir, orchestra hit, pluck, bell, brass, reed, organ...) |
+| `tools/midi_export.py` | Writes every song and stinger as a MIDI file |
 | `tools/gsu.py` | Super FX assembler; `src/fx.gsu` is the renderer |
 | `test/snesrun.py` | Headless snes9x (libretro) runner for input scripts, screenshots and frame stats |
 

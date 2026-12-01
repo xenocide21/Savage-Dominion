@@ -182,6 +182,9 @@ dl0:    .res 14 + 48 * 12
 dl1:    .res 14 + 48 * 12
 dbgBusy: .res 2
 dbgApu: .res 2
+dbgApu2: .res 2
+dbgPlay: .res 2         ; (tests) song + 1 to play now
+dbgSting: .res 2        ; (tests) stinger + 1 to play now
 curMinX: .res 2
 curMaxX: .res 2
 curMinY: .res 2
@@ -294,6 +297,7 @@ arena:  .res 2          ; the arena for the next match
 sndArg: .res 2          ; audio command argument
 curSong: .res 2         ; song in the driver's buffer ($FFFF none)
 curLayers: .res 2       ; layer mask last sent
+sndTest: .res 2         ; OPTIONS sound test: the track shown
 .segment "BSS7E"
 scrBuf: .res 32 * 28 * 2
 bandBuf: .res 7 * 32 * 2         ; home-screen band: the 6-row logo + PRESS START

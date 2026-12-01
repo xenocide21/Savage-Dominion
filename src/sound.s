@@ -34,9 +34,13 @@ spcUpload:
         sta     APUIO0
 :       cmp     APUIO0
         bne     :-
-        ldx     #0
-@lp:    lda     f:spcData,x
-        sta     APUIO1
+        ldx     #0                      ; X counts every byte; the image spans two ROM banks
+@lp:    cpx     #$8000
+        bcs     :+
+        lda     f:spcDataA,x
+        bra     :++
+:       lda     f:spcDataB - $8000,x    ; (the second bank: X runs on from $8000)
+:       sta     APUIO1
         txa
         sta     APUIO0
 :       cmp     APUIO0
@@ -54,7 +58,17 @@ spcUpload:
 :       sta     APUIO0
 :       cmp     APUIO0
         bne     :-
-        sta     sndSeq                  ; (the driver starts from this counter)
+        rts
+
+; (A8, after clearRam) wait for the driver to finish setting up (clearing the echo buffer
+; takes a while: until then it hears nothing), then count on from its counter
+audioInit:
+        .a8
+:       lda     APUIO2
+        cmp     #$5A
+        bne     :-
+        lda     APUIO0
+        sta     sndSeq
         lda     #$FF
         sta     curSong
         sta     curSong+1
@@ -324,5 +338,7 @@ audioLayerTick:
         rts
 
 .segment "BANK14"
-spcData: .incbin "spc.bin"
+spcDataA: .incbin "spcA.bin"
+.segment "BANK5"
+spcDataB: .incbin "spcB.bin"
 .segment "CODE"

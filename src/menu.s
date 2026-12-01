@@ -6,7 +6,7 @@
 ; =============================================================================
 .include "menu.inc"
 .import line_tiles, scen_tiles, line_map, scen_map, logo2, logo_map, menu_pal, menu_sky, menu_obj
-.import movelists, fadeTab
+.import movelists, fadeTab, sndNames
 
 SC_SPLASH  = 3
 SC_MENU    = 4
@@ -1257,10 +1257,32 @@ drawOpts:
         ldx     sfxLv
         lda     #15
         jsr     optLine2
-        ; back
+        ; sound test: every song and stinger by number and name
         lda     #$2000
         ldx     mSel
         cpx     #4
+        bne     :+
+        lda     #$2000 | (3 << 10)
+:       sta     scrAttr
+        ldy     #.loword(txtSndT)
+        lda     #17 * 32 + 4
+        jsr     scrStr
+        lda     sndTest
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        clc
+        adc     sndTest                 ; * 17
+        clc
+        adc     #.loword(sndNames)
+        tay
+        lda     #17 * 32 + 15
+        jsr     scrStr
+        ; back
+        lda     #$2000
+        ldx     mSel
+        cpx     #6
         bne     :+
         lda     #$2000 | (3 << 10)
 :       sta     scrAttr
@@ -1327,7 +1349,7 @@ optL:   stx     tmp5
 
 optTick:
         .a16
-        lda     #6                      ; items: music, effects, back
+        lda     #8                      ; items: music, effects, sound test, back
         jsr     menuNav
         bcc     :+
         jsr     drawOpts
@@ -1336,6 +1358,9 @@ optTick:
         bne     @back
         lda     mSel
         cmp     #4
+        bne     :+
+        jmp     sndTestTick
+:       cmp     #6
         bne     @adj
         lda     padP
         and     #(PAD_A | PAD_START)
@@ -1346,6 +1371,8 @@ optTick:
         stz     mSel
         lda     #3 * 2
         sta     mSel
+        lda     #CTX_MENU               ; (the sound test may have changed the song)
+        jsr     audioContext
         jmp     menuBack
 @adj:   ; left / right change the level
         ldx     #musLv
@@ -1373,6 +1400,42 @@ optTick:
         lda     #SFX_HIT
         jsr     playSfx
         jsr     drawOpts
+@r:     rts
+
+; sound test row: left / right choose, A plays (a song, or a stinger over the menu song)
+sndTestTick:
+        .a16
+        lda     padP
+        and     #PAD_RIGHT
+        beq     :++
+        lda     sndTest
+        inc     a
+        cmp     #NSONG + NSTING
+        bcc     :+
+        lda     #0
+:       sta     sndTest
+        jmp     drawOpts
+:       lda     padP
+        and     #PAD_LEFT
+        beq     :++
+        lda     sndTest
+        dec     a
+        bpl     :+
+        lda     #NSONG + NSTING - 1
+:       sta     sndTest
+        jmp     drawOpts
+:       lda     padP
+        and     #(PAD_A | PAD_START)
+        beq     @r
+        lda     sndTest
+        cmp     #NSONG
+        bcs     :+
+        jsr     musicPlay
+        lda     #$00FF
+        jmp     audioLayers
+:       sec
+        sbc     #NSONG
+        jmp     audioSting
 @r:     rts
 
 ; ---------------------------------------------------------------- records
@@ -1658,7 +1721,8 @@ txtOptsT:    .byte "OPTIONS", 0
 txtMus:      .byte "MUSIC", 0
 txtSfx:      .byte "EFFECTS", 0
 txtBack:     .byte "BACK", 0
-txtOptHelp:  .byte "LEFT/RIGHT: VOLUME    B: BACK", 0
+txtSndT:     .byte "SOUND TEST", 0
+txtOptHelp:  .byte "L/R: CHANGE  A: PLAY  B: BACK", 0
 txtRecT:     .byte "TOURNAMENT RECORDS", 0
 txtRecH:     .byte "#   TIME    COMBOS FIGHTER", 0
 txtNoRec:    .byte "-:--    -      -", 0

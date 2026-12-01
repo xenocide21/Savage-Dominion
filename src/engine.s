@@ -210,8 +210,24 @@ gameTick:
         sta     dbgApu
         lda     APUIO0
         sta     dbgApu+1
+        lda     APUIO2
+        sta     dbgApu2
+        lda     APUIO3
+        sta     dbgApu2+1
         MA16
-        inc     frameCount
+        lda     dbgPlay                 ; (test hooks: play a song / stinger on request)
+        beq     :+
+        dec     a
+        stz     dbgPlay
+        jsr     musicPlay
+        lda     #$00FF
+        jsr     audioLayers
+:       lda     dbgSting
+        beq     :+
+        dec     a
+        stz     dbgSting
+        jsr     audioSting
+:       inc     frameCount
         jsr     rngStep
         lda     scene
         cmp     #SC_SPLASH

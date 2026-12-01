@@ -1,121 +1,128 @@
 #!/usr/bin/env python3
 """Savage Dominion's music data: instruments, the drum kit, songs, stingers, and which
 track goes with which game context, fighter and arena (compiled by tools/spc.py).
+The soundtrack itself is written in tools/songs.py to the brief in docs/soundtrack-spec.md.
 
 Everything here is DATA for the audio manager: a new fighter or arena is a table entry.
-The songs below are PLACEHOLDERS (the old Arena Fighter FX tunes, ported to the new
-sequencer) until the original soundtrack is written: docs/audio-and-presentation.md.
 
-Instruments (up to 32): name -> (sample, ADSR1, ADSR2, volume 0-127, tune in semitones,
-kit).  A kit instrument plays the kit table: the note number picks the drum.
-Channel layers: 0 always on; 1-3 come in as the fight builds (see src/audio.s).
+Instruments (up to 32): (name, sample, ADSR1, ADSR2, volume 0-127, tune in semitones, kit).
+A kit instrument plays the kit table: the note number picks the drum.
+
+Song text (one channel per string; tokens separated by spaces, '|' bar lines ignored):
+  E2  F#3  Bb4       a note (flats allowed) with the current duration
+  E2:3               ... and set the duration to 3 rows (a row is a 16th unless the song says)
+  r  r:4             rest (key off)          -  -:4   tie (hold the last note)
+  >E2                accent: this note at full volume
+  E5:4~G5:2          slide to G5 over the first 2 rows of the note   -:4~F#5:2  bend a held note
+  k s h o t1-t4 c x m sr     drums (kit channels): kick snare hat open-hat toms crash china metal rim
+  [riff]  [riff]*4   play pattern 'riff' (once / 4 times)
+  @i:name @v:96 @p:8 @t:-2 @vib:depth,rate,delay @vib:0 @e:1 @spd:18 @loop
 """
+import re
 import spc
+import sound_bank
 from spc import Chan, nn
 
+def inst(name, smp, adsr1, adsr2, vol, kit=False):
+    tune = sound_bank.TONAL[smp][1] if smp in sound_bank.TONAL else 0
+    return (name, smp, adsr1, adsr2, vol, tune, kit)
+
 INSTRUMENTS = [
-    ("bass", "saw", 0xDF, 0x70, 58, 0, False),
-    ("lead", "square", 0xCE, 0xB0, 40, 0, False),
-    ("kit", None, 0x00, 0x00, 127, 0, True),
-    ("arp", "tri", 0xDF, 0x60, 30, 0, False),
+    inst("kit", None, 0xFF, 0xEC, 127, kit=True),       # drums: one-shots; the crash tail decays on SR
+    inst("power", "gtr_power", 0xFF, 0xA6, 96),         # distorted power chord
+    inst("chug", "gtr_chug", 0xFF, 0xE0, 112),          # palm-muted chug
+    inst("lead", "gtr_lead", 0xFF, 0xC3, 92),           # lead guitar
+    inst("bass", "bass", 0xFF, 0xE6, 118),              # picked bass
+    inst("pad", "pad", 0x8A, 0xE0, 64),                 # synth pad (slow attack)
+    inst("choir", "choir", 0x8B, 0xE0, 78),             # choir 'ah'
+    inst("orch", "orch_hit", 0xFF, 0x72, 104),          # orchestra hit
+    inst("pluck", "pluck", 0xFF, 0xEE, 96),             # plucked string
+    inst("bell", "bell", 0xFF, 0x8A, 84),               # bell
+    inst("brass", "brass", 0xFC, 0xC2, 84),             # brass synth
+    inst("reed", "reed", 0xFE, 0xE2, 76),               # reed
+    inst("organ", "organ", 0xFE, 0xE0, 70),             # organ
+    inst("growl", "growl", 0xFF, 0xE4, 90),             # alien growl
+    inst("pulse", "pulse", 0xFF, 0xC6, 60),             # pulse arpeggio
+    inst("clean", "pluck", 0xFF, 0xEA, 80),             # clean picked guitar (the pluck, gentler)
 ]
 I = {n[0]: i for i, n in enumerate(INSTRUMENTS)}
-# drum kit: note -> (sample, pitch, volume)
-KIT = {1: ("kick", 0x0800, 60), 2: ("snare", 0x0800, 60), 3: ("hat", 0x0800, 60)}
-KICK, SNARE, HAT = 1, 2, 3
+KIT = sound_bank.KIT
+DRUM = sound_bank.KIT_NAMES
 
-# ------------------------------------------------------------------ placeholder songs
-def from_rows(rows, col, ch):
-    """old 4-column row data (16th rows; note numbers, $80 key off, 0 nothing) -> channel events"""
-    evs = [(i, r[col]) for i, r in enumerate(rows) if r[col]]
-    if not evs: ch.rest(len(rows)); return ch
-    if evs[0][0] > 0: ch.rest(evs[0][0])
-    for j, (i, v) in enumerate(evs):
-        d = (evs[j + 1][0] if j + 1 < len(evs) else len(rows)) - i
-        if v == 0x80: ch.rest(d)
-        else: ch.n(v, d)
-    return ch
+# ------------------------------------------------------------------ song text
+FLAT = {"Bb": "A#", "Eb": "D#", "Ab": "G#", "Db": "C#", "Gb": "F#", "Cb": "B", "Fb": "E"}
+TOK = re.compile(r"^(>)?([A-Ga-g][#b]?\d|r|-|[a-z]+\d?)(?::(\d+))?(?:~([A-G][#b]?\d):(\d+))?$")
 
-def old_fight_rows():
-    rows = []
-    prog = ["A", "F", "G", "E"]
-    lead = [[(0, "E5"), (3, "D5"), (6, "C5"), (8, "D5"), (10, "E5"), (12, "A4"), (15, 0)],
-            [(0, "F5"), (3, "E5"), (6, "C5"), (8, "A4"), (12, "C5"), (14, "D5")],
-            [(0, "D5"), (3, "B4"), (6, "G4"), (8, "B4"), (10, "D5"), (12, "G5"), (15, 0)],
-            [(0, "E5"), (2, "B4"), (4, "G#4"), (6, "B4"), (8, "E5"), (10, "G#5"), (12, "B5"), (14, 0)]]
-    lead2 = [[(0, "A5"), (2, "G5"), (4, "E5"), (6, "G5"), (8, "A5"), (11, "C6"), (14, "B5")],
-             [(0, "A5"), (4, "F5"), (6, "A5"), (8, "C6"), (12, "A5"), (14, "F5")],
-             [(0, "G5"), (2, "D5"), (4, "B4"), (6, "D5"), (8, "G5"), (12, "B5"), (14, "D6")],
-             [(0, "B5"), (4, "G#5"), (8, "E5"), (12, "B4"), (15, 0)]]
-    for part in range(4):
-        L = lead if part % 2 == 0 else lead2
-        for bar in range(4):
-            root = prog[bar]
-            for st in range(16):
-                r = [0, 0, 0, 0]
-                if st % 2 == 0: r[0] = nn(root + "2") + (12 if st in (6, 14) else 0)
-                for s, note in L[bar]:
-                    if s == st and not (part == 0 and bar < 2): r[1] = 0x80 if note == 0 else nn(note)
-                if st in (0, 6, 8, 11) or (part == 3 and bar == 3 and st in (12, 13, 14, 15)): r[2] = KICK
-                elif st in (4, 12): r[2] = SNARE
-                elif st % 2 == 0: r[2] = HAT
-                if part == 3 and bar == 3 and st >= 12: r[2] = SNARE
-                chord = {"A": ["A3", "C4", "E4"], "F": ["F3", "A3", "C4"], "G": ["G3", "B3", "D4"], "E": ["E3", "G3", "B3"]}[root]
-                if part >= 1 and st % 4 == 2: r[3] = nn(chord[(st // 4) % 3])
-                rows.append(r)
-    return rows
+def note_num(s):
+    s = s[0].upper() + s[1:]
+    if s[:2] in FLAT: s = FLAT[s[:2]] + s[2:]
+    return nn(s)
 
-def old_title_rows():
-    rows = []
-    prog = [("A", ["A3", "C4", "E4"]), ("F", ["F3", "A3", "C4"]), ("C", ["C4", "E4", "G4"]), ("G", ["G3", "B3", "D4"])]
-    for rep in range(2):
-        for root, ch in prog:
-            for st in range(16):
-                r = [0, 0, 0, 0]
-                if st == 0: r[0] = nn(root + "2")
-                if st == 8: r[0] = nn(root + "2") + 7 if root != "A" else nn("E2")
-                arp = ch + [ch[1]]
-                if st % 2 == 0: r[3] = nn(arp[(st // 2) % 4])
-                if rep == 1:
-                    if st in (0, 8): r[2] = KICK
-                    elif st == 12: r[2] = SNARE
-                    elif st % 4 == 2: r[2] = HAT
-                rows.append(r)
-    return rows
+def parse(text, kit=False):
+    """song text -> event list (see the module notes)"""
+    evs, dur = [], 1
+    for t in text.split():
+        if t == "|": continue
+        if t.startswith("@"):
+            k, _, v = t[1:].partition(":")
+            if k == "i": evs.append(("inst", I[v]))
+            elif k == "v": evs.append(("vol", int(v)))
+            elif k == "p": evs.append(("pan", int(v)))
+            elif k == "t": evs.append(("tr", int(v)))
+            elif k == "e": evs.append(("echo", int(v)))
+            elif k == "spd": evs.append(("tempo", int(v)))
+            elif k == "loop": evs.append(("loop",))
+            elif k == "vib":
+                p = [int(x) for x in v.split(",")] if v != "0" else [0, 0, 0]
+                evs.append(("vib", p[0], p[1] if len(p) > 1 else 0, p[2] if len(p) > 2 else 0))
+            else: raise ValueError(t)
+            continue
+        if t.startswith("["):
+            m = re.match(r"^\[(\w+)\](?:\*(\d+))?$", t)
+            evs.append(("call", m.group(1), int(m.group(2) or 1))); continue
+        m = TOK.match(t)
+        if not m: raise ValueError("bad token %r" % t)
+        acc, body, d, sl, slr = m.groups()
+        if d: dur = int(d)
+        if acc: evs.append(("acc", 127))
+        if sl: evs.append(("slide", note_num(sl), int(slr)))
+        if body == "r": evs.append(("rest", dur))
+        elif body == "-": evs.append(("tie", dur))
+        elif kit and body in DRUM: evs.append(("note", DRUM[body], dur))
+        else: evs.append(("note", note_num(body), dur))
+    return evs
 
-def song4(rows, speed, layers=(0, 0, 0, 0), pans=(8, 8, 8, 8)):
-    insts = [I["bass"], I["lead"], I["kit"], I["arp"]]
-    return dict(speed=speed, ch=[from_rows(rows, c, Chan(insts[c], pan=pans[c], layer=layers[c])) for c in range(4)])
+def rows(text, kit=False):
+    """length of a phrase in rows (for checking that parts line up)"""
+    return sum(e[-1] for e in parse(text, kit) if e[0] in ("note", "rest", "tie"))
 
-SONGS = {
-    # the old fight theme: drums and bass always, the arpeggio (layer 1) and lead (layer 2) build up
-    "placeholder_fight": song4(old_fight_rows(), 12, layers=(0, 2, 0, 1), pans=(8, 6, 8, 11)),
-    "placeholder_title": song4(old_title_rows(), 18, pans=(8, 8, 8, 10)),
-}
+def chan(text, layer=0, kit=None):
+    c = Chan.__new__(Chan)
+    if kit is None: kit = "@i:kit" in text
+    c.ev = parse(text, kit); c.layer = layer
+    return c
 
-# ------------------------------------------------------------------ stingers (resident, 3 channels)
-def win_stinger():
-    lead, bass, drums = Chan(I["lead"]), Chan(I["bass"]), Chan(I["kit"])
-    for note, ln in [("A4", 2), ("C5", 2), ("E5", 2), ("A5", 6), ("G5", 2), ("A5", 10)]:
-        lead.n(note, ln); bass.n("A2", ln); drums.k(KICK, ln)
-    return dict(speed=14, ch=[lead, bass, drums])
+def song(speed, chans, pats=None, echo=0, loop=True):
+    """chans: [(text, layer)]; pats: {name: text} (a pattern is a kit pattern if it uses drum names)"""
+    P = {}
+    for k, v in (pats or {}).items():
+        isk = any(tok.lstrip(">").split(":")[0] in DRUM for tok in v.split() if not tok.startswith("@"))
+        P[k] = parse(v, isk)
+    return dict(speed=speed, ch=[chan(t, l) for t, l in chans], pats=P, echo=echo, loop=loop)
 
-def intro_stinger():
-    lead, bass, drums = Chan(I["lead"]), Chan(I["bass"]), Chan(I["kit"])
-    for note, ln in [("E4", 2), ("G4", 2), ("A4", 2), ("E5", 6)]:
-        lead.n(note, ln); bass.n("E2", ln); drums.k(KICK if ln < 6 else SNARE, ln)
-    return dict(speed=12, ch=[lead, bass, drums])
+def sting(speed, chans):
+    return dict(speed=speed, ch=[chan(t) for t in chans])
 
-STINGERS = {"placeholder_win": win_stinger(), "placeholder_intro": intro_stinger()}
+# ------------------------------------------------------------------ the tracks
+import songs
+SONGS = songs.SONGS
+STINGERS = songs.STINGERS
 
 # ------------------------------------------------------------------ what plays where
 # fixed contexts (the match context is worked out at run time: the tournament plays the CPU
 # opponent's theme, 1v1 and practice the arena's, the final bout the boss theme)
 CONTEXTS = ["MENU", "SELECT", "MATCH", "TOURN_INTRO", "RESULTS", "BOSS", "END_WIN", "END_LOSE", "CREDITS"]
-CONTEXT_SONG = {"MENU": "placeholder_title", "SELECT": "placeholder_title", "TOURN_INTRO": "placeholder_title",
-                "RESULTS": "placeholder_title", "BOSS": "placeholder_fight", "END_WIN": "placeholder_title",
-                "END_LOSE": "placeholder_title", "CREDITS": "placeholder_title"}
-# arenas, in the order of src/select.s arenaNames
-ARENA_THEME = ["placeholder_fight"]                  # THE PIT
-# a fighter's music: fighter(music=dict(theme=, intro=, win=)) in tools/fighters.py; these until then
-DEFAULT_MUSIC = dict(theme="placeholder_fight", intro="placeholder_intro", win="placeholder_win")
+CONTEXT_SONG = songs.CONTEXT_SONG
+TITLES = songs.TITLES
+ARENA_THEME = songs.ARENA_THEME              # in the order of src/select.s arenaNames
+DEFAULT_MUSIC = songs.DEFAULT_MUSIC          # fighter(music=dict(theme=, intro=, win=)) overrides

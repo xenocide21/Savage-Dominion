@@ -236,7 +236,7 @@ def fighter(**kw):
 
 # JACK MERCER - "Wrecking Ball", heavyweight boxer (the reference fighter): bladed 3/4 stance, lead
 # (far) hand out front, rear (near) hand at the chin.
-fighter(name="JACK", info=dict(full="JACK MERCER", origin="DETROIT, USA", style="DIRTY BOXING", weapon="BRASS KNUCKLES",
+fighter(name="JACK", music=dict(theme="jack", intro="jack_intro", win="jack_win"), info=dict(full="JACK MERCER", origin="DETROIT, USA", style="DIRTY BOXING", weapon="BRASS KNUCKLES",
         bio="THROWN OUT OF BOXING. NOW HE FIGHTS DIRTY."),
         caption="BOXING", styleName="Boxing", mats=dict(top=0, hip=2, thigh=0, shin=0, feet=2, uarm=0, farm=0, hand=3), male=True,
         body=dict(leg=21, ankle=3.0, footl=8.0, torso=25, neck=4.5, headr=8.5, shw=12.5, hipw=6.8, uarm=15, farm=13.5, chestr=12, headsz=8.6),
@@ -259,7 +259,7 @@ fighter(name="JACK", info=dict(full="JACK MERCER", origin="DETROIT, USA", style=
 # locs; hot-pink halter top and headwrap, flared white skirt with a pink hem over crimson
 # briefs, crimson capoeira cord, white hand and ankle wraps, bare feet; a straight-razor
 # navalha folded under a strap on the near thigh (gun joints 18-19, see gun_joints)
-fighter(name="LUNA", info=dict(full="LUNA REYES", origin="BAHIA, BRAZIL", style="CAPOEIRA", weapon="NAVALHA RAZOR",
+fighter(name="LUNA", music=dict(theme="luna", intro="luna_intro", win="luna_win"), info=dict(full="LUNA REYES", origin="BAHIA, BRAZIL", style="CAPOEIRA", weapon="NAVALHA RAZOR",
         bio="THE TEMPEST. A RAZOR HIDES IN EVERY SPIN."),
         caption="CAPOEIRA", styleName="Capoeira", mats=dict(top=3, hip=2, thigh=0, shin=0, feet=0, uarm=0, farm=0, hand=2), male=False,
         body=dict(leg=24.2, ankle=2.4, footl=7.0, torso=21.0, neck=5.0, headr=6.8, shw=8.2, hipw=6.0, uarm=13.0, farm=11.6, chestr=8.2, headsz=7.0, hipr=8.0, waist=5.0),
@@ -279,7 +279,7 @@ fighter(name="LUNA", info=dict(full="LUNA REYES", origin="BAHIA, BRAZIL", style=
 # bun under a red mongkhon (headband ring, its tail sticking out behind), red pra jiad on both
 # upper arms, black sports top and wide black Thai shorts with a gold waistband and side panels,
 # white hand wraps under reinforced forearm guards (banded steel, always worn: her weapon)
-fighter(name="NALIN", info=dict(full="NALIN SORAYA", origin="BANGKOK", style="MUAY THAI", weapon="FOREARM GUARDS",
+fighter(name="NALIN", music=dict(theme="nalin", intro="nalin_intro", win="nalin_win"), info=dict(full="NALIN SORAYA", origin="BANGKOK", style="MUAY THAI", weapon="FOREARM GUARDS",
         bio="THE EIGHT LIMBS. STEEL ON BOTH FOREARMS."),
         caption="MUAY THAI", styleName="Muay Thai", mats=dict(top=2, hip=2, thigh=0, shin=0, feet=0, uarm=0, farm=2, hand=2), male=False,
         body=dict(leg=22.4, ankle=2.6, footl=7.2, torso=21.4, neck=4.6, headr=7.0, shw=9.6, hipw=6.4, uarm=13.8, farm=12.6, chestr=9.0, headsz=7.2, hipr=8.4, waist=5.8),
@@ -301,7 +301,7 @@ fighter(name="NALIN", info=dict(full="NALIN SORAYA", origin="BANGKOK", style="MU
 # 7 VERA VOLKOVA - THE RED WOLF: combat Sambo soldier.  Auburn braid, charcoal fitted
 # top, olive tactical trousers with knee pads, black boots and fingerless gloves, a red
 # armband, and a P226-style sidearm in a thigh holster (gun joints 18-19, see gun_joints)
-fighter(name="VERA", info=dict(full="VERA VOLKOVA", origin="MOSCOW, RUSSIA", style="COMBAT SAMBO", weapon="P226 SIDEARM",
+fighter(name="VERA", music=dict(theme="vera", intro="vera_intro", win="vera_win"), info=dict(full="VERA VOLKOVA", origin="MOSCOW, RUSSIA", style="COMBAT SAMBO", weapon="P226 SIDEARM",
         bio="THE RED WOLF. A SOLDIER WHO NEVER MISSES."),
         caption="SAMBO", styleName="Combat Sambo", mats=dict(top=2, hip=3, thigh=3, shin=3, feet=2, uarm=0, farm=0, hand=2), male=False,
         body=dict(leg=23.0, ankle=2.7, footl=6.8, torso=21.5, neck=4.8, headr=7.0, shw=8.8, hipw=6.2, uarm=13.6, farm=12.2, chestr=8.4, headsz=7.4, hipr=8.4, waist=5.8),
@@ -328,7 +328,7 @@ fighter(name="VERA", info=dict(full="VERA VOLKOVA", origin="MOSCOW, RUSSIA", sty
 # training shoes, short dark hair.  His sword - a Joseon hwando with a ring guard and a
 # red tassel on the pommel - rides in a black scabbard on the near hip (gun joints 18-19,
 # drawn in the rear hand; see gun_joints, "sheath")
-fighter(name="MIN-JAE", info=dict(full="MIN-JAE PARK", origin="SEOUL, KOREA", style="TAEKWONDO/GUMDO", weapon="HWANDO SWORD",
+fighter(name="MIN-JAE", music=dict(theme="minjae", intro="minjae_intro", win="minjae_win"), info=dict(full="MIN-JAE PARK", origin="SEOUL, KOREA", style="TAEKWONDO/GUMDO", weapon="HWANDO SWORD",
         bio="THE LAST LESSON|KICKS FIRST,|THEN THE SWORD."),
         caption="TAEKWONDO", styleName="Taekwondo", mats=dict(top=2, hip=3, thigh=3, shin=3, feet=2, uarm=2, farm=2, hand=0), male=True,
         body=dict(leg=24.0, ankle=2.8, footl=7.4, torso=23.0, neck=4.8, headr=7.4, shw=10.4, hipw=6.4, uarm=14.2, farm=12.8, chestr=10.0, headsz=7.8, hipr=8.4, waist=6.4),
@@ -358,7 +358,7 @@ PLANNED = {
                   bio="A RAIDER BORN TOO LATE, AND ANGRY ABOUT IT."),
     "AKARI": dict(full="AKARI KENJI", origin="OSAKA, JAPAN", style="KARATE", weapon="TWIN SAI",
                   bio="PATIENT. EXACT. ONE OPENING IS ALL SHE NEEDS."),
-    "DIEGO": dict(full="DIEGO SANTOS", origin="MEXICO CITY", style="PRO WRESTLING", weapon="STEEL CHAIR",
+    "DIEGO": dict(music=dict(theme="diego", intro="diego_intro", win="diego_win"), full="DIEGO SANTOS", origin="MEXICO CITY", style="PRO WRESTLING", weapon="STEEL CHAIR",
                   bio="A RING VETERAN. THE CHAIR IS ALWAYS NEAR."),
     "KATO": dict(full="KATO", origin="IGA, JAPAN", style="NINJUTSU", weapon="KUSARIGAMA",
                  bio="A SHADOW FOR HIRE. THE CHAIN STRIKES FIRST."),
