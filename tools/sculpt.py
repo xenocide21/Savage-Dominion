@@ -396,14 +396,29 @@ def build_luna(ch, J, style):
     tor.poly(SKIN, [T(-2.2, 24.6), T(3.4, 24.0), T(2.8, 21.6), T(0.0, 20.6), T(-1.8, 21.8)])
     # crimson briefs low on the pelvis
     tor.poly(B_D, [T(-7.6, 2.6), T(7.4, 2.6), T(8.0, -0.6), T(5.6, -3.8), T(1.6, -4.8), T(-2.8, -4.2), T(-7.4, -2.4)], outline=True); keep(tor)
-    # the skirt's yoke: white across both hips, joining the two leg panels at the top; it stops
-    # above the briefs' lower edge so a kick still flashes them
-    tor.poly(A_M, [T(-8.0, 3.0), T(7.8, 3.0), T(8.8, 0.0), T(5.0, -0.4), T(-4.6, -0.4), T(-9.0, 0.0)])
-    tor.poly(A_D, [T(-8.0, 3.0), T(-5.0, 3.0), T(-4.6, -0.4), T(-9.0, 0.0)])
-    # white waistband with the crimson cord over it
-    tor.poly(A_M, [T(-7.9, 4.2), T(7.7, 4.2), T(8.0, 1.8), T(-8.1, 1.8)], outline=True); keep(tor)
-    tor.poly(B_D, [T(-8.0, 3.4), T(7.8, 3.4), T(7.9, 2.4), T(-8.1, 2.4)]); keep(tor)
     parts.append(tor)
+    skp = new_part("skirt", 0, 1, tb, depth=2)
+    # THE SKIRT: its own piece on the pelvis bone, drawn in front of both thighs (cloth over
+    # the legs, which come out from under the hem).  A wrap skort, sewn as one garment on the pelvis so it can never come apart.
+    # The body is an A-line from the waistband round the back and sides to the front
+    # underlap; the wrap panel crosses over it from the front of the waist in a diagonal edge
+    # down to the hem, with a button line along that edge.  Only the lower front corner of the
+    # wrap panel is left open here: the same panel is drawn again on the front thigh, lying
+    # exactly over this one at rest, and a front kick lifts it off that corner (the briefs show).
+    WRAP = [(4.6, 1.6), (8.4, 1.6), (9.6, -2.0), (11.4, -7.4), (5.0, -9.0), (-2.4, -9.8), (0.2, -4.0)]
+    skp.poly(A_M, [T(-8.6, 1.8), T(8.0, 1.8), T(9.4, -2.4), T(4.6, -3.0), T(2.2, -9.0), T(-4.0, -9.2), T(-12.2, -8.0), T(-10.2, -1.6)], outline=True)
+    skp.poly(A_D, [T(-8.6, 1.8), T(-7.0, 1.8), T(-8.6, -8.4), T(-12.2, -8.0), T(-10.2, -1.6)])          # the back edge in shadow
+    skp.poly(B_M, [T(2.2, -9.0), T(-4.0, -9.2), T(-12.2, -8.0), T(-12.0, -7.2), T(-4.0, -8.4), T(2.4, -8.2)]); keep(skp)   # pink hem
+    # the underlap in the wrap panel's shadow, along its diagonal edge
+    skp.poly(A_D, [T(3.0, 1.6), T(4.4, 1.6), T(-2.6, -9.4), T(-4.0, -9.2)]); keep(skp)
+    # the wrap panel's upper half, fixed at the waist (the thigh's copy lies over it)
+    skp.poly(A_M, [T(x, y) for x, y in WRAP if y > -3.4] + [T(9.2, -3.2), T(0.6, -3.2)], outline=True)
+    # white waistband with the crimson cord over it
+    skp.poly(A_M, [T(-8.2, 4.6), T(7.9, 4.6), T(8.4, 1.4), T(-8.6, 1.4)], outline=True); keep(skp)
+    skp.poly(A_D, [T(-8.2, 4.6), T(-5.6, 4.6), T(-5.8, 1.4), T(-8.6, 1.4)])
+    skp.poly(B_D, [T(-8.3, 3.6), T(8.0, 3.6), T(8.1, 2.4), T(-8.4, 2.4)]); keep(skp)
+    skp.poly(B_D, [T(6.6, 4.2), T(8.6, 4.2), T(8.6, 1.4), T(6.6, 1.4)], outline=True); keep(skp)                 # the cord's knot
+    parts.append(skp)
 
     # ================= head: small and fine-featured; locs swept up under a pink headwrap
     hb = Bone(sv(2), sv(3)); HL_ = hb.L
@@ -496,25 +511,16 @@ def build_luna(ch, J, style):
             th.poly(INK, [Q(0.46, -6.0), Q(0.46, 5.9), Q(0.53, 5.6), Q(0.53, -5.6)]); keep(th)
             th.poly(B_D, [Q(0.36, 1.2), Q(0.36, 3.8), Q(0.66, 3.6), Q(0.66, 1.4)], outline=True); keep(th)
             th.poly(A_L, [Q(0.62, 1.4), Q(0.62, 3.6), Q(0.67, 3.6), Q(0.67, 1.4)]); keep(th)   # the steel at the folded end
-        # the short flared skirt: from the waistband, flaring past the hip to a pink hem
-        # authored hanging straight down from the hip in the pelvis's frame, so it falls true at
-        # rest; it's carried on the thigh bone, so a kick swings it up with the leg
-        hpj = sv(hp); up = ((tb.B[0] - tb.A[0]) / L, (tb.B[1] - tb.A[1]) / L); fw = (up[1], -up[0])
-        SKp = lambda u, v: (hpj[0] + u * fw[0] + v * up[0], hpj[1] + u * fw[1] + v * up[1])
-        sk_v = {-0.16: 4.0, -0.12: 3.0, -0.08: 2.0, -0.06: 1.6, -0.04: 1.0}
-        SK = lambda t, a_: SKp(a_, sk_v.get(t, -t * 23.0 + (0.6 if t >= 0.25 else 0.0)))
-        n0 = len(th.polys)
-        sk = [SK(-0.16, -7.6), SK(-0.16, 7.8), SK(0.28, 10.6), SK(0.33, 6.0), SK(0.35, 0.0), SK(0.33, -6.2), SK(0.28, -10.8)]
-        th.poly(A_M, sk, outline=True)
-        th.poly(A_D, [SK(-0.16, -7.4), SK(-0.16, -4.2), SK(0.34, -4.4), SK(0.33, -6.2), SK(0.28, -11.2)])     # back of the skirt in shadow
-        th.poly(A_L, [SK(-0.12, 4.0), SK(-0.12, 6.0), SK(0.26, 9.6), SK(0.30, 7.0)], near_only=True); keep(th)   # front catches the light
-        th.poly(B_M, [SK(0.28, 10.8), SK(0.33, 6.0), SK(0.35, 0.0), SK(0.33, -6.2), SK(0.28, -11.2),
-                      SK(0.25, -11.0), SK(0.30, -6.2), SK(0.32, 0.0), SK(0.30, 6.0), SK(0.25, 10.6)]); keep(th)    # pink hem
-        th.noshift = set(range(n0, len(th.polys)))
         if near:
-            # the cord's knot at the front of the hip, its tails hanging over the skirt
-            th.poly(B_D, [SK(-0.16, 5.0), SK(-0.16, 6.8), SK(-0.08, 6.8), SK(-0.08, 5.0)], outline=True); keep(th)   # knot
-            th.poly(B_D, [SK(-0.08, 5.4), SK(-0.08, 6.8), SK(0.36, 8.4), SK(0.36, 6.2)]); keep(th)                     # tails
+            # the wrap panel (see the skirt): its own piece on the front thigh, drawn over the skirt; authored in the pelvis's frame so at rest it lies
+            # exactly over the torso's copy; carried by the front thigh, so it lifts on a kick
+            wp = new_part("wrap", hp, kn, tbn, depth=2)
+            wp.poly(A_M, [T(x, y) for x, y in WRAP], outline=True)
+            wp.poly(A_L, [T(6.4, 0.6), T(8.4, 0.6), T(9.8, -6.6), T(8.0, -7.4)]); keep(wp)   # the front catches the light
+            wp.poly(B_M, [T(11.4, -7.4), T(5.0, -9.0), T(-2.4, -9.8), T(-2.0, -9.0), T(5.0, -8.2), T(11.2, -6.6)]); keep(wp)   # pink hem
+            for bx, by in ((3.4, -0.6), (1.8, -3.8)):                                                   # buttons along the edge
+                wp.poly(B_M, [T(bx - 0.7, by + 0.7), T(bx + 0.7, by + 0.7), T(bx + 0.7, by - 0.7), T(bx - 0.7, by - 0.7)]); keep(wp)
+            parts.append(wp)
         parts.append(th)
 
         sh_ = new_part("shin" + side, kn, ft, sb, side=side)
