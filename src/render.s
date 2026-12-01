@@ -844,6 +844,7 @@ buildDL:
         jsr     trailDL
         ldx     #2
         jsr     trailDL
+        jsr     sprayDL             ; (early in the list: in front of the bodies)
         ; entries, far -> near (painter's order within each fighter)
         ldy     nBall
 @lp:    cpy     #0
@@ -1812,6 +1813,92 @@ burstDL:
 burstXY: .byte  5, <-2, 3, <-5, <-2, <-4, <-5, <-1, 2, 3, 6, 2          ; blood: droplets spray out...
         .byte   11, <-3, 6, <-8, <-4, <-7, <-10, <-1, 4, 6, 12, 3
         .byte   15, 5, 9, 1, <-7, 2, <-13, 7, 6, 15, 17, 12              ; ...then fall
+
+;  the directional blood spray (a Fatality's killing wound): SPRAY_N droplets fly out
+;  from where the wound was, the way the victim faces, rise and fall.  Its age stands still
+;  with everything else while hitStop holds (time freezes and the drops hang in the air).
+SPRAY_N = 10
+sprayDL:
+        .a16
+        lda     sprayT
+        bne     :+
+        rts
+:       ldx     #0                      ; drawn in the victim's list
+        lda     sprayJ
+        cmp     #JBASE
+        bcc     :+
+        ldx     #2
+:       lda     sprayX                  ; first drawing: anchor it where the wound is on screen
+        cmp     #$8000
+        bne     :+
+        ldy     sprayJ
+        lda     jSX,y
+        sta     sprayX
+        lda     jSY,y
+        sta     sprayY
+:       lda     sprayT
+        dec     a
+        lsr     a
+        lsr     a                       ; step 0..9
+        sta     tmp0
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        asl     a                       ; * 32
+        sec
+        sbc     tmp0
+        sbc     tmp0                    ; * 30 (SPRAY_N * 3 bytes)
+        sta     tmp6
+        lda     #SPRAY_N
+        sta     tmp1
+@one:   ldy     tmp6
+        lda     sprayTab,y
+        and     #$00FF
+        cmp     #$0080
+        bcc     :+
+        ora     #$FF00
+:       ldy     sprayD
+        beq     :+
+        eor     #$FFFF
+        inc     a
+:       clc
+        adc     sprayX
+        sta     tmp2
+        ldy     tmp6
+        lda     sprayTab+1,y
+        and     #$00FF
+        cmp     #$0080
+        bcc     :+
+        ora     #$FF00
+:       clc
+        adc     sprayY
+        sta     tmp3
+        lda     sprayTab+2,y
+        and     #$00FF
+        ora     #(14 << 8)              ; blood red
+        sta     tmp4
+        jsr     dlAdd
+        lda     tmp6
+        clc
+        adc     #3
+        sta     tmp6
+        dec     tmp1
+        bne     @one
+        rts
+; directional blood spray (generated once; forward = toward the side the victim faces):
+; SPRAY_STEPS steps of SPRAY_N droplets, each x, y (px from the wound, y down), radius
+sprayTab:
+        .byte   <(2), <(-2), <(1), <(1), <(-2), <(2), <(2), <(-2), <(1), <(2), <(-1), <(3), <(2), <(-1), <(1), <(1), <(-1), <(2), <(1), <(-2), <(2), <(1), <(-1), <(3), <(1), <(0), <(1), <(2), <(0), <(2)
+        .byte   <(5), <(-3), <(1), <(3), <(-5), <(2), <(5), <(-4), <(1), <(6), <(-2), <(3), <(5), <(-3), <(1), <(3), <(-3), <(2), <(3), <(-5), <(2), <(2), <(-2), <(3), <(4), <(0), <(1), <(4), <(0), <(2)
+        .byte   <(7), <(-5), <(1), <(5), <(-6), <(2), <(8), <(-5), <(1), <(10), <(-2), <(3), <(7), <(-3), <(1), <(5), <(-4), <(2), <(5), <(-7), <(2), <(4), <(-3), <(3), <(6), <(2), <(1), <(7), <(1), <(2)
+        .byte   <(10), <(-5), <(1), <(7), <(-7), <(2), <(11), <(-6), <(1), <(14), <(-2), <(3), <(10), <(-3), <(1), <(7), <(-4), <(2), <(6), <(-8), <(2), <(6), <(-3), <(3), <(9), <(4), <(1), <(10), <(2), <(2)
+        .byte   <(13), <(-5), <(1), <(9), <(-8), <(2), <(14), <(-6), <(1), <(17), <(-1), <(3), <(13), <(-2), <(1), <(9), <(-4), <(2), <(8), <(-9), <(2), <(7), <(-2), <(3), <(11), <(6), <(1), <(13), <(5), <(2)
+        .byte   <(16), <(-3), <(1), <(12), <(-7), <(2), <(17), <(-5), <(1), <(21), <(1), <(3), <(16), <(-1), <(1), <(11), <(-2), <(2), <(10), <(-8), <(2), <(9), <(0), <(3), <(14), <(10), <(1), <(16), <(8), <(2)
+        .byte   <(19), <(-2), <(1), <(14), <(-6), <(2), <(20), <(-4), <(1), <(25), <(4), <(3), <(19), <(2), <(1), <(13), <(0), <(2), <(11), <(-7), <(2), <(10), <(3), <(3), <(16), <(14), <(1), <(18), <(11), <(2)
+        .byte   <(22), <(1), <(1), <(16), <(-4), <(1), <(23), <(-1), <(1), <(28), <(8), <(2), <(21), <(5), <(1), <(15), <(2), <(1), <(13), <(-6), <(1), <(12), <(6), <(2), <(18), <(19), <(1), <(21), <(16), <(1)
+        .byte   <(24), <(4), <(1), <(18), <(-2), <(1), <(26), <(2), <(1), <(30), <(12), <(2), <(24), <(9), <(1), <(18), <(6), <(1), <(15), <(-3), <(1), <(13), <(10), <(2), <(21), <(24), <(1), <(24), <(21), <(1)
+        .byte   <(27), <(8), <(1), <(20), <(2), <(1), <(28), <(5), <(1), <(30), <(17), <(2), <(27), <(13), <(1), <(20), <(10), <(1), <(17), <(0), <(1), <(15), <(15), <(2), <(23), <(31), <(1), <(27), <(27), <(1)
 
 ; X = slot, tmp2/tmp3 = screen centre, tmp4 = radius | colour << 8: append a disc
 dlAdd:

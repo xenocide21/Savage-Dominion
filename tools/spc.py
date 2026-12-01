@@ -234,7 +234,7 @@ def thud():
         out.append(clip((math.sin(ph) * 26000 + lp * 30000) * env(i, n, 0.001, 1.8)))
     return out
 def splash():
-    n = int(SR * 0.6); out = []; lp = 0
+    n = int(SR * 0.48); out = []; lp = 0
     for i in range(n):
         t = i / n
         nz = random.uniform(-1, 1); lp = lp * 0.55 + nz * 0.45
@@ -253,7 +253,7 @@ def shot():
         out.append(clip((crack + thump) * min(1, i / (SR * 0.0005))))
     return out
 def gong():
-    n = int(SR * 0.9); out = []
+    n = int(SR * 0.72); out = []
     parts = [(220, 1.0), (331, 0.6), (467, 0.45), (603, 0.3), (859, 0.2)]
     for i in range(n):
         t = i / SR
@@ -261,12 +261,42 @@ def gong():
         out.append(clip(v * min(1, i / (SR * 0.003)) * math.exp(-t * 3.0)))
     return out
 
+def blade():
+    """a sword cut: a fast airy whoosh with a thin steel ring riding on it"""
+    n = int(SR * 0.12); out = []; lp = 0
+    for i in range(n):
+        t = i / n; ts = i / SR
+        a = 0.2 + 0.8 * math.sin(math.pi * min(1.0, t * 1.4))
+        nz = random.uniform(-1, 1); lp = lp * (0.6 - 0.4 * t) + nz * (0.4 + 0.4 * t)
+        ring = (math.sin(2 * math.pi * 3100 * ts) + 0.5 * math.sin(2 * math.pi * 4650 * ts)) * math.exp(-ts / 0.09)
+        out.append(clip((lp * 18000 * a + ring * 6000) * (1 - t)))
+    return out
+def slash():
+    """the sword bites: a wet, hard cut"""
+    n = int(SR * 0.2); out = []; lp = 0; ph = 0
+    for i in range(n):
+        ts = i / SR
+        nz = random.uniform(-1, 1); lp = lp * 0.35 + nz * 0.65
+        ph += 2 * math.pi * (90 + 160 * math.exp(-ts / 0.015)) / SR
+        out.append(clip((lp * 26000 * math.exp(-ts / 0.03) + math.sin(ph) * 16000 * math.exp(-ts / 0.05)) * min(1, i / (SR * 0.0005))))
+    return out
+def clang():
+    """steel on steel: a bright strike that rings on (inharmonic partials)"""
+    n = int(SR * 0.26); out = []
+    parts = [(1870, 1.0), (2913, 0.7), (4121, 0.5), (5340, 0.35), (1210, 0.4)]
+    for i in range(n):
+        ts = i / SR
+        v = sum(a * math.sin(2 * math.pi * f * ts) for f, a in parts) * 7000 * math.exp(-ts * 9.0) * (1 - i / n)
+        v += random.uniform(-1, 1) * 16000 * math.exp(-ts / 0.006)
+        out.append(clip(v))
+    return out
+
 SAMPLES = [  # name, data, loop
     ("saw", wave_saw(), True), ("square", wave_square(), True), ("tri", wave_tri(), True),
     ("kick", kick(), False), ("snare", snare(), False), ("hat", hat(), False),
     ("hit", hit(False), False), ("hithv", hit(True), False), ("block", block(), False),
     ("swish", swish(), False), ("thud", thud(), False), ("splash", splash(), False), ("gong", gong(), False),
-    ("shot", shot(), False),
+    ("shot", shot(), False), ("blade", blade(), False), ("clang", clang(), False),
 ]
 SIDX = {s[0]: i for i, s in enumerate(SAMPLES)}
 
@@ -284,6 +314,10 @@ SFX = [
     ("COMBO", "gong", 0x1600, 120, 7),
     ("BREAKER", "hithv", 0x0500, 127, 7),
     ("SHOT", "shot", 0x0800, 124, 4),
+    ("BLADE", "blade", 0x0800, 96, 4),
+    ("SLASH", "hithv", 0x0B00, 120, 5),     # (no room for its own sample: the heavy hit, sharper)
+    ("CLANG", "clang", 0x0800, 120, 6),
+    ("DRAW", "blade", 0x0600, 80, 6),       # the sword leaving or entering the scabbard: a lower ring
 ]
 
 # ------------------------------------------------------------------ music (16th-note rows, 4 channels)

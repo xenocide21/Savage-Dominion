@@ -400,11 +400,13 @@ def movelist_text(ch):
     def put(t): rows.append(t[:32].ljust(32))
     title = "%s - %s" % (ch["name"], ch.get("styleName", "").upper())
     put(title.center(32))
-    put("")
     put(" MOVE              INPUT")
+    air = []
     for m in ms:
         if not m["inputs"]: continue            # script-only (Fatality pieces)
         if m["inputs"][0].startswith("a"): continue     # auto-doubles: one line below
+        if all(i.startswith("j") for i in m["inputs"]):
+            air += [i[-1] for i in m["inputs"]]; continue   # air attacks: one line below
         prim = [i for i in m["inputs"] if ">" not in i]
         chain = [i for i in m["inputs"] if ">" in i]
         inp = ""
@@ -418,6 +420,8 @@ def movelist_text(ch):
         if m["lvl"] == 9: mark = ""
         if m.get("kind") == F.KIND_LINK: mark = "+"
         put(" " + (m["label"][:16] + mark).ljust(18) + inp)
+    if air:
+        put(" AIR ATTACKS       " + icon("up") + "".join(icon(b) for b in "YXBA" if b in air))
     put(" AUTO-DOUBLE       " + "".join(icon(b) for b in "YXBA") + " AFTER")
     fin = F.FINISHERS[F.key(ch)]
     code = "".join({"F": icon("right"), "B": icon("left"), "D": icon("down"), "U": icon("up"), "Y": icon("Y"), "X": icon("X"),

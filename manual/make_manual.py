@@ -64,14 +64,14 @@ def _make_icon(nm, S=96):
 for _nm in _MA.ICONS: _make_icon(_nm)
 def _ic(nm, sz=8.5):
     return '<img src="%s" width="%.1f" height="%.1f" valign="-1.5"/>' % (os.path.join(ICON_DIR, nm + ".png"), sz, sz)
-def arrows(s):
+def arrows(s, sz=8.5):
     """an input as pad icons: '<-Y / after Cross: X' -> d-pad left, Y / after Cross: X"""
     s = s.replace("->", "\x01right\x02").replace("<-", "\x01left\x02")
     s = re.sub(r"Down\+?\s?", "\x01down\x02", s)
     s = re.sub(r"(?<![A-Za-z])Up\+?\s?", "\x01up\x02", s)
     s = re.sub(r"(?<![A-Za-z])([YXBALR])(?![A-Za-z])", "\x01\\1\x02", s)
     s = re.sub(r"\s*\x01(\w+)\x02\s*(?=\x01)", lambda m: "\x01%s\x02" % m.group(1), s)   # no gaps inside a sequence
-    return re.sub(r"\x01(\w+)\x02", lambda m: _ic(m.group(1)), s)
+    return re.sub(r"\x01(\w+)\x02", lambda m: _ic(m.group(1), sz), s)
 
 pages = []   # list of callables(c)
 def page(title=None):
@@ -136,13 +136,14 @@ ROSTER = parse_moves()
 BLURB = {
  "JACK": "Jack Mercer, a dirty boxer with weighted brass knuckles. Fast hands, strings that flow jab, cross, hook, uppercut, and elbows and knees when the referee isn't looking.",
  "LUNA": "Luna Reyes, The Tempest. A capoeirista who never stops moving: full-turn spinning kicks, a hands-down meia lua, and a straight razor that flicks open off her thigh strap and cuts in arcs.",
+ "MIN-JAE": "Min-jae Park, The Last Lesson. Taekwondo first: front, side, axe, back and spinning hook kicks, fast doubles and a jumping roundhouse. His hwando comes off the hip for quick draws, a rising cut, a long crossing slash and a Sword Counter that knocks a strike aside and cuts straight back.",
  "NALIN": "Nalin Soraya, The Eight Limbs. Muay Thai pressure: teeps, shin roundhouses, knees from the clinch, and elbows loaded with her steel forearm guards.",
  "VERA": "Vera Volkova, The Red Wolf. A combat soldier: Sambo strikes, throws and an ankle lock, with her pistol drawn mid-combo and holstered again in a blink.",
 }
 ROSTER12 = [("Jack Mercer", "Brass knuckles", "Done"), ("Vera Volkova", "SIG P226-style pistol", "Done"), ("Luna Reyes", "Navalha", "Done"),
             ("Bjorn Halvorsen", "Viking hand axe", "Coming"), ("Akari Kenji", "Twin sai", "Coming"), ("Diego Santos", "Steel folding chair", "Coming"),
             ("Nalin Soraya", "Muay Thai forearm guards", "Done"), ("Kato", "Kusarigama", "Coming"), ("Vark", "Bone blades", "Coming"),
-            ("AEGIS-09", "Plasma blade", "Coming"), ("Min-Jae Park", "Korean sword", "Coming"), ("Malachi", "Executioner's flail", "Coming"),
+            ("AEGIS-09", "Plasma blade", "Coming"), ("Min-jae Park", "Hwando (Korean sword)", "Done"), ("Malachi", "Executioner's flail", "Coming"),
             ("The Sovereign (boss)", "Dominion Greatblade", "Coming")]
 
 # ================= PAGES =================
@@ -175,7 +176,7 @@ def welcome(c, n):
              P("Each fighter has their own fighting style, their own moves and a <b>signature weapon</b> that never leaves them. You can win with patience, with speed, or with one huge combo."),
              P("Highlights", H2),
              B("<b>Polygon fighters</b> drawn live, every frame, by the Super FX (GSU-2) chip."),
-             B("<b>Signature weapons</b> worked into each fighter's combos: Jack's brass knuckles, Vera's pistol, Luna's razor, Nalin's steel guards."),
+             B("<b>Signature weapons</b> worked into each fighter's combos: Jack's brass knuckles, Vera's pistol, Luna's razor, Nalin's steel guards, Min-jae's sword."),
              B("<b>Blood on every hit</b>, splatter that stays, and a pool spreading under the dead."),
              B("<b>Combos that grow</b> from TRIPLE all the way to <b>ULTRA</b> (21+ hits). Single hits are weak; big combos win rounds."),
              B("<b>FINISH THEM:</b> when a knockout would win the match, the loser is left dizzy and you can enter your fighter's <b>Fatality</b>."),
@@ -270,19 +271,20 @@ def finish(c, n):
 @page("The roster")
 def roster(c, n):
     rows = [[th("Fighter"), th("Weapon"), th("In this build")]] + [[P("<b>%s</b>" % a, cell), P(b, cell), P(st, cell)] for a, b, st in ROSTER12]
-    flow(c, [P("Twelve fighters and The Sovereign. This build has two finished fighters and one stand-in; the rest are on the way.", body),
+    flow(c, [P("Twelve fighters and The Sovereign. This build has five finished fighters; the rest are on the way.", body),
              tbl(rows, [1.35 * inch, 1.6 * inch, W - 2.95 * inch])])
 
 def fighter_page(i):
     nm, style, rows, fin = ROSTER[i]
     def fn(c, n):
-        big = len(rows) > 18
-        fc = ParagraphStyle("fc", parent=cell, fontSize=6.3 if big else 7.1, leading=7.3 if big else 8.6)
+        big = len(rows) > 18; huge = len(rows) > 22
+        fc = ParagraphStyle("fc", parent=cell, fontSize=5.9 if huge else 6.3 if big else 7.1, leading=6.7 if huge else 7.3 if big else 8.6)
         data = [[th("Move"), th("Input"), th("Hit"), th("Note")]]
         for mv, inp, lvl, note in rows:
-            data.append([P(mv, fc), Paragraph(arrows(inp), fc), P(lvl, fc), P(note, fc)])
+            data.append([P(mv, fc), Paragraph(arrows(inp, 6.8 if huge else 8.5), fc), P(lvl, fc), P(note, fc)])
         items = [P("<b>%s</b> - %s" % (nm, BLURB[nm]), body),
-                 tbl(data, [1.0 * inch, W - 1.0 * inch - 0.5 * inch - 0.62 * inch, 0.5 * inch, 0.62 * inch]), Sp(3),
+                 tbl(data, [1.0 * inch, W - 1.0 * inch - 0.5 * inch - 0.62 * inch, 0.5 * inch, 0.62 * inch],
+                     extra=[("TOPPADDING", (0, 1), (-1, -1), 0.4), ("BOTTOMPADDING", (0, 1), (-1, -1), 0.4)] if huge else None), Sp(3),
                  P("<b>FATALITY: %s</b>  <font name='M'>%s</font>  (on a dizzy opponent, close range)" % (fin[0], arrows(fin[1])), body)]
         flow(c, items)
     pages.append((nm + " - " + style, fn))

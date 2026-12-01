@@ -432,6 +432,7 @@ STYLES = {
     "VERA": dict(sculpt=True, simplify=0.8, far_simplify=1.6),
     "LUNA": dict(sculpt=True, simplify=0.8, far_simplify=1.6),
     "NALIN": dict(sculpt=True, simplify=0.8, far_simplify=1.6),
+    "MIN-JAE": dict(sculpt=True, simplify=0.8, far_simplify=1.6),
 }
 
 def parts_for(ch, F):

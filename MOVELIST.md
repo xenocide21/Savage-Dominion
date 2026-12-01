@@ -49,7 +49,7 @@ strikes a victory pose.  Any normal hit just knocks them out.
 | Shin Stomp | Down+A | low | knockdown |
 | Clinch Toss | L | throw | throw (unblockable, close) |
 | Double Jab | Auto-double: Y | high | auto-double, 2 hits |
-| One-Two Brass | Auto-double: X | high | auto-double, 2 hits |
+| One-two Brass | Auto-double: X | high | auto-double, 2 hits |
 | Double Knee | Auto-double: B | mid | auto-double, 2 hits |
 | Double Teep | Auto-double: A | mid | auto-double, 2 hits |
 | Brass Flurry | <-Y | high | LINKER, 3 hits |
@@ -136,4 +136,34 @@ strikes a victory pose.  Any normal hit just knocks them out.
 | Triple Burst | <-X | mid | pistol, medium-close range; LINKER, 3 hits (low, mid, high) |
 | Knee Barrage | <-B | mid | LINKER, 3 hits |
 | **FATALITY: Execution** | <- -> <- Y | - | only on a dizzy opponent, close range |
+
+## MIN-JAE - Taekwondo
+
+| Move | Input | Hits | Notes |
+|---|---|---|---|
+| Jab | Y | high |  |
+| Reverse Punch | X / after Jab: X | high |  |
+| Front Kick | B | mid |  |
+| Roundhouse | A / after Front Kick: A | mid |  |
+| Side Kick | ->B | mid | ender: knockdown (4+ hit combo) |
+| Axe Kick | ->A | high | ender: knockdown (4+ hit combo) |
+| Spinning Back Kick | <-B | mid | ender: knockdown (4+ hit combo) |
+| Spinning Hook Kick | <-A | high | ender: knockdown (4+ hit combo) |
+| Low Cut Kick | Down+B | low |  |
+| Sweep | Down+A | low | knockdown |
+| Trip Throw | L | throw | throw (unblockable, close) |
+| Air Cut | Air Y / Air X | mid |  |
+| Jumping Roundhouse | Air B | mid |  |
+| Flying Side Kick | Air A | mid |  |
+| Quick Draw | <-Y | mid |  |
+| Rising Cut | Down+X | mid | ender: launcher (4+ hit combo) |
+| Crossing Slash | <-X | mid | ender: knockdown (4+ hit combo) |
+| Sword Counter | ->X | mid |  |
+| Double Jab | Auto-double: Y | high | auto-double, 2 hits |
+| Double Cut | Auto-double: X | mid | auto-double, 2 hits |
+| Double Front Kick | Auto-double: B | mid | auto-double, 2 hits |
+| Dubal Chagi | Auto-double: A | mid | auto-double, 2 hits |
+| Gumdo Combination | ->Y | mid | LINKER, 3 hits |
+| Dragon's Edge | Down+Y | mid | LINKER, 3 hits |
+| **FATALITY: The Last Lesson** | <- <- -> X | - | only on a dizzy opponent, close range |
 
