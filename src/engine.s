@@ -78,6 +78,7 @@ MR_NHIT  = 22           ; hits in this move: 1..3 (auto-doubles 2, linkers 3)
 MR_KIND  = 23           ; combo role: 0 opener, 1 auto-double, 2 linker, 3 ender
 MR_WLVL  = 24           ; each window's hit height (24..26): 0 high, 1 mid, 2 low; $FF = the move's
 SPRAY_LEN = 40          ; ticks a blood spray lasts (4 per step of sprayTab)
+MR_GRAB  = 30           ; grapple: its id + 1 (0 = an ordinary throw)
 MR_WHJ   = 27           ; each window's striking joint (27..29, joint * 3); $FF = the move's
 MR_SIZE  = 32
 HURT     = NJOINT * 3   ; offset of the two hurtboxes (x0 x1 y0 y1) in a frame
@@ -145,6 +146,7 @@ newRound:
         stz     fGuard,x
         stz     fBufT,x
         stz     fDownT,x
+        stz     fGrab,x
         stz     fVinO,x
         stz     fAir,x
         stz     fAirAtk,x
@@ -175,6 +177,10 @@ newRound:
         stz     goreJ
         stz     poolT
         stz     sprayT
+        stz     shakeT
+        stz     wpnInit
+        lda     #$00FF
+        sta     shakeV
         stz     finVJ
         stz     finHold
         stz     muzT
@@ -317,7 +323,18 @@ gameTick:
         cmp     #SPRAY_LEN
         bcc     @cam
         stz     sprayT
-@cam:   jsr     poolTick                ; (also through slow motion and after the bell)
+@cam:   lda     #$00FF                  ; the floor shakes under a slam (BG1/BG2 v-scroll)
+        ldy     shakeT
+        beq     @shk
+        dec     shakeT
+        tya
+        and     #2
+        beq     :+
+        lda     #$0001
+        bra     @shk
+:       lda     #$00FD
+@shk:   sta     shakeV
+        jsr     poolTick                ; (also through slow motion and after the bell)
         MA8
         jsr     facing
         jsr     cameraFollow
@@ -986,7 +1003,15 @@ stAttack:
         asl     a
         jsr     walkSelf
         bra     @end
-@late:  ; strings: from the end of the active window the next hit can cancel in (on a
+@late:  ldy     #MR_GRAB                ; a grapple that caught nothing: he stumbles out of it
+        lda     [mp],y
+        and     #$00FF
+        beq     :+
+        lda     fHitDone,x
+        bne     :+
+        lda     #18
+        jmp     toLand
+:       ; strings: from the end of the active window the next hit can cancel in (on a
         ; whiff or a block; once it connects, only the combo grammar above continues it)
         lda     fHitDone,x
         cmp     #2
@@ -1377,9 +1402,11 @@ fopFreeze:                              ; how long time stands still at the kill
         lda     finP1
         sta     finFreeze
         jmp     finStep
-fopSpray:                               ; the kill throws a directional blood spray
+fopSpray:                               ; the kill throws a blood spray (2: straight up)
+        lda     finP1
+        bne     :+
         lda     #1
-        sta     finSpray
+:       sta     finSpray
         jmp     finStep
 fopVJoint:                              ; where the scripted blows bleed from (joint)
         lda     finP1
@@ -1874,6 +1901,12 @@ finDeath:
         sta     sprayD
         lda     #23                     ; already flying when time stops: it hangs in the air
         sta     sprayT
+        lda     finSpray
+        cmp     #2
+        bne     :+
+        lda     #1
+        sta     sprayD                  ; a fountain out of the neck, from its first drops
+        sta     sprayT
 :       stz     finVHit
         stz     finKill
         stz     finGun
@@ -1963,10 +1996,171 @@ stFall:
 
 stThrown:
         .a16
-        dec     fTimer,x
+        lda     fGrab,x
+        beq     :+
+        jmp     grabTick
+:       dec     fTimer,x
         bne     :+
         jmp     toDown
 :       rts
+
+; ---------------------------------------------------------------- grapples
+; The thrower's move holds the victim from the grab to its last frame: the victim plays
+; its own victim anim for that grapple (fitted to its body: tools/fighters.py GRABS), in
+; step with him, and stands where that grapple's table puts it, frame by frame: forward
+; of where he stood (along his facing) and up off the floor.  Each listed impact frame
+; lands with a thud and a shake.  At the end the victim lies there, knocked down.
+; X = victim, A = grapple id + 1, [mp] = the thrower's move
+grabStart:
+        .a16
+        sta     fGrab,x
+        dec     a
+        tay
+        lda     #0
+        cpy     #0
+        beq     @m1
+@mul:   clc
+        adc     #NFIGHTER
+        dey
+        bne     @mul
+@m1:    sta     tmp0
+        lda     fChar,x
+        and     #$00FF
+        clc
+        adc     tmp0
+        sta     tmp0
+        asl     a
+        adc     tmp0                    ; * 3
+        tay
+        lda     grapPtr,y
+        sta     fGrabP,x
+        lda     grapPtr+2,y
+        and     #$00FF
+        sta     fGrabB,x
+        txa
+        eor     #2
+        tay                             ; Y = thrower
+        lda     fX,y
+        sta     fGrabX,x
+        lda     fZ,y
+        sta     fGrabZ,x
+        lda     fFace,y
+        eor     #$0080
+        and     #$00FF
+        sta     fFace,x
+        lda     #ST_THROWN
+        sta     fState,x
+        lda     #0
+        sta     fPush,x
+        sta     fPush,y
+        stz     fAir,x
+        stz     fVY,x
+        stz     fCrouch,x
+        stz     fGuard,x
+        lda     #$FFFF
+        sta     fGrabF,x
+        lda     #8
+        sta     hitStop
+        ; the thrower: from the grab frame on, in step with the victim
+        phx
+        tyx
+        ldy     #MR_A0
+        lda     [mp],y
+        and     #$00FF
+        sta     fFrame,x
+        stz     fTick,x
+        MA8
+        jsr     framePtr
+        MA16
+        plx
+        jsr     grabTab
+        lda     [tmp0]
+        and     #$00FF
+        jsr     setAnim
+        ; fall through: place it
+; X = victim: stand where the table says for this frame
+grabPlace:
+        .a16
+        jsr     grabTab
+        lda     fFrame,x
+        asl     a
+        clc
+        adc     #6
+        tay
+        lda     [tmp0],y                ; forward | up << 8 (half-texels)
+        sta     gTmp
+        lda     fGrabX,x
+        sta     fX,x
+        lda     fGrabZ,x
+        sta     fZ,x
+        stz     fXF,x
+        stz     fZF,x
+        lda     gTmp
+        and     #$00FF
+        bit     #$0080
+        beq     :+
+        ora     #$FF00
+:       xba
+        and     #$FF00                  ; * 256 (sub-units)
+        pha
+        lda     fFace,x
+        eor     #$0080
+        and     #$00FF
+        tay                             ; the thrower's facing
+        pla
+        jsr     addPos
+        lda     gTmp
+        xba
+        and     #$00FF
+        sta     fY,x
+        rts
+; X = victim -> tmp0..tmp0+2 = long pointer to its grapple table
+grabTab:
+        .a16
+        lda     fGrabB,x
+        xba
+        sta     tmp0+1                  ; bank -> tmp0+2
+        lda     fGrabP,x
+        sta     tmp0
+        rts
+grabTick:
+        .a16
+        lda     fAnimEnd,x
+        bne     @end
+        jsr     grabPlace
+        lda     fFrame,x
+        cmp     fGrabF,x
+        beq     @done
+        sta     fGrabF,x
+        jsr     grabTab
+        ldy     #2
+@imp:   lda     [tmp0],y
+        and     #$00FF
+        cmp     fFrame,x
+        beq     @hit
+        iny
+        cpy     #6
+        bne     @imp
+@done:  rts
+@hit:   ; the slam: a heavy thud, the floor shakes, a spark on the body
+        lda     #SFX_HITHV
+        jsr     playSfx
+        lda     #6
+        sta     hitStop
+        lda     #12
+        sta     shakeT
+        lda     #1 * 2
+        cpx     #0
+        beq     :+
+        clc
+        adc     #JBASE
+:       sta     sparkJ
+        lda     #12
+        sta     sparkT
+        rts
+@end:   stz     fGrab,x
+        stz     fY,x
+        jmp     toDown
 
 stAir:
         .a16
@@ -2196,6 +2390,9 @@ collide:
         clc
         adc     tmp4
         sta     dist
+        lda     fGrab                   ; a grapple holds them where it wants them
+        ora     fGrab+2
+        bne     @done
         ; airborne fighters pass over
         lda     fY
         ora     fY+2
@@ -2928,6 +3125,13 @@ resolveHit:
         pla
         lda     #SFX_SLASH              ; the sword bites
         pha
+:       ldy     #MR_FLAGS
+        lda     [mp],y
+        and     #MVF_STEEL
+        beq     :+
+        pla
+        lda     #SFX_CLANG              ; steel on bone
+        pha
 :       pla
         jsr     playSfx
         lda     tmp2
@@ -3027,7 +3231,14 @@ resolveHit:
         plx
         rts
 @thrown:
-        lda     #ST_THROWN
+        ldy     #MR_GRAB
+        lda     [mp],y
+        and     #$00FF
+        beq     :+
+        jsr     grabStart               ; a grapple: held for the whole move
+        plx
+        rts
+:       lda     #ST_THROWN
         sta     fState,x
         lda     #40
         sta     fTimer,x
@@ -3523,7 +3734,7 @@ setMsg:
         sta     msgBuf,x
         iny
         inx
-        cpx     #19
+        cpx     #29
         bne     :-
 @end:   stz     msgBuf,x
         MA16

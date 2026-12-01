@@ -1,18 +1,19 @@
-# Luna's Fatality (NAVALHA DE SANGUE): P1 set to LUNA (roster slot 1) at the tournament select, then versus mode with
+# Luna's Fatality (NAVALHA DE SANGUE): P1 picks LUNA (roster slot 1) at the tournament select, then versus mode with
 # P1 a round up and P2 at 3 HP; a jab decides it, then <- Down -> A
 220 222 S
 280 280 S
 320 320 S
-poke 330 fChar 1
-340 340 a
-500 516 R
-poke 520 gmode 1
-poke 520 fWins 1
-poke 520 fHP+2 3
-522 524 y
-532 534 y
-542 544 y
-590 593 L
-597 600 D
-604 607 R
-611 614 a
+330 332 R
+342 344 a
+540 556 R
+poke 560 gmode 1
+poke 560 p2Human 1
+poke 560 fWins 1
+poke 560 fHP+2 3
+562 564 y
+572 574 y
+582 584 y
+630 633 L
+637 640 D
+644 647 R
+651 654 a

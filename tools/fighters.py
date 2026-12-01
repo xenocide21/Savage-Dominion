@@ -117,6 +117,8 @@ def gun_joints(ch, p, J):
         hn = J[6]
         if g <= 0.0: return hn, hn
         el = J[5]; fd = unit(el, hn)
+        fd = (fd[0], fd[1], 0.0); n_ = math.hypot(fd[0], fd[1]) or 1.0
+        fd = (fd[0] / n_, fd[1] / n_, 0.0)       # kept in the side view: never foreshortened
         a = math.radians(p.get("gunrot", 0.0))
         fd = (fd[0] * math.cos(a) - fd[1] * math.sin(a), fd[0] * math.sin(a) + fd[1] * math.cos(a), fd[2])
         ag = v_add(hn, v_mul(fd, G["grip"]))
@@ -384,8 +386,8 @@ fighter(name="DIEGO", music=dict(theme="diego", intro="diego_intro", win="diego_
         gun=dict(summon=True, grip=1.0, barrel=40.0),
         style=dict(hair="none", acc="none"),
         radius=27,              # the widest body in the game
-        stance=pose(py=-7, spin=-40, twist=-8, lean=12, head=-6, fsh=72, fel=62, fsr=10, nsh=40, nel=70, nsr=20,
-                    nhp=-14, nkn=12, fhp=24, fkn=34, nan=6),
+        stance=pose(py=-8, spin=-40, twist=-8, lean=17, head=-4, fsh=58, fsr=40, fel=26, nsh=36, nsr=32, nel=39,
+                    nhp=-16, nkn=16, fhp=26, fkn=36, nan=6),   # hunched, wide, both hands open and low: ready to tie up
         speed=0.86, power=1.24, weight=1.35)   # slow, hits hardest, hard to move
 
 # ---------------------------------------------------------------- character select
@@ -788,6 +790,20 @@ VICTIM = {
                 (4, "body", dict(V_PRONE, lean=92, head=-4))],
 }
 
+# STEEL CHAIR DECAPITATION (Diego): kneeling, the chair goes through the neck.  The body
+# jolts, stays up on its knees for a moment while the neck fountains, sags back and goes
+# over onto its back.  The head is taken off the body in the baked frames (DECAP).
+VICTIM["v_decap"] = [(0, "knees", dict(V_KNEEL, **V_HANG, lean=12, head=28)),
+                     (3, "knees", dict(V_KNEEL, **dict(V_HANG, nsh=-20, fsh=-26, nel=30, fel=34), lean=2, head=28)),
+                     (14, "knees", dict(V_KNEEL, **dict(V_HANG, nsh=-14, fsh=-18), lean=-4, head=28)),
+                     (8, "knees", dict(V_KNEEL, **dict(V_HANG, nsh=10, fsh=4, nel=30, fel=30), lean=-34, head=28)),
+                     (6, "body", dict(V_KNEEL, nsh=60, nsr=10, nel=30, fsh=40, fsr=10, fel=40, lean=-88, head=28,
+                                      nhp=40, nkn=120, fhp=36, fkn=124, rise=2)),
+                     (4, "body", dict(V_KNEEL, nsh=70, nsr=10, nel=20, fsh=50, fsr=10, fel=30, lean=-92, head=28,
+                                      nhp=46, nkn=112, fhp=40, fkn=118, rise=1)),
+                     (26, "body", dict(V_KNEEL, nsh=72, nsr=10, nel=20, fsh=52, fsr=10, fel=30, lean=-92, head=28,
+                                       nhp=46, nkn=112, fhp=40, fkn=118, rise=1))]
+
 def victim_keys(ch, name):
     """-> keyframes (dur, delta) for a Fatality victim anim, fitted to this fighter"""
     st = ch["stance"]; floor = min(j[1] for j in fk(ch, st)); out = []
@@ -803,7 +819,36 @@ def victim_keys(ch, name):
 # down onto the neck in the baked frames, so the head draws as a crushed ruin
 CRUSHED = {"v_dead"}
 
+DECAP = {"v_decap"}
+
+def decap_head(ch, J):
+    """the head (and anything hung on it) leaves the body on the first frame: thrown up
+    and back off the neck, spinning; it lands, bounces, and rolls away along the floor
+    until it rests.  A rigid motion of the head joints in the victim's own frame."""
+    floor = min(j[1] for j in fk(ch, ch["stance"]))
+    hr = ch["body"]["headr"]
+    hj = [2, 3] + [16 + i for i, (a, _) in enumerate(ch["extra"]) if a == 3] + list(range(16 + len(ch["extra"]), 20))
+    hj = [j for j in hj if j < len(J[0]) and not ("gun" in ch and j in (18, 19))]
+    c0 = J[0][3]
+    rel = {j: tuple(J[0][j][i] - c0[i] for i in range(3)) for j in hj}
+    x, y, z = c0; vx, vy = -1.25, 3.4; ang = 0.0; w = -16.0; rest_y = floor + hr * 0.92
+    out = []
+    for f, fr in enumerate(J):
+        if f > 0:
+            vy -= 0.5; x += vx; y += vy; ang += w
+            if y <= rest_y:
+                y = rest_y
+                if vy < -1.6: vy = -vy * 0.32; vx *= 0.75; w = math.degrees(vx / hr)
+                else: vy = 0.0; vx *= 0.93; w = math.degrees(vx / hr)
+        a = math.radians(ang); ca, sa = math.cos(a), math.sin(a)
+        fr = list(fr)
+        for j, (rx, ry, rz) in rel.items():
+            fr[j] = (x + rx * ca - ry * sa, y + rx * sa + ry * ca, z + rz)
+        out.append(fr)
+    return out
+
 def post_anim(ch, name, J):
+    if name in DECAP: return decap_head(ch, J)
     if name not in CRUSHED: return J
     out = []
     for fr in J:
@@ -817,9 +862,86 @@ def post_anim(ch, name, J):
 # the engine's timings hold): ANIMS_BY[name][anim] = keyframes
 ANIMS_BY = {}
 
+# ---- grapples: the opponent is held through the whole move --------------------------
+# A grapple move carries mv["grab"] = dict(vkeys, impacts).  vkeys follow the thrower's
+# keys one for one after the grab (his key 0 reaches for them): (pose, anchor), the
+# pose the opponent's whole body takes (absolute angles in their own frame, forward =
+# toward the thrower; "down" = lying as that fighter lies when knocked down), and where
+# they are: ("j", their joint, his joints, dx, dy) = that joint of theirs sits on the
+# mean of those joints of his (+ dx forward, dy up), or ("floor", x) = on the floor,
+# their root x in front of him.  Every fighter gets a victim anim "g_<move>" fitted to
+# its own body, and a table of where its root is, frame by frame (GRAB_TAB), which the
+# engine follows (fighter's fX / fY), so the hands stay on the body whatever its size.
+GRABS = {}          # victim anim name -> (thrower name, move name)
+
+def grab_names():
+    return list(GRABS.keys())
+
+def _down_pose(ch):
+    d = ANIMS_BY.get(key(ch), {}).get("down", ANIMS["down"])[-1][1]
+    return add(ch["stance"], d)
+
+_GV = {}
+def grab_victim(ch, gname):
+    """-> (victim keyframes, [(D, H)] per frame in design units, impact frames)"""
+    k_ = (ch["name"], gname)
+    if k_ not in _GV: _GV[k_] = _grab_victim(ch, gname)
+    return _GV[k_]
+
+def _grab_victim(ch, gname):
+    att_name, mvname = GRABS[gname]
+    att = [c for c in ROSTER if c["name"] == att_name][0]
+    mv = [m for m in moves_for(att) if m["name"] == mvname][0]
+    kk = move_keys(att, mv)
+    JA = bake(att, expand(att, kk))[kk[0][0]:]
+    durs = [d for d, _ in kk[1:]]
+    st = ch["stance"]
+    floor = min(j[1] for j in fk(ch, st))
+    qs, ancs = [], []
+    for e, anc in mv["grab"]["vkeys"]:
+        if e == "down": q = _down_pose(ch)
+        else:
+            q = dict(st); q.update(e)
+            if anc[0] == "floor":          # lying: plant the body
+                Jq = fk(ch, q)
+                low = min(Jq[i][1] for i in (0, 1, 2, 3, 4, 5, 7, 8))
+                q["py"] -= low - floor - 1.5
+        qs.append(q); ancs.append(anc)
+    d_start = (att.get("radius", 18) + ch.get("radius", 18)) / (2 * SCALE)
+    def ev(anc, f, JV):
+        if anc[0] == "start": return d_start, 0.0
+        if anc[0] == "floor": return anc[1], 0.0
+        _, vj, ajs, dx, dy = anc
+        tx = sum(JA[f][a][0] for a in ajs) / len(ajs) + dx
+        ty = sum(JA[f][a][1] for a in ajs) / len(ajs) + dy
+        return tx + JV[f][vj][0], ty - JV[f][vj][1]
+    for pass_ in range(2):
+        keys_ = [(d, delta(ch, q)) for d, q in zip(durs, qs)]
+        JV = bake(ch, expand(ch, keys_))
+        if pass_: break
+        f = -1
+        for k, d in enumerate(durs):
+            f += d
+            if ancs[k][0] == "j":
+                _, H = ev(ancs[k], f, JV)
+                if H < 0: qs[k]["py"] += H
+    DH = []; f = 0; prev = ("start",)
+    for k, d in enumerate(durs):
+        for i in range(1, d + 1):
+            t = i / d; t = t * t * (3 - 2 * t)
+            D0, H0 = ev(prev, f, JV); D1, H1 = ev(ancs[k], f, JV)
+            DH.append((D0 + (D1 - D0) * t, max(0.0, H0 + (H1 - H0) * t)))
+            f += 1
+        prev = ancs[k]
+    ends = []; t = 0
+    for d in durs: t += d; ends.append(t - 1)
+    imp = [ends[k] for k in mv["grab"]["impacts"]]
+    return keys_, DH, imp
+
 def anims_for(ch):
     a = dict(ANIMS)
     for k in VICTIM: a[k] = victim_keys(ch, k)
+    for k in GRABS: a[k] = grab_victim(ch, k)[0]
     for k, v in ANIMS_BY.get(key(ch), {}).items():
         assert k in ANIMS, k
         assert k in LOOPING or sum(d for d, _ in v) == sum(d for d, _ in ANIMS[k]), (key(ch), k)
@@ -1030,7 +1152,7 @@ def fin_script(ch, base, ms):
         elif st[0] in ("launch", "jump", "final"):
             out += [op, st[1] // 16, (st[2] // 16 if st[0] != "jump" else st[2]) & 0xFF, 0]
         elif st[0] in ("vturn", "gunon", "spray"):
-            out += [op, 0, 0, 0]
+            out += [op, st[1] if len(st) > 1 else 0, 0, 0]
         elif st[0] == "sfx":
             import spc
             out += [op, [n for n, *_ in spc.SFX].index(st[1]), 0, 0]
@@ -1052,6 +1174,7 @@ MVF_CANCEL = 1       # move flag: a connecting hit may cancel into this move
 MVF_SHOT = 2         # move flag: a sidearm shot (muzzle flash and bang when it fires)
 MVF_BLADE = 4        # move flag: a sword cut (steel whoosh, a slash sound when it bites)
 MVF_PARRY = 8        # move flag: a sword counter: parries any strike that reaches it before its cut
+MVF_STEEL = 16       # move flag: a steel weapon blow (a clang when it lands)
 
 def move_table(ch):
     """-> list of (button, dir, from-move or 255, move) input entries; chains first"""
@@ -1133,6 +1256,9 @@ import anim_minjae
 ANIMS_BY["MIN-JAE"], MOVESETS["MIN-JAE"], _ = anim_minjae.build(sys.modules[__name__])
 import anim_diego
 ANIMS_BY["DIEGO"], MOVESETS["DIEGO"], _ = anim_diego.build(sys.modules[__name__])
+for _c in ROSTER:
+    for _m in MOVESETS.get(key(_c), []):
+        if "grab" in _m: GRABS["g_" + _m["name"]] = (_c["name"], _m["name"])
 # FATALITY: EXECUTION.  She spins them round and stamps the back of a knee so they kneel
 # with their back to her, draws, and empties the magazine into the back of the head;
 # the last round puts them face down.  She lowers the pistol, holsters it, stands over them.
@@ -1166,7 +1292,7 @@ FINISHERS["MIN-JAE"] = dict(title="THE LAST LESSON", seq="B B F X", steps=[("nam
                      ("kback", 48), ("pose", "fat_ready", 34), ("vanim", "v_rise"), ("wait", 24),
                      ("vanim", "v_charge"), ("vpush", 50), ("wait", 9),
                      ("pose", "fat_parry", 4), ("sfx", "CLANG"), ("vanim", "v_parried"), ("wait", 12),
-                     ("vhit", "v_throat"), ("vjoint", 2), ("vdeath", "v_throat"), ("freeze", 20), ("spray",), ("song", 0),
+                     ("vhit", "v_throat"), ("vjoint", 2), ("vdeath", "v_throat"), ("freeze", 20), ("spray", 2), ("song", 0),
                      ("fanim", "fat_thrust", 34, 6), ("wait", 6),
                      ("pose", "fat_withdraw", 16), ("sfx", "DRAW"), ("vanim", "v_collapse"), ("wait", 36),
                      ("pose", "fat_bow", 70), ("sfx", "DRAW"), ("dim", 4, 90), ("pose", "fat_win", 90), ("ko",)])
@@ -1183,17 +1309,28 @@ for _i in range(len(ROSTER), int(os.environ.get("ROSTER_PAD", "0"))):
     _c = dict(ROSTER[_i % 6]); _c["model"] = _c["name"]; _c["name"] = "TEST%02d" % (_i + 1)
     ROSTER.append(_c)
 
-FINISHERS["DIEGO"] = dict(FINISHERS["JACK"])     # placeholder until his own (model phase)
+# FATALITY: STEEL CHAIR DECAPITATION.  Takes the head in both hands and drives his forehead
+# through it: down they go onto their knees.  He steps back, opens his hand, and the steel
+# chair is in it.  Both hands, back over the shoulder, and the edge of the seat goes through
+# the neck: the head flies off and rolls away across the floor, the neck fountains straight
+# up, the body sags back and goes over.  The chair drops from his hand and is gone; he
+# stands over them with both arms raised.
+FINISHERS["DIEGO"] = dict(title="STEEL CHAIR DECAPITATION", seq="F B F X", steps=[("name",), ("dim", 7, 60),
+                     ("pose", "fat_grab", 34), ("vhit", "v_kneel"), ("anim", "fat_butt", 48, 6), ("wait", 16),
+                     ("pose", "fat_summon", 46), ("pose", "fat_raise", 40),
+                     ("vdeath", "v_decap"), ("vjoint", 2), ("freeze", 16), ("spray", 2), ("song", 0),
+                     ("fanim", "fat_swing", 44, 5), ("wait", 30),
+                     ("dim", 4, 90), ("pose", "fat_win", 150), ("ko",)])
 
 def main():
     os.makedirs(OUT, exist_ok=True); os.makedirs(PREV, exist_ok=True)
     asm = ['; generated by tools/fighters.py', '.include "consts.inc"', '.include "regs.inc"']
     sheet = Image.new("RGB", (len(ROSTER) * 150, 2 * 240), (30, 26, 40))
-    base = list(ANIMS.keys()) + list(VICTIM.keys())
+    base = list(ANIMS.keys()) + list(VICTIM.keys()) + grab_names()
     assert 2 <= len(ROSTER) <= 32
     names_ = [c["name"] for c in ROSTER]
     consts = {"DEF_P1": names_.index("JACK"), "DEF_P2": names_.index("NALIN"), "SEL_N": len(SELECT_GRID), "SEL_COLS": 6, "NJOINT": NJ, "JBASE": NJ * 2, "NFIGHTER": len(ROSTER), "LADDER_LEN": min(5, len(ROSTER) - 1), "NBASEANIM": len(base),
-              "MAXMOVES": MAXMOVES, "MVF_CANCEL": MVF_CANCEL, "MVF_SHOT": MVF_SHOT, "MVF_BLADE": MVF_BLADE, "MVF_PARRY": MVF_PARRY,
+              "MAXMOVES": MAXMOVES, "MVF_CANCEL": MVF_CANCEL, "MVF_SHOT": MVF_SHOT, "MVF_BLADE": MVF_BLADE, "MVF_PARRY": MVF_PARRY, "MVF_STEEL": MVF_STEEL,
               "FRAMESZ": FRAMESZ}
     for i, n in enumerate(base): consts["AN_" + n.upper()] = i
     banks = Packer()
@@ -1255,12 +1392,14 @@ def main():
             rec.append((len(base) + mi, a0s, a1s, mv["lvl"], min(60, int(mv["dmg"] * ch["power"])), mv["react"],
                         1 if air else 0, mv["adv"] & 0xFF, mv["step"], mv["hj"] * 3, total,
                     (MVF_CANCEL if mv["lvl"] != 9 and not air else 0) | (MVF_SHOT if mv.get("shot") else 0)
-                    | (MVF_BLADE if mv.get("blade") else 0) | (MVF_PARRY if mv.get("parry") else 0))
+                    | (MVF_BLADE if mv.get("blade") else 0) | (MVF_PARRY if mv.get("parry") else 0)
+                    | (MVF_STEEL if mv.get("steel") else 0))
                        + tuple(v & 0xFF for v in hit_box(mv, J, a0s, a1s, air))
                        + tuple(v for w in (wins + [(0, 0)] * (3 - len(wins))) for v in w)
                        + (len(wins), mv.get("kind", 0))
                        + tuple((list(mv.get("levels") or []) + [255] * 3)[:3])
-                       + tuple(((list(j * 3 for j in mv.get("joints") or [])) + [255] * 3)[:3]) + (0,) * 2)
+                       + tuple(((list(j * 3 for j in mv.get("joints") or [])) + [255] * 3)[:3])
+                       + ((grab_names().index("g_" + mv["name"]) + 1) if "grab" in mv else 0, 0))
             assert len(rec[-1]) == 32
             if mv["lvl"] != 9 and not mv.get("hits"):
                 rec[-1] = (rec[-1][0], wins[0][0], wins[0][1]) + rec[-1][3:]
@@ -1349,6 +1488,20 @@ def main():
     asm.append('.segment "RODATA"\n.export fighterNames, animLoop')
     asm.append('fighterNames: ' + "\n".join('    .byte "%-7s"' % c["name"] for c in ROSTER))
     asm.append('animLoop: .byte ' + ", ".join("1" if n in LOOPING else "0" for n in base))
+    # grapples: for each (grapple, victim): victim anim, frame count, up to 4 impact frames,
+    # then the victim's root per frame: forward of the thrower, up (half-texels)
+    gptr = []
+    for gi, gn in enumerate(grab_names()):
+        for ci, c in enumerate(ROSTER):
+            _, DH, imp = grab_victim(c, gn)
+            data = [base.index(gn), len(DH)] + (imp + [255] * 4)[:4]
+            for D_, H_ in DH: data += [q(D_) & 0xFF, max(0, q(H_))]
+            asm.append(banks.place(len(data)))
+            asm.append('grp%d_%d: .byte %s' % (gi, ci, ", ".join(str(b) for b in data)))
+            gptr.append('grp%d_%d' % (gi, ci))
+    asm.append('.segment "RODATA"\n.export grapPtr\ngrapPtr:')
+    for g_ in gptr: asm.append('    .faraddr %s' % g_)
+    if not gptr: asm.append('    .faraddr 0')
     asm.append('.export ballCount\nballCount: .byte ' + ", ".join(str(len(build_balls(c))) for c in ROSTER))
     asm.append('.export segCount\nsegCount: .byte ' + ", ".join(str(len(base_segs(c["body"], c["mats"]))) for c in ROSTER))
     asm.extend(roster_tables())

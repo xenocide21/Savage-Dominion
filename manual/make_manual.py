@@ -134,6 +134,7 @@ def parse_moves():
     return out
 ROSTER = parse_moves()
 BLURB = {
+ "DIEGO": "Diego Santos, the heavyweight champion. Slow and enormous: heavy jabs, haymakers, a clothesline and a big boot, and grapples that lift you, turn you over and slam you down. His steel chair is never in his hands until he needs it.",
  "JACK": "Jack Mercer, a dirty boxer with weighted brass knuckles. Fast hands, strings that flow jab, cross, hook, uppercut, and elbows and knees when the referee isn't looking.",
  "LUNA": "Luna Reyes, The Tempest. A capoeirista who never stops moving: full-turn spinning kicks, a hands-down meia lua, and a straight razor that flicks open off her thigh strap and cuts in arcs.",
  "MIN-JAE": "Min-jae Park, The Last Lesson. Taekwondo first: front, side, axe, back and spinning hook kicks, fast doubles and a jumping roundhouse. His hwando comes off the hip for quick draws, a rising cut, a long crossing slash and a Sword Counter that knocks a strike aside and cuts straight back.",
@@ -141,7 +142,7 @@ BLURB = {
  "VERA": "Vera Volkova, The Red Wolf. A combat soldier: Sambo strikes, throws and an ankle lock, with her pistol drawn mid-combo and holstered again in a blink.",
 }
 ROSTER12 = [("Jack Mercer", "Brass knuckles", "Done"), ("Vera Volkova", "SIG P226-style pistol", "Done"), ("Luna Reyes", "Navalha", "Done"),
-            ("Bjorn Halvorsen", "Viking hand axe", "Coming"), ("Akari Kenji", "Twin sai", "Coming"), ("Diego Santos", "Steel folding chair", "Coming"),
+            ("Bjorn Halvorsen", "Viking hand axe", "Coming"), ("Akari Kenji", "Twin sai", "Coming"), ("Diego Santos", "Steel folding chair", "Done"),
             ("Nalin Soraya", "Muay Thai forearm guards", "Done"), ("Kato", "Kusarigama", "Coming"), ("Vark", "Bone blades", "Coming"),
             ("AEGIS-09", "Plasma blade", "Coming"), ("Min-jae Park", "Hwando (Korean sword)", "Done"), ("Malachi", "Executioner's flail", "Coming"),
             ("The Sovereign (boss)", "Dominion Greatblade", "Coming")]
@@ -257,6 +258,8 @@ def weapons(c, n):
              B("<b>Quick Draw</b> (← Y, or after the Cross: Y), then <b>Double Tap</b> (Y again)."),
              B("<b>Low Draw</b> (↓ Y) shoots low from a crouch."),
              B("<b>Red Wolf</b> (X after either shot) holsters into a pistol-whip that knocks down."),
+             P("Diego's chair", H2),
+             P("Diego never carries his steel chair. It appears in his hand, with a flash, for the moves that use it, and is gone again the moment he's done: <b>Chair Shot</b> (← X) brings it down on the head with a clang, and it ends his Fatality.", body),
              P("Blood", H2),
              P("Every hit draws blood from where it lands: the head, chest or legs, by the height of the attack. Heavy hits leave splatter that stays on the fighter for the rest of the round, and a pool of blood spreads under a Fatality victim.", body)])
 
@@ -268,6 +271,7 @@ def finish(c, n):
              tbl(rows, [0.7 * inch, 1.5 * inch, W - 2.2 * inch]), Sp(5),
              P("<b>Ten Count:</b> Jack drops them to their knees and beats the face in with the brass knuckles; one last overhand caves the skull.", body),
              P("<b>Execution:</b> Vera spins them round, stamps them down to their knees and empties the magazine into the back of the head.", body),
+             P("<b>Steel Chair Decapitation:</b> Diego headbutts them to their knees, the chair appears in his hand, and one swing takes the head off.", body),
              P("Any normal hit just knocks the dizzy fighter out, and if nobody acts in 5 seconds they drop on their own. Arrows are relative to your opponent. In Practice mode, press SELECT to make the dummy dizzy and practise.", small)])
 
 @page("The roster")

@@ -1,18 +1,18 @@
-# Jack's Fatality (TEN COUNT): P1 set to JACK (roster slot 0) at the tournament select, then versus mode with
+# Jack's Fatality (TEN COUNT): P1 picks JACK (roster slot 0) at the tournament select, then versus mode with
 # P1 a round up and P2 at 3 HP; a jab decides it, then -> -> -> Y
 220 222 S
 280 280 S
 320 320 S
-poke 330 fChar 0
-340 340 a
-500 516 R
-poke 520 gmode 1
-poke 520 fWins 1
-poke 520 fHP+2 3
-522 524 y
-532 534 y
-542 544 y
-590 593 R
-597 600 R
-604 607 R
-611 614 y
+332 334 a
+540 556 R
+poke 560 gmode 1
+poke 560 p2Human 1
+poke 560 fWins 1
+poke 560 fHP+2 3
+562 564 y
+572 574 y
+582 584 y
+630 633 R
+637 640 R
+644 647 R
+651 654 y

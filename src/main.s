@@ -19,7 +19,7 @@
 .import bg_pal, font2, bar2, obj_tiles
 .import gsu_code, gsu_circ, sin8, cos8, recip, atan64, scale8
 .import palTab, ballListTab, moveTab, segTab, partTab, shapeTab, animTabLo, animTabBk
-.import inTab, aiTab, aiChTab, finTab, finNameTab, finLoTab, finHiTab, finSeqTab, radTab
+.import inTab, aiTab, aiChTab, finTab, finNameTab, finLoTab, finHiTab, finSeqTab, radTab, grapPtr
 .import fighterNames, animLoop, ballCount, segCount
 .export frameCount
 
@@ -144,6 +144,11 @@ nmi:
         sta     BG2HOFS
         lda     panX+1
         sta     BG2HOFS
+        lda     shakeV                  ; a slam shakes the floor
+        sta     BG1VOFS
+        stz     BG1VOFS
+        sta     BG2VOFS
+        stz     BG2VOFS
         ldx     #.loword(scrTab)
         lda     backSetBit+1
         beq     :+

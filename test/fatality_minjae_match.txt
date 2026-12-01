@@ -1,18 +1,23 @@
-# Min-jae's Fatality (THE LAST LESSON) vs Jack: P1 set to MIN-JAE (roster slot 4) before the match loads,
+# Min-jae's Fatality (THE LAST LESSON) vs Jack: P1 picks MIN-JAE (roster slot 4) before the match loads,
 # then versus mode with P1 a round up and P2 at 3 HP; a jab decides it, then <- <- -> X
 220 222 S
 280 280 S
 320 320 S
-poke 330 fChar 4
-340 340 a
-500 516 R
-poke 520 gmode 1
-poke 520 fWins 1
-poke 520 fHP+2 3
-522 524 y
-532 534 y
-542 544 y
-590 593 L
-597 600 L
-604 607 R
-611 614 x
+330 332 D
+340 342 R
+350 352 R
+360 362 R
+370 372 R
+382 384 a
+540 556 R
+poke 560 gmode 1
+poke 560 p2Human 1
+poke 560 fWins 1
+poke 560 fHP+2 3
+562 564 y
+572 574 y
+582 584 y
+630 633 L
+637 640 L
+644 647 R
+651 654 x

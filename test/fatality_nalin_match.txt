@@ -1,18 +1,23 @@
-# Nalin's Fatality (THE EIGHTH LIMB) vs Luna: Start through to the tournament select, P1 set to NALIN
+# Nalin's Fatality (THE EIGHTH LIMB) vs Luna: Start through to the tournament select, P1 picks NALIN
 # (roster slot 2) before the match loads, then versus mode with P1 a round up and P2 at 3 HP; a jab decides it
 220 222 S
 280 280 S
 320 320 S
-poke 330 fChar 2
-340 340 a
-500 516 R
-poke 520 gmode 1
-poke 520 fWins 1
-poke 520 fHP+2 3
-522 524 y
-532 534 y
-542 544 y
-590 593 D
-597 600 D
-604 607 R
-611 614 b
+330 332 R
+340 342 R
+350 352 R
+360 362 R
+370 372 R
+382 384 a
+540 556 R
+poke 560 gmode 1
+poke 560 p2Human 1
+poke 560 fWins 1
+poke 560 fHP+2 3
+562 564 y
+572 574 y
+582 584 y
+630 633 D
+637 640 D
+644 647 R
+651 654 b

@@ -6,7 +6,7 @@
 
 ![menu, fight and Fatality](preview/screens.png)
 
-- **In development.** Five of the twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya and Min-jae Park). One arena so far, **The Pit**.
+- **In development.** Six of the twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park and Diego Santos). One arena so far, **The Pit**.
 - **Mature content:** every hit draws blood, and matches end in on-screen Fatalities.
 - Concept and direction by Xenocide21. Code, art, sound and documents written with
   [Claude](https://claude.ai), an AI model made by Anthropic.
@@ -76,7 +76,7 @@ Combos follow the Killer Instinct structure:
   two-hit auto-double. Vera's Y auto-double is a pistol double tap: two shots.
 - **Linkers:** each fighter's three-hit specials (Jack's brass-knuckle flurry, Vera's triple burst sweeping
   low to mid to high, Luna's razor cuts, Nalin's steel-guard elbows, Min-jae's Gumdo Combination and Dragon's
-  Edge (kicks and the sword together), plus a knee or kick barrage each).
+  Edge (kicks and the sword together), Diego's chop flurry and headbutts, plus a knee or kick barrage each).
   Doubles and linkers cancel into each other in any order.
 - **Enders:** knockdowns, launchers and sweeps finish the combo. Enders knock down and launchers launch from
   the 4th hit of a combo on; sweeps, throws, K.O.s and hits on an airborne fighter always do.
@@ -89,6 +89,21 @@ Combos follow the Killer Instinct structure:
   once per round.
 - Highs whiff on crouchers; lows beat standing guard; mids beat crouch guard. Juggles are capped at 4 hits.
 - Rounds last 60 seconds; win 2 rounds to take the match. Both ends of the stage are walls.
+
+### Grapples
+
+Throws are on L (close, unblockable). Diego's are real wrestling moves: his opponent is held through the whole
+move, lifted, turned over, carried and slammed, and lands where the move puts them, with the floor shaking on
+impact. Each grapple is written once (his keyframes plus, key by key, the opponent's whole-body pose and which of
+their joints sits in which of his hands); `tools/fighters.py` fits it to every fighter's body and the engine
+follows it frame by frame. See [docs/grapples-and-summoned-weapons.md](docs/grapples-and-summoned-weapons.md).
+
+| Grapple | Input | What happens |
+|---|---|---|
+| Body Slam | L | Scoops them up, presses them over his head, and slams them down on their back |
+| Vertical Suplex | <- L | Front facelock, lifts them straight up and holds them upside down, then falls back and drives them down behind him |
+| Spinebuster | -> L | Catches them round the waist, lifts and turns, and falls forward driving them into the mat |
+| Bear Hug | Down L | Lifts them off their feet and crushes the ribs three times, then dumps them |
 
 ### Blood
 
@@ -108,6 +123,7 @@ hit just knocks them out.
 | Vera Volkova | Execution | <- -> <- Y | Spins them round, stamps them down to their knees and empties the magazine into the back of the head |
 | Luna Reyes | Navalha de Sangue | <- Down -> A | A meia lua drops them to their knees, six razor cuts to the face, a fistful of hair wrenches the head back and one slow cut opens the throat |
 | Nalin Soraya | The Eighth Limb | Down Down -> B | A head kick drops them to their knees, the plum clinch drives knee after knee into the face, then a leaping elbow comes down through the skull |
+| Diego Santos | Steel Chair Decapitation | -> <- -> X | A headbutt drops them to their knees. He steps back, opens his hand and the steel chair is in it; he winds it back over his shoulder and swings the edge of the seat through the neck. The head flies off and rolls away across the floor, the neck fountains straight up, the body sags back and goes over. The chair drops from his hand and is gone; he raises both arms over them |
 | Min-jae Park | The Last Lesson | <- <- -> X | He steps back, draws and gives them one last chance. They charge; a flick of the sword knocks the blow aside, one thrust to the throat and time stands still, the blood hanging in the air. He draws the sword out, they fall, and he bows to them before sheathing it |
 
 ## The roster
@@ -122,7 +138,7 @@ style and a permanent signature weapon.
 | **Luna Reyes** | Capoeira | Concealed navalha (straight razor) | Done: model, move set with three blade moves in her chains, Fatality |
 | Bjorn Halvorsen | | Viking hand axe | To build |
 | Akari Kenji | | Twin sai | To build |
-| Diego Santos | | Steel folding chair | To build |
+| **Diego Santos** | Pro wrestling | Steel folding chair (summoned) | Done: heavyweight model, slow heavy strikes, four real grapples (body slam, vertical suplex, spinebuster, bear hug), the chair summoned for the Chair Shot and the Fatality |
 | **Nalin Soraya, The Eight Limbs** | Muay Thai | Reinforced forearm guards | Done: model, move set with guard-loaded elbows, Fatality |
 | Kato | | Kusarigama | To build |
 | Vark | | Bone blades from his own body | To build |
