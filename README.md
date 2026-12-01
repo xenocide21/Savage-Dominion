@@ -6,7 +6,7 @@
 
 ![menu, fight and Fatality](preview/screens.png)
 
-- **In development.** Three of the twelve fighters are finished (Jack Mercer, Vera Volkova and Luna Reyes). One arena so far, **The Pit**.
+- **In development.** Four of the twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes and Nalin Soraya). One arena so far, **The Pit**.
 - **Mature content:** every hit draws blood, and matches end in on-screen Fatalities.
 - Concept and direction by Xenocide21. Code, art, sound and documents written with
   [Claude](https://claude.ai), an AI model made by Anthropic.
@@ -59,13 +59,23 @@ way. Its range is medium-close, so an opponent can dash in and close the gap. Th
 
 ### Combos
 
-- Many moves chain into a follow-up if you press the next button while the first hit is still out.
-- Once a hit connects, any ground move can cancel into any other (each move up to 3 times per combo).
-  Inputs are buffered, so press the next button early.
+Combos follow the Killer Instinct structure:
+
+- **Openers:** any basic strike. Strings (press the next button while the hit is still out) work on a whiff or a block.
+- **Auto-doubles:** once an opener or a linker connects, a plain button (Y, X, B or A) cancels into that button's
+  two-hit auto-double. Vera's Y auto-double is a pistol double tap: two shots.
+- **Linkers:** each fighter's three-hit specials (Jack's brass-knuckle flurry, Vera's triple burst sweeping
+  low to mid to high, Luna's razor cuts, Nalin's steel-guard elbows, plus a knee or kick barrage each).
+  Doubles and linkers cancel into each other in any order.
+- **Enders:** knockdowns, launchers and sweeps finish the combo. Enders knock down and launchers launch from
+  the 4th hit of a combo on; sweeps, throws, K.O.s and hits on an airborne fighter always do.
+- **No hard limits, but mashing runs dry:** a move can't cancel into itself, and each repeat of a move in the
+  same combo hits softer (3/4, 1/2, then 1/4 damage) and staggers for less, so the opponent recovers from
+  the 4th or 5th repeat. Mashing one button gets about 7 hits; switching buttons and mixing in linkers
+  keeps going, past 30 hits for a clean chain. Inputs are buffered, so press early.
 - Single hits are weak; every extra hit adds damage, up to 2.5x. Big combos are where the damage is.
-- Knockdowns come from enders at the end of a 5+ hit combo, launchers in a 4+ hit combo, sweeps, throws,
-  K.O.s, or hits on an airborne fighter.
-- **COMBO BREAKER:** press L while you're being comboed (3rd hit on), once per round.
+- **COMBO BREAKER:** press L while caught in an auto-double or a linker (openers and enders can't be broken),
+  once per round.
 - Highs whiff on crouchers; lows beat standing guard; mids beat crouch guard. Juggles are capped at 4 hits.
 - Rounds last 60 seconds; win 2 rounds to take the match. Both ends of the stage are walls.
 
@@ -85,6 +95,8 @@ hit just knocks them out.
 |---|---|---|---|
 | Jack Mercer | Ten Count | -> -> -> Y | Drops them to their knees, beats the face in with the brass knuckles, and one overhand caves the skull |
 | Vera Volkova | Execution | <- -> <- Y | Spins them round, stamps them down to their knees and empties the magazine into the back of the head |
+| Luna Reyes | Navalha de Sangue | <- Down -> A | A meia lua drops them to their knees, six razor cuts to the face, a fistful of hair wrenches the head back and one slow cut opens the throat |
+| Nalin Soraya | The Eighth Limb | Down Down -> B | A head kick drops them to their knees, the plum clinch drives knee after knee into the face, then a leaping elbow comes down through the skull |
 
 ## The roster
 
@@ -99,7 +111,7 @@ style and a permanent signature weapon.
 | Bjorn Halvorsen | | Viking hand axe | To build |
 | Akari Kenji | | Twin sai | To build |
 | Diego Santos | | Steel folding chair | To build |
-| Nalin Soraya | Muay Thai | Reinforced forearm guards | To build |
+| **Nalin Soraya, The Eight Limbs** | Muay Thai | Reinforced forearm guards | Done: model, move set with guard-loaded elbows, Fatality |
 | Kato | | Kusarigama | To build |
 | Vark | | Bone blades from his own body | To build |
 | AEGIS-09 | Android | Integrated plasma blade | To build |

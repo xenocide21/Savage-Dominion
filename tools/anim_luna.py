@@ -169,6 +169,11 @@ def build(F):
     q3 = ab(at(spin=440, lean=-12, py=2, px=2), nhp=90, nkn=14, nhr=18)
     for q_ in (q1, q2, q3): q_.update(nsh=S["nsh"] + 40, nel=30, fsh=S["fsh"] + 30, fel=20)
     KV["queixada"] = keys((4, q0), (3, q1), (3, q2), (3, q3), (9, at(spin=360)))
+    # MARTELO TRIPLO (linker): the rear shin whips in three times without the foot touching
+    # down, climbing from the thigh to the ribs to the head
+    mlo = arm(fl(leg(at(twist=34, spin=-50, lean=-6, px=3, py=1), "f", 34, 26, bend=4), 4, 62), "n", -8, 50, bend=60)
+    mhi = arm(fl(leg(at(twist=44, spin=-62, lean=-26, px=3, py=3), "f", 33, 70, bend=2), 4, 62), "n", -10, 48, bend=60)
+    KV["martelos"] = keys((4, m0), (3, mlo), (3, m0), (3, m1), (3, m0), (3, mhi), (10, at()))
     # BALAO: the clinch throw, both arms wrap the body and turn it over the hip
     t0 = arm(arm(at(lean=8, px=5), "f", 28, 70, bend=60), "n", 24, 64, bend=60)
     t1 = at(lean=30, twist=70, spin=30, py=-8, nhp=20, nkn=40, fhp=30, fkn=50)
@@ -190,7 +195,10 @@ def build(F):
     n1 = gh(gun(arm(at(twist=-6, lean=0, px=2), "n", 12, 80, z=12, bend=70), 1.0))
     n2 = gh(gun(arm(at(twist=30, spin=8, lean=12, px=6), "n", 34, 66, z=4, bend=14), 1.0))
     n3 = gh(gun(arm(at(twist=44, spin=12, lean=14, px=6), "n", 28, 46, z=-6, bend=40), 1.0))
-    KV["slash"] = keys((3, n0), (3, n1), (2, n2), (2, n3), (4, n3), (6, fold(at())))
+    # NAVALHA (linker): three cuts: down across the face, backhand up through the
+    # stomach, and down across the face again
+    nb = gh(gun(arm(at(twist=-12, lean=8, px=5), "n", 34, 54, z=4, bend=14), 1.0))
+    KV["slash"] = keys((3, n0), (3, n1), (2, n2), (2, n3), (2, nb), (2, n1), (2, n2), (3, n3), (6, fold(at())))
     # FLICK: the backhand on the way back, from low across to high outside
     f0 = gh(gun(arm(at(twist=40, spin=10, lean=12, px=4), "n", 26, 46, z=-6, bend=40), 1.0))
     f1 = gh(gun(arm(at(twist=-10, lean=4, px=5), "n", 34, 66, z=6, bend=14), 1.0))
@@ -259,8 +267,15 @@ def build(F):
         M("jpunch",    "jY jX",              KV["slap"],     9, 1, 11, 0, 0, 0, "AIR SLAP"),
         M("jkick",     "jB jA",              KV["jkick"],    12, 1, 15, 0, 0, 0, "VOO KICK"),
         # the navalha: a little more reach than the kicks, and the blade is out for all three
-        M("slash",     "bY",                 KV["slash"],    19, 1, 9, 0, -4, 0, "NAVALHA", box=BLADE),
-        M("flick",     "slash>Y",            KV["flick"],    19, 1, 8, 0, -4, 0, "FLICK", box=BLADE),
+        M("slash",     "bY",                 KV["slash"],    19, 1, 6, 0, -2, 0, "NAVALHA", box=BLADE, kind=F.KIND_LINK,
+          hits=[2, 4, 6], levels=[0, 1, 0]),
+        # the combo grammar: auto-doubles (a plain button after an opener or a linker)
+        F.AD("Y", KV["slap"],    9, 0, 5, "DOUBLE GALOPANTE"),
+        F.AD("X", KV["elbow"],   5, 0, 6, "DOUBLE COTOVELADA"),
+        F.AD("B", KV["martelo"], 15, 0, 6, "DOUBLE MARTELO"),
+        F.AD("A", KV["chapa"],   12, 2, 5, "DOUBLE CHAPA"),
+        M("martelos",  "bB",                 KV["martelos"], 15, 1, 5, 0, -2, 3, "MARTELO TRIPLO", kind=F.KIND_LINK,
+          hits=[1, 3, 5], levels=[2, 1, 0]),
         M("shincut",   "dY",                 KV["shincut"],  19, 2, 10, 0, -6, 0, "SHIN CUT", box=BLADE),
         # the Fatality's pieces: no input, the script plays them
         M("fat_grab",  "", KV["fat_grab"],  9, 9, 0, 0, 0, 0, "-"),

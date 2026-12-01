@@ -256,6 +256,28 @@ fighter(name="LUNA", caption="CAPOEIRA", styleName="Capoeira", mats=dict(top=3, 
         stance=pose(py=-9, spin=-36, twist=-8, lean=13, head=-6, fsh=62, fel=92, fsr=8, nsh=-12, nel=52, nsr=10, nhp=40, nkn=44, fhp=-26, fkn=34, nhr=6, fhr=6),
         speed=1.1, power=0.9, weight=0.9)
 
+# NALIN SORAYA - THE EIGHT LIMBS: Muay Thai, an aggressive mid-range pressure fighter.  Compact
+# and powerful; upright square stance, hands high and elbows wide, lead heel up.  Hair in a tight
+# bun under a red mongkhon (headband ring, its tail sticking out behind), red pra jiad on both
+# upper arms, black sports top and wide black Thai shorts with a gold waistband and side panels,
+# white hand wraps under reinforced forearm guards (banded steel, always worn: her weapon)
+fighter(name="NALIN", caption="MUAY THAI", styleName="Muay Thai", mats=dict(top=2, hip=2, thigh=0, shin=0, feet=0, uarm=0, farm=2, hand=2), male=False,
+        body=dict(leg=22.4, ankle=2.6, footl=7.2, torso=21.4, neck=4.6, headr=7.0, shw=9.6, hipw=6.4, uarm=13.8, farm=12.6, chestr=9.0, headsz=7.2, hipr=8.4, waist=5.8),
+        colors=[((132, 80, 50), (194, 136, 94), (232, 182, 136)),       # skin: warm olive tan
+                ((18, 12, 12), (44, 32, 30), (190, 28, 36)),           # hair: black (the light shade is the red of the mongkhon and pra jiad)
+                ((18, 16, 22), (44, 40, 50), (150, 150, 166)),         # top, shorts: black; the light shade is the steel of the guards
+                ((140, 92, 18), (226, 170, 46), (255, 226, 130))],     # waistband, panels, guard bands: gold
+        alt=[((132, 80, 50), (194, 136, 94), (232, 182, 136)),
+             ((18, 12, 12), (44, 32, 30), (36, 90, 210)),              # mirror match: blue mongkhon
+             ((150, 18, 26), (206, 36, 44), (250, 120, 110)),          # ... red kit
+             ((140, 92, 18), (226, 170, 46), (255, 226, 130))],
+        extra=[],
+        style=dict(hair="none", acc="mongkhon"),
+        radius=19,
+        stance=pose(py=-4, spin=-30, twist=-6, lean=4, head=-6, fsh=60, fel=107, fsr=4, nsh=18, nel=108, nsr=49,
+                    nhp=-12, nkn=12, fhp=16, fkn=22, nan=0, fan=26),
+        speed=1.0, power=1.05, weight=0.95)
+
 # 7 VERA VOLKOVA - THE RED WOLF: combat Sambo soldier.  Auburn braid, charcoal fitted
 # top, olive tactical trousers with knee pads, black boots and fingerless gloves, a red
 # armband, and a P226-style sidearm in a thigh holster (gun joints 18-19, see gun_joints)
@@ -364,18 +386,48 @@ def build_balls(ch):
 # inputs: "Y" "X" "B" "A" "L" with an optional direction prefix f (toward) b (away)
 #   d (down / crouching) or j (in the air); "jab>X" = press X during the jab to chain
 #   into this move (a string / combo).  Hit levels: 0 high, 1 mid, 2 low, 9 throw.
-# Reactions: 0 stagger, 1 knockdown (as a combo ender, 5+ hits), 2 launch (4+ hits),
+# Reactions: 0 stagger, 1 knockdown (as a combo ender, 4+ hits), 2 launch (4+ hits),
 #   3 knockdown always (sweeps); otherwise a stagger.  Airborne targets always go down.  Hit joints: 3 head, 6/9 hands,
 #   8 far elbow, 11 knee, 12/15 feet.
 def P(**kw): return kw
 
 GAME_SPEED = 1.32       # MMA pace: every attack / walk cycle plays this much faster
 
-def M(name, inputs, keys, hj, lvl, dmg, react=0, adv=-4, step=3, label=None, box=None, shot=False):
+# combo roles (the Killer Instinct structure): any basic strike OPENS a combo; after an opener
+# or a linker a plain button is that button's AUTO-DOUBLE (two hits); LINKERS are each fighter's
+# multi-hit weapon moves; ENDERS (knockdowns, launchers, sweeps) finish it
+KIND_OPEN, KIND_AUTO, KIND_LINK, KIND_END = 0, 1, 2, 3
+
+def M(name, inputs, keys, hj, lvl, dmg, react=0, adv=-4, step=3, label=None, box=None, shot=False, hits=None, kind=None, levels=None):
     """box: this move's hitbox (back, front, down, up) around the striking joint,
-    in game units, to override the default for its kind (see hit_box)"""
+    in game units, to override the default for its kind (see hit_box).
+    hits: for a multi-hit move, the indices of the keyframes where each blow lands (2 or 3).
+    kind: combo role (KIND_*); by default enders are the moves that knock down or launch"""
+    if kind is None: kind = KIND_END if react in (1, 2, 3) else KIND_OPEN
     return dict(name=name, inputs=inputs.split(), keys=keys, hj=hj, lvl=lvl, dmg=dmg,
-                react=react, adv=adv, step=step, label=label or name.upper(), box=box, shot=shot)
+                react=react, adv=adv, step=step, label=label or name.upper(), box=box, shot=shot,
+                hits=hits, kind=kind, levels=levels)
+
+def double(kv, hit=1, re=3, again=3):
+    """-> (keys, hits): an AUTO-DOUBLE made from a single strike: it lands, pulls back to
+    the wind-up and lands again, then recovers as the original did"""
+    k = list(kv)
+    return k[:hit + 1] + [(re, k[hit - 1][1]), (again, k[hit][1])] + k[hit + 1:], [hit, hit + 2]
+
+def AD(btn, kv, hj, lvl, dmg, label, hit=1, **kw):
+    """an auto-double move for button btn (Y X B A) from the strike kv"""
+    ks, hits = double(kv, hit)
+    return M("ad_" + btn.lower(), "a" + btn, ks, hj, lvl, dmg, 0, -2, 2, label, kind=KIND_AUTO, hits=hits, **kw)
+
+def hit_windows(ch, mv, keys):
+    """-> [(start, end)] anim frames of each hit: the reach-based active window for a single
+    hit, or a short window around each named keyframe of a multi-hit move"""
+    if not mv.get("hits"):
+        return [active_window(ch, keys, mv["hj"])]
+    ends = []; t = 0
+    for d, _ in keys:
+        t += int(d); ends.append(t - 1)
+    return [(max(0, ends[k] - 1), ends[k] + 2) for k in mv["hits"]]
 
 # ---- shared keyframe library (fighters re-use these with their own inputs) ----
 K = {}
@@ -799,7 +851,7 @@ def fin_script(ch, base, ms):
 
 LOOPING = {"idle", "walkf", "walkb", "sidestep", "win", "dizzy"}   # (v_*: held on the last frame)
 BTN = {"Y": 1, "X": 2, "B": 3, "A": 4, "L": 5}
-DIRC = {"": 0, "f": 1, "b": 2, "d": 3, "j": 4}
+DIRC = {"": 0, "f": 1, "b": 2, "d": 3, "j": 4, "a": 5}     # a: the auto-double for that button
 BTNPAD = {"Y": "PAD_Y", "X": "PAD_X", "B": "PAD_B", "A": "PAD_A", "L": "PAD_L"}
 DIRPAD = {"": "0", "f": "PAD_RIGHT", "b": "PAD_LEFT", "d": "PAD_DOWN"}
 MAXMOVES = 32
@@ -822,7 +874,7 @@ def move_table(ch):
 
 def legend_inputs(m, ms):
     lab = {x["name"]: x["label"].title() for x in ms}
-    nice = {"f": "->", "b": "<-", "d": "Down+", "j": "Air "}
+    nice = {"f": "->", "b": "<-", "d": "Down+", "j": "Air ", "a": "Auto-double: "}
     out = []
     for inp in m["inputs"]:
         if ">" in inp:
@@ -880,6 +932,8 @@ import anim_vera
 ANIMS_BY["VERA"], MOVESETS["VERA"], _ = anim_vera.build(sys.modules[__name__])
 import anim_luna
 ANIMS_BY["LUNA"], MOVESETS["LUNA"], _ = anim_luna.build(sys.modules[__name__])
+import anim_nalin
+ANIMS_BY["NALIN"], MOVESETS["NALIN"], _ = anim_nalin.build(sys.modules[__name__])
 # FATALITY: EXECUTION.  She spins them round and stamps the back of a knee so they kneel
 # with their back to her, draws, and empties the magazine into the back of the head;
 # the last round puts them face down.  She lowers the pistol, holsters it, stands over them.
@@ -895,6 +949,15 @@ FINISHERS["LUNA"] = dict(title="NAVALHA DE SANGUE", seq="B D F A", steps=[("name
                      [("wait", 6), ("pose", "fat_hair", 13), ("vanim", "v_bare"), ("wait", 22),
                       ("vhit", "v_slump"), ("fanim", "fat_cut", 40, 14), ("wait", 18),
                       ("pose", "fat_shake", 16), ("dim", 4, 90), ("pose", "fat_win", 90), ("ko",)])
+# FATALITY: THE EIGHTH LIMB.  A head kick drops them to their knees; the plum clinch locks
+# behind the head and the knees come up into the face, faster and faster; then she springs and
+# drives the point of the elbow down through the top of the skull, and bows in the wai over them.
+_knees = [("anim", "fat_knee", t) for t in (14, 12, 10, 9, 8, 8, 7)]
+FINISHERS["NALIN"] = dict(title="THE EIGHTH LIMB", seq="D D F Bk", steps=[("name",), ("dim", 7, 60),
+                     ("anim", "headkick", 28), ("vanim", "v_kneel"), ("wait", 12),
+                     ("pose", "fat_clinch", 14), ("vhit", "v_snap")] + _knees +
+                     [("wait", 6), ("fanim", "fat_elbow", 52, 22), ("wait", 20),
+                      ("dim", 4, 90), ("pose", "fat_win", 100), ("ko",)])
 for _ms in MOVESETS.values():
     _names = [m["name"] for m in _ms]
     assert len(set(_names)) == len(_names) and len(_ms) <= 32
@@ -929,13 +992,19 @@ def main():
               "Weapons: every fighter carries a signature weapon that can't be dropped or",
               "knocked away.  Weapon moves sit in the normal combo chains and reach a little",
               "further than punches and kicks.", "",
-              "Combos: when a hit connects, ANY ground move can cancel into any other",
-              "(each move up to 3 times per combo), so mix strings and cancels for long",
-              "combos.  Damage grows with every hit: single hits are weak, big combos",
-              "are devastating.  Knockdowns only happen as combo enders (5+ hits),",
-              "launchers (4+ hits), sweeps, throws, or when the target is in the air.",
-              "Every hit draws blood.",
-              "COMBO BREAKER: press L while being hit (3rd hit onward), once per round.", "",
+              "Combos (the Killer Instinct structure): any basic strike is an OPENER.",
+              "When it connects, a plain button (Y, X, B or A) cancels into that button's",
+              "AUTO-DOUBLE (two hits).  Doubles and LINKERS (each fighter's three-hit",
+              "specials, marked below) cancel into each other, and anything but an opener",
+              "into an ENDER: opener, double, linker, double, linker ... ender.  A move",
+              "can't cancel into itself, and every repeat of a move in the same combo hits",
+              "softer and staggers less, so mashing one button runs dry within a few",
+              "repeats while mixing buttons keeps a combo going.  Damage grows with every hit:",
+              "single hits are weak, big combos are devastating.  Knockdowns: enders",
+              "knock down and launchers launch from the 4th hit of a combo on; sweeps,",
+              "throws and hits on an airborne target always do.  Every hit draws blood.",
+              "COMBO BREAKER: press L while caught in an auto-double or a linker (not",
+              "an opener or an ender), once per round.", "",
               "FATALITIES: when the KO would decide the match, the loser is left dizzy at a",
               "sliver of health for 5 seconds (FINISH THEM!).  Get close and enter your",
               "fighter's Fatality code (one press each, in order, quickly).  The victim is",
@@ -963,13 +1032,22 @@ def main():
             total = sum(d for d, _ in kk)
             if mv["lvl"] == 9:
                 a0s = kk[0][0]; a1s = a0s + 2
+                wins = [(a0s, a1s)]
             else:
-                a0s, a1s = active_window(ch, kk, mv["hj"])
+                wins = hit_windows(ch, mv, kk)
+                a0s, a1s = wins[0][0], wins[-1][1]
+            assert 1 <= len(wins) <= 3, mv["name"]
             air = is_air(mv)
             rec.append((len(base) + mi, a0s, a1s, mv["lvl"], min(60, int(mv["dmg"] * ch["power"])), mv["react"],
                         1 if air else 0, mv["adv"] & 0xFF, mv["step"], mv["hj"] * 3, total,
                     (MVF_CANCEL if mv["lvl"] != 9 and not air else 0) | (MVF_SHOT if mv.get("shot") else 0))
-                       + tuple(v & 0xFF for v in hit_box(mv, J, a0s, a1s, air)))
+                       + tuple(v & 0xFF for v in hit_box(mv, J, a0s, a1s, air))
+                       + tuple(v for w in (wins + [(0, 0)] * (3 - len(wins))) for v in w)
+                       + (len(wins), mv.get("kind", 0))
+                       + tuple((list(mv.get("levels") or []) + [255] * 3)[:3]) + (0,) * 5)
+            assert len(rec[-1]) == 32
+            if mv["lvl"] != 9 and not mv.get("hits"):
+                rec[-1] = (rec[-1][0], wins[0][0], wins[0][1]) + rec[-1][3:]
         open(os.path.join(OUT, name + "_frames.bin"), "wb").write(frames)
         # each animation sits whole inside one bank; different ones may be in different banks
         for ai, (off, n) in enumerate(atab):
@@ -1015,7 +1093,7 @@ def main():
         tab = move_table(ch)
         for e in tab: asm.append('    .byte %d, %d, %d, %d' % e)
         asm.append('    .byte 0, 0, 0, 0')
-        ground = [(m, inp) for m in ms for inp in m["inputs"] if ">" not in inp and not inp.startswith("j")]
+        ground = [(m, inp) for m in ms for inp in m["inputs"] if ">" not in inp and inp[:-1] in ("", "f", "b", "d")]
         pool = [ground[i % len(ground)] for i in range(16)]
         asm.append('%s_ai: .word ' % name + ", ".join("%s|%s" % (BTNPAD[inp[-1]], DIRPAD[inp[:-1]]) for _, inp in pool))
         chainbtn = []
@@ -1033,7 +1111,9 @@ def main():
         legend.append("| Move | Input | Hits | Notes |")
         legend.append("|---|---|---|---|")
         for m in [m for m in ms if m["inputs"]]:
-            note = {0: "", 1: "knockdown as a combo ender (5+ hits)", 2: "launcher in combos (4+ hits)", 3: "knockdown"}[m["react"]]
+            note = {0: "", 1: "ender: knockdown (4+ hit combo)", 2: "ender: launcher (4+ hit combo)", 3: "knockdown"}[m["react"]]
+            if m.get("kind") == KIND_AUTO: note = "auto-double, 2 hits"
+            if m.get("kind") == KIND_LINK: note = "LINKER, 3 hits" + (" (low, mid, high)" if m.get("levels") == [2, 1, 0] else "")
             if m["lvl"] == 9: note = "throw (unblockable, close)"
             if m.get("shot"): note = ("pistol, medium-close range; " + note).rstrip("; ")
             legend.append("| %s | %s | %s | %s |" % (m["label"].title(), " / ".join(legend_inputs(m, ms)),

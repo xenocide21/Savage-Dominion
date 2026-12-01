@@ -64,6 +64,8 @@ MR_A1   = 2
 MR_LVL  = 3
 MR_DMG  = 4
 MR_REACT = 5
+KD_ENDER = 4            ; an ender knocks down from this combo hit on (opener + a double first)
+KD_LAUNCH = 4           ; a launcher launches from this combo hit on
 MR_ADV  = 7
 MR_AIR  = 6             ; 1 = air attack
 MR_STEP = 8
@@ -71,10 +73,14 @@ MR_HJ   = 9
 MR_TOTAL = 10
 MR_FLAGS = 11
 MR_HX0   = 12           ; hitbox around the striking joint: x (forward) 12..13, y (up) 14..15
-MR_SIZE  = 16
+MR_WIN   = 16           ; hit windows: start, end for each of up to 3 hits (16..21; window 0 = A0, A1)
+MR_NHIT  = 22           ; hits in this move: 1..3 (auto-doubles 2, linkers 3)
+MR_KIND  = 23           ; combo role: 0 opener, 1 auto-double, 2 linker, 3 ender
+MR_WLVL  = 24           ; each window's hit height (24..26): 0 high, 1 mid, 2 low; $FF = the move's
+MR_SIZE  = 32
 HURT     = NJOINT * 3   ; offset of the two hurtboxes (x0 x1 y0 y1) in a frame
 JUGGLEY  = 28           ; extra vertical reach against a fighter being juggled
-MAXUSES  = 3             ; times one move may land per combo before cancels refuse it
+
 
 ; ---------------------------------------------------------------- match setup
 gameInit:
@@ -642,18 +648,46 @@ startBuf:
         jsr     startAttack
         sec
         rts
-; after a connecting hit: a string follow-up, or ANY ground move this combo
-; hasn't used twice yet
+; after a connecting hit, the combo grammar (the Killer Instinct structure):
+;   opener, auto-double or linker -> auto-double, linker or ender;  ender -> nothing
+; A plain button (no direction) after an opener or a linker is that button's auto-double;
+; any other input picks its move as usual, kept only if the grammar allows its role.  Repeats
+; aren't refused: each repeat of a move in a combo hits for less and staggers for less.
+STG_DEC: .byte  0, 6, 12, 20, 24                 ; stagger lost by the 1st..5th+ use of a move in a combo
+KIND_OK: .byte  %1110, %1110, %1110, %0000      ; allowed next roles (bit = kind): after anything but an ender, a double, linker or ender
 tryCancel:
         .a16
-        jsr     tryChain
-        bcc     :+
-        rts
-:       lda     #$FF
+        ldy     #MR_KIND
+        lda     [mp],y
+        and     #$00FF
+        tay
+        lda     KIND_OK,y
+        and     #$00FF
+        sta     tmp6                    ; roles allowed next
+        beq     @no
+        lda     #$FF
         jsr     pickMove
         bcc     @no
         sta     tmp4
-        ; only moves flagged as cancel targets, and not ones used up in this combo
+        lda     tmp1                    ; a plain button: the auto-double, where one may follow
+        bne     @have
+        lda     tmp0
+        cmp     #5
+        bcs     @have                   ; (L is the throw / breaker, never a double)
+        lda     tmp6
+        and     #%0010
+        beq     @have
+        lda     #5                      ; auto-doubles sit in the input table under dir 5
+        sta     tmp1
+        lda     #$FF
+        sta     chainFrom
+        jsr     findMove
+        bcc     @have
+        sta     tmp4
+@have:  ; the candidate's role must be allowed, and never the same move twice in a row
+        lda     tmp4
+        cmp     fMove,x
+        beq     @no
         lda     fMove,x
         pha
         lda     tmp4
@@ -665,16 +699,16 @@ tryCancel:
         lda     [mp],y
         and     #MVF_CANCEL
         beq     @no
-        lda     tmp4
-        jsr     useIndex
-        lda     fUses,y
+        ldy     #MR_KIND
+        lda     [mp],y
         and     #$00FF
-        cmp     #MAXUSES
-        bcs     @no
+        jsr     winBit                  ; (1 << kind)
+        and     tmp6
+        beq     @no
         lda     tmp4
         jsr     setMovePtr              ; (mp: back to the current move)
         lda     tmp4
-        bra     startBuf
+        jmp     startBuf
 @no:    jsr     setMovePtr
         clc
         rts
@@ -831,6 +865,7 @@ startAttack:
         lda     #ST_ATTACK
         sta     fState,x
         stz     fHitDone,x
+        stz     fHitMask,x
         stz     fShot,x
         stz     fTimer,x
         stz     fDownT,x
@@ -846,7 +881,8 @@ setMovePtr:
         asl     a
         asl     a
         asl     a
-        asl     a                       ; *16 = MR_SIZE
+        asl     a
+        asl     a                       ; *32 = MR_SIZE
         sta     tmp0
         lda     fChar,x
         and     #$00FF
@@ -886,6 +922,8 @@ stAttack:
         lda     fHitDone,x
         cmp     #2
         bne     :+
+        jsr     lastWinOver             ; a multi-hit move plays out all its hits first
+        bcc     :+
         jsr     tryCancel               ; it connected: cancel into the next hit
         bcc     :+
         rts
@@ -907,7 +945,11 @@ stAttack:
         asl     a
         jsr     walkSelf
         bra     @end
-@late:  ; strings: from the end of the active window the next hit can cancel in
+@late:  ; strings: from the end of the active window the next hit can cancel in (on a
+        ; whiff or a block; once it connects, only the combo grammar above continues it)
+        lda     fHitDone,x
+        cmp     #2
+        beq     @end
         jsr     tryChain
         bcc     @end
         rts
@@ -947,6 +989,26 @@ startJump:
 
 stJump:
         .a16
+        ; input leniency: on a pad the diagonal's Up often lands a frame or two before its
+        ; forward / back, so a jump that took off straight still picks up its drift during
+        ; the first 6 ticks of the rise
+        lda     fJumpV,x
+        bne     @ljDone
+        lda     fVY,x
+        bmi     @ljDone
+        cmp     #(JUMPV - 6 * JGRAV)
+        bcc     @ljDone
+        lda     fVin,x
+        ldy     #0
+        bit     #FWD
+        beq     @ljB
+        ldy     #JUMPF
+@ljB:   bit     #BACK
+        beq     @ljSet
+        ldy     #.loword(-JUMPB)
+@ljSet: tya
+        sta     fJumpV,x
+@ljDone:
         lda     fAirAtk,x
         bne     :+
         jsr     tryAttack
@@ -1533,15 +1595,23 @@ shotFire:
         lda     [mp],y
         and     #MVF_SHOT
         beq     @no
-        lda     fShot,x
-        bne     @no
-        ldy     #MR_A0
-        lda     [mp],y
+        jsr     winCount
+        stz     winK
+        ldy     #MR_WIN
+@lp:    lda     [mp],y                  ; this window's start
         and     #$00FF
         cmp     fFrame,x
         beq     :+
-        bcs     @no
-:       lda     #1
+        bcs     @next
+:       phy
+        lda     winK
+        jsr     winBit
+        ply
+        sta     winS
+        and     fShot,x
+        bne     @next
+        lda     winS
+        ora     fShot,x
         sta     fShot,x
         lda     #19 * 2
         cpx     #0
@@ -1553,7 +1623,108 @@ shotFire:
         sta     muzT
         lda     #SFX_SHOT
         jmp     playSfx
+@next:  iny
+        iny
+        inc     winK
+        lda     winK
+        cmp     winN
+        bcc     @lp
 @no:    rts
+
+; ---- hit windows (mp = the move, X = the fighter)
+; winN = the move's number of hit windows (1..3)
+winCount:
+        .a16
+        phy
+        ldy     #MR_NHIT
+        lda     [mp],y
+        and     #$00FF
+        bne     :+
+        lda     #1
+:       sta     winN
+        ply
+        rts
+; A = window index -> A = its bit (1, 2, 4)
+winBit:
+        .a16
+        tay
+        lda     #1
+        cpy     #0
+        beq     @r
+:       asl     a
+        dey
+        bne     :-
+@r:     rts
+; carry set (winK = window) if fFrame is inside a hit window that hasn't resolved yet
+winAt:
+        .a16
+        jsr     winCount
+        stz     winK
+        ldy     #MR_WIN
+@lp:    lda     [mp],y
+        and     #$00FF
+        sta     winS
+        lda     fFrame,x
+        cmp     winS
+        bcc     @next
+        iny
+        lda     [mp],y
+        dey
+        and     #$00FF
+        sta     winS
+        lda     fFrame,x
+        cmp     winS
+        bcs     @next
+        phy
+        lda     winK
+        jsr     winBit
+        ply
+        and     fHitMask,x
+        bne     @next
+        lda     winK                    ; this window's own height, if it has one
+        clc
+        adc     #MR_WLVL
+        tay
+        lda     [mp],y
+        and     #$00FF
+        cmp     #$FF
+        beq     :+
+        sta     fLevel,x
+:       sec
+        rts
+@next:  iny
+        iny
+        inc     winK
+        lda     winK
+        cmp     winN
+        bcc     @lp
+        clc
+        rts
+; carry set once the move's last hit window has landed or gone by
+lastWinOver:
+        .a16
+        jsr     winCount
+        lda     winN
+        dec     a
+        sta     winK
+        jsr     winBit
+        and     fHitMask,x
+        bne     @yes
+        lda     winK
+        asl     a
+        clc
+        adc     #MR_WIN + 1
+        tay
+        lda     [mp],y                  ; the last window's end
+        and     #$00FF
+        sta     winS
+        lda     fFrame,x
+        cmp     winS
+        bcs     @yes
+        clc
+        rts
+@yes:   sec
+        rts
 
 ; the killing blow of a Fatality.  X = killer
 finDeath:
@@ -1988,23 +2159,9 @@ hitCheck:
         cmp     #ST_ATTACK
         beq     :+
 @no:    rts
-:       lda     fHitDone,x
-        bne     @no
-        jsr     setMovePtr
-        ldy     #MR_A0
-        lda     [mp],y
-        and     #$00FF
-        sta     tmp0
-        lda     fFrame,x
-        cmp     tmp0
+:       jsr     setMovePtr
+        jsr     winAt                   ; inside a hit window that hasn't landed yet?
         bcc     @no
-        ldy     #MR_A1
-        lda     [mp],y
-        and     #$00FF
-        sta     tmp0
-        lda     fFrame,x
-        cmp     tmp0
-        bcs     @no
         txa
         eor     #2
         sta     oi
@@ -2246,8 +2403,17 @@ sext:
 ; X = attacker, oi = defender, mp = move
 resolveHit:
         .a16
+        lda     fHitMask,x
+        sta     hitPrev
+        lda     winK
+        jsr     winBit
+        ora     fHitMask,x
+        sta     fHitMask,x
+        lda     fHitDone,x
+        bne     :+
         lda     #1
         sta     fHitDone,x
+:
         ; blood on the victim, where the blow lands: head (high), chest (mid,
         ; throws), knee (low).  Index into the projected joint arrays (joint * 2)
         ldy     #MR_LVL
@@ -2349,10 +2515,17 @@ resolveHit:
         rts
 @hit:   lda     #2
         sta     fHitDone,x              ; connected: cancels open up
-        ; ---- combo breaker: defender mashes L from the 3rd hit on (once per round)
+        ; ---- combo breaker: defender mashes L during an auto-double or a linker (as in
+        ;      Killer Instinct: openers and enders can't be broken), once per round
         lda     fCombo,x
         cmp     #2
         bcc     @nobrk
+        ldy     #MR_KIND
+        lda     [mp],y
+        and     #$00FF
+        beq     @nobrk                  ; opener
+        cmp     #3
+        beq     @nobrk                  ; ender
         lda     fLevel,x
         cmp     #9
         beq     @nobrk
@@ -2371,22 +2544,39 @@ resolveHit:
 @nobrk: ; ---- combo count: hits on an opponent still reeling
         ldy     oi
         lda     fState,y
-        cmp     #ST_HIT
-        beq     :+
         cmp     #ST_AIR
-        beq     :+
-        stz     fCombo,x
+        beq     @kindOk
+        cmp     #ST_HIT
+        beq     @kindOk
+        stz     fCombo,x                ; not reeling: a fresh combo
         jsr     clearUses
-:       inc     fCombo,x
+@kindOk:
+        ldy     #MR_KIND
+        lda     [mp],y
+        and     #$00FF
+        sta     fLastKind,x
+        ; uses of each move in this combo, for the repeat decay (damage and stagger).
+        ; Multi-hit moves count once, on their first hit
+        lda     hitPrev
+        bne     @useDone
         lda     fMove,x                 ; count this move against the combo
         jsr     useIndex
         MA8
         lda     fUses,y
-        cmp     #MAXUSES
+        cmp     #7
         bcs     :+
         inc     a
         sta     fUses,y
 :       MA16
+@useDone:
+        lda     fMove,x                 ; repN: how many times this move has been used in the combo
+        jsr     useIndex
+        lda     fUses,y
+        and     #$00FF
+        bne     :+
+        lda     #1
+:       sta     repN
+        inc     fCombo,x
         lda     fCombo,x
         cmp     #2
         bcc     :+
@@ -2421,6 +2611,30 @@ resolveHit:
         bne     @dmg
         lda     #1
 @dmg:   sta     tmp0
+        ; repeats of one move in a combo: 1st full damage, 2nd 3/4, 3rd 1/2, 4th on 1/4
+        lda     repN
+        cmp     #2
+        bcc     @rpD
+        lda     tmp0
+        lsr     a
+        lsr     a
+        sta     tmp3                    ; a quarter
+        lda     repN
+        cmp     #5
+        bcc     :+
+        lda     #4
+:       dec     a                       ; quarters off: 1, 2, 3
+        tay
+        lda     tmp0
+:       sec
+        sbc     tmp3
+        dey
+        bne     :-
+        cmp     #1
+        bpl     :+
+        lda     #1
+:       sta     tmp0
+@rpD:
         ldy     oi
         lda     fState,y
         cmp     #ST_ATTACK
@@ -2442,7 +2656,8 @@ resolveHit:
         adc     tmp0
         sta     tmp0
 :       ; ---- reaction: knockdowns / launches only end combos (3+ hits), punish a
-        ;      counter hit, or as sweeps (3); otherwise a stagger
+        ;      counter hit, or as sweeps (3); otherwise a stagger.  Enders only knock down as
+        ;      the end of a real combo (an auto-double or linker before them)
         ldy     #MR_REACT
         lda     [mp],y
         and     #$00FF
@@ -2453,10 +2668,10 @@ resolveHit:
         lda     #1
         sta     tmp1
         bra     @rdone
-:       ldy     #5                      ; knockdown ender: 5+ hits
+:       ldy     #KD_ENDER               ; knockdown ender: a long combo only
         cmp     #1
         beq     :+
-        ldy     #4                      ; launcher: 4+ hits
+        ldy     #KD_LAUNCH              ; launcher: a long combo only
 :       tya
         dec     a
         cmp     fCombo,x
@@ -2514,7 +2729,7 @@ resolveHit:
         stz     fAir,x                  ; knocked out of a jump
         lda     #500
         sta     fVY,x
-        bra     @air2
+        brl     @air2
 :       lda     fState,x
         cmp     #ST_AIR
         bne     :+
@@ -2534,12 +2749,27 @@ resolveHit:
         cmp     #26
         bpl     :+
         lda     #26
-:       sta     fTimer,x
+:       sta     tmp3
+        ; each repeat of the same move staggers less (STG_DEC), so spamming one
+        ; move lets them recover and the combo drops on its own; variety keeps it going
+        lda     repN
+        cmp     #5
+        bcc     :+
+        lda     #5
+:       tay
+        lda     STG_DEC-1,y
+        and     #$00FF
+        eor     #$FFFF
+        sec
+        adc     tmp3
+        sta     tmp3
+@stg:   lda     tmp3
+        sta     fTimer,x
         lda     #300
         ldy     tmp4
         cpy     #2
         bcc     :+
-        lda     #120
+        lda     #70
 :       sta     fPush,x
         lda     #AN_HIT
         ldy     tmp2

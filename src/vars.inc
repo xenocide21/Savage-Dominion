@@ -99,7 +99,11 @@ fZF:    .res 4
 fPush:  .res 4
 fPushA: .res 4
 fHitDone: .res 4
-fShot:  .res 4          ; this attack's shot has been fired (muzzle flash once)
+fShot:  .res 4          ; this attack's shots fired so far (a bit per hit window)
+fLastKind: .res 4       ; combo role of the last move that hit (for the combo grammar)
+kindMask: .res 2
+repN:   .res 2          ; uses of the attacking move in this combo (1 = first)
+fHitMask: .res 4        ; this attack's hit windows already resolved (a bit per window)
 fCrouch: .res 4
 fGuard: .res 4
 fWins:  .res 4
@@ -196,6 +200,10 @@ fTapD:  .res 4          ; direction of the first tap
 fDashV: .res 4          ; dash speed (signed)
 fCombo: .res 4          ; hits in the current combo (attacker)
 chainFrom: .res 2
+winK:   .res 2          ; winAt: the hit window found
+winN:   .res 2
+winS:   .res 2
+hitPrev: .res 2         ; resolveHit: the attack's hit mask before this hit
 comboT: .res 2
 fUses:  .res 2 * MAXMOVES ; times each move has landed in the current combo (bytes)
 fBreak: .res 4          ; combo breakers left this round

@@ -11,13 +11,19 @@ Weapons: every fighter carries a signature weapon that can't be dropped or
 knocked away.  Weapon moves sit in the normal combo chains and reach a little
 further than punches and kicks.
 
-Combos: when a hit connects, ANY ground move can cancel into any other
-(each move up to 3 times per combo), so mix strings and cancels for long
-combos.  Damage grows with every hit: single hits are weak, big combos
-are devastating.  Knockdowns only happen as combo enders (5+ hits),
-launchers (4+ hits), sweeps, throws, or when the target is in the air.
-Every hit draws blood.
-COMBO BREAKER: press L while being hit (3rd hit onward), once per round.
+Combos (the Killer Instinct structure): any basic strike is an OPENER.
+When it connects, a plain button (Y, X, B or A) cancels into that button's
+AUTO-DOUBLE (two hits).  Doubles and LINKERS (each fighter's three-hit
+specials, marked below) cancel into each other, and anything but an opener
+into an ENDER: opener, double, linker, double, linker ... ender.  A move
+can't cancel into itself, and every repeat of a move in the same combo hits
+softer and staggers less, so mashing one button runs dry within a few
+repeats while mixing buttons keeps a combo going.  Damage grows with every hit:
+single hits are weak, big combos are devastating.  Knockdowns: enders
+knock down and launchers launch from the 4th hit of a combo on; sweeps,
+throws and hits on an airborne target always do.  Every hit draws blood.
+COMBO BREAKER: press L while caught in an auto-double or a linker (not
+an opener or an ender), once per round.
 
 FATALITIES: when the KO would decide the match, the loser is left dizzy at a
 sliver of health for 5 seconds (FINISH THEM!).  Get close and enter your
@@ -32,16 +38,22 @@ strikes a victory pose.  Any normal hit just knocks them out.
 | Jab | Y | high |  |
 | Cross | X / after Jab: X | high |  |
 | Lead Hook | after Cross: Y | high |  |
-| Uppercut | Down+X / after Lead Hook: X | mid | launcher in combos (4+ hits) |
+| Uppercut | Down+X / after Lead Hook: X | mid | ender: launcher (4+ hit combo) |
 | Liver Shot | Down+Y | mid |  |
-| Overhand | ->X | high | knockdown as a combo ender (5+ hits) |
-| Wrecking Ball | ->Y | high | knockdown as a combo ender (5+ hits) |
+| Overhand | ->X | high | ender: knockdown (4+ hit combo) |
+| Wrecking Ball | ->Y | high | ender: knockdown (4+ hit combo) |
 | Dirty Elbow | <-X | high |  |
 | Clinch Knee | B | mid |  |
-| Push Kick | A | mid | knockdown as a combo ender (5+ hits) |
+| Push Kick | A | mid | ender: knockdown (4+ hit combo) |
 | Calf Kick | Down+B / after Cross: B | low |  |
 | Shin Stomp | Down+A | low | knockdown |
 | Clinch Toss | L | throw | throw (unblockable, close) |
+| Double Jab | Auto-double: Y | high | auto-double, 2 hits |
+| One-Two Brass | Auto-double: X | high | auto-double, 2 hits |
+| Double Knee | Auto-double: B | mid | auto-double, 2 hits |
+| Double Teep | Auto-double: A | mid | auto-double, 2 hits |
+| Brass Flurry | <-Y | high | LINKER, 3 hits |
+| Knee Barrage | ->B | mid | LINKER, 3 hits |
 | Air Hammer | Air Y / Air X | mid |  |
 | Flying Knee | Air B / Air A | mid |  |
 | **FATALITY: Ten Count** | -> -> -> Y | - | only on a dizzy opponent, close range |
@@ -53,20 +65,50 @@ strikes a victory pose.  Any normal hit just knocks them out.
 | Galopante | Y | high |  |
 | Cotovelada | X / after Galopante: X | high |  |
 | Martelo | B / after Galopante: B | high |  |
-| Armada | A / after Martelo: A | high | knockdown as a combo ender (5+ hits) |
+| Armada | A / after Martelo: A | high | ender: knockdown (4+ hit combo) |
 | Chapa Baixa | Down+B | low |  |
-| Ponteira | Down+X | mid | launcher in combos (4+ hits) |
+| Ponteira | Down+X | mid | ender: launcher (4+ hit combo) |
 | Rasteira | Down+A | low | knockdown |
 | Bencao | ->B / after Cotovelada: B | mid |  |
-| Meia Lua | ->A / after Bencao: A | high | knockdown as a combo ender (5+ hits) |
-| Queixada | <-A | high | knockdown as a combo ender (5+ hits) |
+| Meia Lua | ->A / after Bencao: A | high | ender: knockdown (4+ hit combo) |
+| Queixada | <-A | high | ender: knockdown (4+ hit combo) |
 | Balao | L | throw | throw (unblockable, close) |
 | Air Slap | Air Y / Air X | mid |  |
 | Voo Kick | Air B / Air A | mid |  |
-| Navalha | <-Y | mid |  |
-| Flick | after Navalha: Y | mid |  |
+| Navalha | <-Y | mid | LINKER, 3 hits |
+| Double Galopante | Auto-double: Y | high | auto-double, 2 hits |
+| Double Cotovelada | Auto-double: X | high | auto-double, 2 hits |
+| Double Martelo | Auto-double: B | high | auto-double, 2 hits |
+| Double Chapa | Auto-double: A | low | auto-double, 2 hits |
+| Martelo Triplo | <-B | mid | LINKER, 3 hits (low, mid, high) |
 | Shin Cut | Down+Y | low |  |
 | **FATALITY: Navalha De Sangue** | <- Down -> A | - | only on a dizzy opponent, close range |
+
+## NALIN - Muay Thai
+
+| Move | Input | Hits | Notes |
+|---|---|---|---|
+| Jab | Y | high |  |
+| Cross | X / after Jab: X | high |  |
+| Sok Tad | ->X / after Cross: X | high |  |
+| Sok Ngat | Down+X | high | ender: launcher (4+ hit combo) |
+| Sok Klab | <-X | high | ender: knockdown (4+ hit combo) |
+| Teep | B | mid |  |
+| Te Tad | A / after Cross: A | mid |  |
+| Head Kick | ->A / after Te Tad: A | high | ender: knockdown (4+ hit combo) |
+| Low Kick | Down+B / after Jab: B | low |  |
+| Khao Trong | ->B / after Sok Tad: B | mid | ender: launcher (4+ hit combo) |
+| Sweep | Down+A | low | knockdown |
+| Plum Clinch | L | throw | throw (unblockable, close) |
+| Double Jab | Auto-double: Y | high | auto-double, 2 hits |
+| Double Sok | Auto-double: X | high | auto-double, 2 hits |
+| Double Teep | Auto-double: B | mid | auto-double, 2 hits |
+| Double Te | Auto-double: A | mid | auto-double, 2 hits |
+| Guard Storm | ->Y | high | LINKER, 3 hits |
+| Knee Storm | <-B | mid | LINKER, 3 hits |
+| Air Elbow | Air Y / Air X | mid |  |
+| Flying Knee | Air B / Air A | mid |  |
+| **FATALITY: The Eighth Limb** | Down Down -> B | - | only on a dizzy opponent, close range |
 
 ## VERA - Combat Sambo
 
@@ -78,15 +120,20 @@ strikes a victory pose.  Any normal hit just knocks them out.
 | Clinch Knee | B | mid |  |
 | Low Kick | Down+B / after Cross: B | low |  |
 | Body Kick | A | mid |  |
-| Head Kick | ->A | high | knockdown as a combo ender (5+ hits) |
+| Head Kick | ->A | high | ender: knockdown (4+ hit combo) |
 | Foot Sweep | Down+A | low | knockdown |
 | Hip Throw | L | throw | throw (unblockable, close) |
 | Ankle Lock | Down+L | throw | throw (unblockable, close) |
 | Air Elbow | Air Y / Air X | mid |  |
 | Flying Knee | Air B / Air A | mid |  |
 | Quick Draw | <-Y / after Cross: Y | mid | pistol, medium-close range |
-| Double Tap | after Quick Draw: Y | mid | pistol, medium-close range |
 | Low Draw | Down+Y | low | pistol, medium-close range |
-| Red Wolf | after Quick Draw: X / after Double Tap: X | mid | knockdown |
+| Red Wolf | after Quick Draw: X | mid | knockdown |
+| Double Tap | Auto-double: Y | mid | pistol, medium-close range; auto-double, 2 hits |
+| Double Cross | Auto-double: X | high | auto-double, 2 hits |
+| Double Knee | Auto-double: B | mid | auto-double, 2 hits |
+| Double Kick | Auto-double: A | mid | auto-double, 2 hits |
+| Triple Burst | <-X | mid | pistol, medium-close range; LINKER, 3 hits (low, mid, high) |
+| Knee Barrage | <-B | mid | LINKER, 3 hits |
 | **FATALITY: Execution** | <- -> <- Y | - | only on a dizzy opponent, close range |
 

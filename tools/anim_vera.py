@@ -165,8 +165,6 @@ def build(F):
     back = holster(at(twist=-6, lean=6, py=-2))
     # QUICK DRAW: hand to the holster, draw, one shot, back in the holster
     KV["quick"] = keys((2, pre), (2, hip(at(twist=6, lean=6, py=-1))), (2, fire), (3, kick_), (3, back), (3, at()))
-    # FOLLOW SHOT (the double tap): the gun is already up
-    KV["follow"] = keys((0, kick_), (2, fire), (3, kick_), (3, back), (3, at()))
     # LOW DRAW: drops to a crouch as she draws and shoots low, at the knees
     lpre = holster(at(py=-10, lean=14, twist=-10, nhp=24, nkn=56, fhp=44, fkn=74))
     lfire = at(py=-12, lean=16, twist=24, spin=8, nhp=24, nkn=60, fhp=46, fkn=78)
@@ -181,6 +179,20 @@ def build(F):
     r2 = at(py=-10, lean=34, px=12, nhp=30, nkn=60, fhp=0, fkn=30)
     r2 = arm(arm(r2, "f", 34, 34, bend=40), "n", 32, 30, bend=40)
     KV["redwolf"] = keys((0, kick_), (3, r0), (3, r1), (3, r2), (12, at()))
+
+    # DOUBLE TAP (the auto-double): drawn, two shots, holstered
+    KV["dtap"] = keys((2, pre), (2, hip(at(twist=6, lean=6, py=-1))), (2, fire), (2, kick_), (2, fire),
+                      (3, kick_), (3, back), (3, at()))
+    # TRIPLE BURST (linker): drawn low from a crouch and the burst walks up the body as
+    # she rises: knees, stomach, face
+    mfire = at(py=-6, lean=8, twist=24, spin=8, nhp=12, nkn=30, fhp=24, fkn=40)
+    mfire = guard(gun(arm(mfire, "n", 22, 50, z=6, bend=8), 1.0), "f", 10, 56)
+    hfire = aim(at(twist=26, spin=8, lean=0, px=2, py=1), y=72, x=21)
+    rec = lambda q: dict(q, head=q["head"] - 3)
+    KV["burst"] = keys((3, lpre), (2, lfire), (2, rec(lfire)), (3, mfire), (2, rec(mfire)), (3, hfire),
+                       (3, rec(hfire)), (3, back), (4, at()))
+    # KNEE BARRAGE (linker): the clinch, three knees, the last one rising to the chest
+    KV["knees"] = keys((4, k0), (3, k1), (3, k0), (3, k1), (3, k0), (3, dict(k1, nhp=k1["nhp"] + 12, py=k1["py"] + 2)), (10, at()))
 
     # ------------------------------------------------------------ Fatality: EXECUTION
     # grabs them, spins them round, stamps the back of a knee so they drop facing away,
@@ -220,9 +232,18 @@ def build(F):
         M("jknee",     "jB jA",             KV["jknee"],     11, 1, 15, 0, 0, 0, "FLYING KNEE"),
         # the sidearm: punch damage, scaled in combos like everything else
         M("quick",     "bY cross>Y",        KV["quick"],     19, 1, 8, 0, -4, 0, "QUICK DRAW", box=GUNBOX, shot=True),
-        M("follow",    "quick>Y",           KV["follow"],    19, 1, 7, 0, -4, 0, "DOUBLE TAP", box=GUNBOX, shot=True),
         M("lowdraw",   "dY",                KV["lowdraw"],   19, 2, 8, 0, -6, 0, "LOW DRAW", box=GUNBOX, shot=True),
-        M("redwolf",   "quick>X follow>X",  KV["redwolf"],   9, 1, 16, 3, -10, 8, "RED WOLF", box=(14, 12, 18, 10)),
+        M("redwolf",   "quick>X",           KV["redwolf"],   9, 1, 16, 3, -10, 8, "RED WOLF", box=(14, 12, 18, 10)),
+        # the combo grammar: auto-doubles (a plain button after an opener or a linker)
+        M("ad_y",      "aY",                KV["dtap"],      19, 1, 5, 0, -2, 2, "DOUBLE TAP", box=GUNBOX, shot=True,
+          kind=F.KIND_AUTO, hits=[2, 4]),
+        F.AD("X", KV["cross"],    6, 0, 6, "DOUBLE CROSS"),
+        F.AD("B", KV["knee"],     11, 1, 6, "DOUBLE KNEE"),
+        F.AD("A", KV["bodykick"], 12, 1, 6, "DOUBLE KICK"),
+        # linkers: three hits each
+        M("burst",     "bX",                KV["burst"],     19, 1, 5, 0, -2, 5, "TRIPLE BURST", box=GUNBOX, shot=True,
+          kind=F.KIND_LINK, hits=[1, 3, 5], levels=[2, 1, 0]),
+        M("knees",     "bB",                KV["knees"],     11, 1, 5, 0, -2, 3, "KNEE BARRAGE", kind=F.KIND_LINK, hits=[1, 3, 5]),
         # the Fatality's pieces: no input, the script plays them
         M("fat_grab",  "", KV["fat_grab"],  9, 9, 0, 0, 0, 0, "-"),
         M("fat_kick",  "", KV["fat_kick"],  12, 9, 0, 0, 0, 0, "-"),
