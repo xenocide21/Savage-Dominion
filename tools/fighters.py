@@ -386,18 +386,48 @@ def build_balls(ch):
 # inputs: "Y" "X" "B" "A" "L" with an optional direction prefix f (toward) b (away)
 #   d (down / crouching) or j (in the air); "jab>X" = press X during the jab to chain
 #   into this move (a string / combo).  Hit levels: 0 high, 1 mid, 2 low, 9 throw.
-# Reactions: 0 stagger, 1 knockdown (as a combo ender, 8+ hits), 2 launch (6+ hits),
+# Reactions: 0 stagger, 1 knockdown (as a combo ender, 4+ hits), 2 launch (4+ hits),
 #   3 knockdown always (sweeps); otherwise a stagger.  Airborne targets always go down.  Hit joints: 3 head, 6/9 hands,
 #   8 far elbow, 11 knee, 12/15 feet.
 def P(**kw): return kw
 
 GAME_SPEED = 1.32       # MMA pace: every attack / walk cycle plays this much faster
 
-def M(name, inputs, keys, hj, lvl, dmg, react=0, adv=-4, step=3, label=None, box=None, shot=False):
+# combo roles (the Killer Instinct structure): any basic strike OPENS a combo; after an opener
+# or a linker a plain button is that button's AUTO-DOUBLE (two hits); LINKERS are each fighter's
+# multi-hit weapon moves; ENDERS (knockdowns, launchers, sweeps) finish it
+KIND_OPEN, KIND_AUTO, KIND_LINK, KIND_END = 0, 1, 2, 3
+
+def M(name, inputs, keys, hj, lvl, dmg, react=0, adv=-4, step=3, label=None, box=None, shot=False, hits=None, kind=None, levels=None):
     """box: this move's hitbox (back, front, down, up) around the striking joint,
-    in game units, to override the default for its kind (see hit_box)"""
+    in game units, to override the default for its kind (see hit_box).
+    hits: for a multi-hit move, the indices of the keyframes where each blow lands (2 or 3).
+    kind: combo role (KIND_*); by default enders are the moves that knock down or launch"""
+    if kind is None: kind = KIND_END if react in (1, 2, 3) else KIND_OPEN
     return dict(name=name, inputs=inputs.split(), keys=keys, hj=hj, lvl=lvl, dmg=dmg,
-                react=react, adv=adv, step=step, label=label or name.upper(), box=box, shot=shot)
+                react=react, adv=adv, step=step, label=label or name.upper(), box=box, shot=shot,
+                hits=hits, kind=kind, levels=levels)
+
+def double(kv, hit=1, re=3, again=3):
+    """-> (keys, hits): an AUTO-DOUBLE made from a single strike: it lands, pulls back to
+    the wind-up and lands again, then recovers as the original did"""
+    k = list(kv)
+    return k[:hit + 1] + [(re, k[hit - 1][1]), (again, k[hit][1])] + k[hit + 1:], [hit, hit + 2]
+
+def AD(btn, kv, hj, lvl, dmg, label, hit=1, **kw):
+    """an auto-double move for button btn (Y X B A) from the strike kv"""
+    ks, hits = double(kv, hit)
+    return M("ad_" + btn.lower(), "a" + btn, ks, hj, lvl, dmg, 0, -2, 2, label, kind=KIND_AUTO, hits=hits, **kw)
+
+def hit_windows(ch, mv, keys):
+    """-> [(start, end)] anim frames of each hit: the reach-based active window for a single
+    hit, or a short window around each named keyframe of a multi-hit move"""
+    if not mv.get("hits"):
+        return [active_window(ch, keys, mv["hj"])]
+    ends = []; t = 0
+    for d, _ in keys:
+        t += int(d); ends.append(t - 1)
+    return [(max(0, ends[k] - 1), ends[k] + 2) for k in mv["hits"]]
 
 # ---- shared keyframe library (fighters re-use these with their own inputs) ----
 K = {}
@@ -821,7 +851,7 @@ def fin_script(ch, base, ms):
 
 LOOPING = {"idle", "walkf", "walkb", "sidestep", "win", "dizzy"}   # (v_*: held on the last frame)
 BTN = {"Y": 1, "X": 2, "B": 3, "A": 4, "L": 5}
-DIRC = {"": 0, "f": 1, "b": 2, "d": 3, "j": 4}
+DIRC = {"": 0, "f": 1, "b": 2, "d": 3, "j": 4, "a": 5}     # a: the auto-double for that button
 BTNPAD = {"Y": "PAD_Y", "X": "PAD_X", "B": "PAD_B", "A": "PAD_A", "L": "PAD_L"}
 DIRPAD = {"": "0", "f": "PAD_RIGHT", "b": "PAD_LEFT", "d": "PAD_DOWN"}
 MAXMOVES = 32
@@ -844,7 +874,7 @@ def move_table(ch):
 
 def legend_inputs(m, ms):
     lab = {x["name"]: x["label"].title() for x in ms}
-    nice = {"f": "->", "b": "<-", "d": "Down+", "j": "Air "}
+    nice = {"f": "->", "b": "<-", "d": "Down+", "j": "Air ", "a": "Auto-double: "}
     out = []
     for inp in m["inputs"]:
         if ">" in inp:
@@ -962,13 +992,19 @@ def main():
               "Weapons: every fighter carries a signature weapon that can't be dropped or",
               "knocked away.  Weapon moves sit in the normal combo chains and reach a little",
               "further than punches and kicks.", "",
-              "Combos: when a hit connects, ANY ground move can cancel into any other",
-              "(each move up to 3 times per combo), so mix strings and cancels for long",
-              "combos.  Damage grows with every hit: single hits are weak, big combos",
-              "are devastating.  Knockdowns only happen as combo enders (8+ hits),",
-              "launchers (6+ hits), sweeps, throws, or when the target is in the air.",
-              "Every hit draws blood.",
-              "COMBO BREAKER: press L while being hit (3rd hit onward), once per round.", "",
+              "Combos (the Killer Instinct structure): any basic strike is an OPENER.",
+              "When it connects, a plain button (Y, X, B or A) cancels into that button's",
+              "AUTO-DOUBLE (two hits).  Doubles and LINKERS (each fighter's three-hit",
+              "specials, marked below) cancel into each other, and anything but an opener",
+              "into an ENDER: opener, double, linker, double, linker ... ender.  A move",
+              "can't cancel into itself, and every repeat of a move in the same combo hits",
+              "softer and staggers less, so mashing one button runs dry within a few",
+              "repeats while mixing buttons keeps a combo going.  Damage grows with every hit:",
+              "single hits are weak, big combos are devastating.  Knockdowns: enders",
+              "knock down and launchers launch from the 4th hit of a combo on; sweeps,",
+              "throws and hits on an airborne target always do.  Every hit draws blood.",
+              "COMBO BREAKER: press L while caught in an auto-double or a linker (not",
+              "an opener or an ender), once per round.", "",
               "FATALITIES: when the KO would decide the match, the loser is left dizzy at a",
               "sliver of health for 5 seconds (FINISH THEM!).  Get close and enter your",
               "fighter's Fatality code (one press each, in order, quickly).  The victim is",
@@ -996,13 +1032,22 @@ def main():
             total = sum(d for d, _ in kk)
             if mv["lvl"] == 9:
                 a0s = kk[0][0]; a1s = a0s + 2
+                wins = [(a0s, a1s)]
             else:
-                a0s, a1s = active_window(ch, kk, mv["hj"])
+                wins = hit_windows(ch, mv, kk)
+                a0s, a1s = wins[0][0], wins[-1][1]
+            assert 1 <= len(wins) <= 3, mv["name"]
             air = is_air(mv)
             rec.append((len(base) + mi, a0s, a1s, mv["lvl"], min(60, int(mv["dmg"] * ch["power"])), mv["react"],
                         1 if air else 0, mv["adv"] & 0xFF, mv["step"], mv["hj"] * 3, total,
                     (MVF_CANCEL if mv["lvl"] != 9 and not air else 0) | (MVF_SHOT if mv.get("shot") else 0))
-                       + tuple(v & 0xFF for v in hit_box(mv, J, a0s, a1s, air)))
+                       + tuple(v & 0xFF for v in hit_box(mv, J, a0s, a1s, air))
+                       + tuple(v for w in (wins + [(0, 0)] * (3 - len(wins))) for v in w)
+                       + (len(wins), mv.get("kind", 0))
+                       + tuple((list(mv.get("levels") or []) + [255] * 3)[:3]) + (0,) * 5)
+            assert len(rec[-1]) == 32
+            if mv["lvl"] != 9 and not mv.get("hits"):
+                rec[-1] = (rec[-1][0], wins[0][0], wins[0][1]) + rec[-1][3:]
         open(os.path.join(OUT, name + "_frames.bin"), "wb").write(frames)
         # each animation sits whole inside one bank; different ones may be in different banks
         for ai, (off, n) in enumerate(atab):
@@ -1048,7 +1093,7 @@ def main():
         tab = move_table(ch)
         for e in tab: asm.append('    .byte %d, %d, %d, %d' % e)
         asm.append('    .byte 0, 0, 0, 0')
-        ground = [(m, inp) for m in ms for inp in m["inputs"] if ">" not in inp and not inp.startswith("j")]
+        ground = [(m, inp) for m in ms for inp in m["inputs"] if ">" not in inp and inp[:-1] in ("", "f", "b", "d")]
         pool = [ground[i % len(ground)] for i in range(16)]
         asm.append('%s_ai: .word ' % name + ", ".join("%s|%s" % (BTNPAD[inp[-1]], DIRPAD[inp[:-1]]) for _, inp in pool))
         chainbtn = []
@@ -1066,7 +1111,9 @@ def main():
         legend.append("| Move | Input | Hits | Notes |")
         legend.append("|---|---|---|---|")
         for m in [m for m in ms if m["inputs"]]:
-            note = {0: "", 1: "knockdown as a combo ender (8+ hits)", 2: "launcher in combos (6+ hits)", 3: "knockdown"}[m["react"]]
+            note = {0: "", 1: "ender: knockdown (4+ hit combo)", 2: "ender: launcher (4+ hit combo)", 3: "knockdown"}[m["react"]]
+            if m.get("kind") == KIND_AUTO: note = "auto-double, 2 hits"
+            if m.get("kind") == KIND_LINK: note = "LINKER, 3 hits" + (" (low, mid, high)" if m.get("levels") == [2, 1, 0] else "")
             if m["lvl"] == 9: note = "throw (unblockable, close)"
             if m.get("shot"): note = ("pistol, medium-close range; " + note).rstrip("; ")
             legend.append("| %s | %s | %s | %s |" % (m["label"].title(), " / ".join(legend_inputs(m, ms)),

@@ -9,9 +9,9 @@ Builds (into build/):
   scen_map.bin     32 x 32 BG2 map
   line_tiles.bin   BG1 4bpp tiles: the roster (up to six) facing the camera (palettes 2-7)
   line_map.bin     32 x 32 BG1 map
-  menu_pal.bin     CGRAM 0..127 for the menu display (BG3 text/logo, scenery, fighters)
+  menu_pal.bin     CGRAM 0..143 for the menu display (BG3 text/logo, scenery, fighters)
   menu_sky.bin     HDMA table: backdrop colour per 2 lines (black to blood red)
-  menu_obj.bin     OBJ tiles: embers
+  menu_obj.bin     OBJ tiles: embers, and the move list's button / d-pad icons
 and preview/splash.png.
 """
 import os, sys, math, random
@@ -341,12 +341,61 @@ def make_lineup():
                     pidx[X, Y] = k
     return idx, palimg
 
+# ------------------------------------------------------------------ move list icons
+# 8x8 OBJ tiles in OBJ palette 0 (colours 4..15; the embers use 1..3), drawn like a
+# SNES pad: round face buttons in their colours with dark letters, grey shoulder
+# buttons, and one arm of the black d-pad with its arrow for a direction.
+# In movelist.bin an icon is a byte $80 + its index in ICONS.
+ICONS = ["Y", "X", "B", "A", "L", "R", "right", "left", "down", "up"]
+ICON_T0 = 2                     # OBJ tile of the first icon (the ember is 0, 1, 16, 17)
+OBJPAL = {1: (150, 30, 10), 2: (240, 110, 30), 3: (255, 220, 140),      # embers
+          4: (26, 22, 28),                                               # outline / letters
+          5: (40, 168, 72), 6: (44, 86, 214), 7: (224, 40, 48), 8: (246, 202, 44),   # Y X A B
+          9: (250, 250, 250),                                            # shine
+          10: (30, 30, 34), 11: (200, 200, 210),                          # d-pad, its arrow
+          12: (196, 196, 202), 13: (70, 70, 78)}                         # shoulder, its letter
+FACE = {"Y": 5, "X": 6, "A": 7, "B": 8}
+LETTERS = {"Y": ["1..1", "1..1", ".11.", ".11.", ".11."], "X": ["1..1", "1..1", ".11.", "1..1", "1..1"],
+           "A": [".11.", "1..1", "1111", "1..1", "1..1"], "B": ["111.", "1..1", "111.", "1..1", "111."],
+           "L": ["1...", "1...", "1...", "1...", "1111"], "R": ["111.", "1..1", "111.", "1.1.", "1..1"]}
+def icon_pixels(name):
+    px = [[0] * 8 for _ in range(8)]
+    if name in FACE:
+        for y in range(8):
+            for x in range(8):
+                if (x - 3.5) ** 2 + (y - 3.5) ** 2 <= 16.5: px[y][x] = FACE[name]
+        for y, row in enumerate(LETTERS[name]):
+            for x, c in enumerate(row):
+                if c == "1": px[y + 2][x + 2] = 4
+    elif name in ("L", "R"):
+        for y in range(1, 8):
+            for x in range(8):
+                if not ((y in (1, 7)) and x in (0, 7)): px[y][x] = 12
+        for y, row in enumerate(LETTERS[name]):
+            for x, c in enumerate(row):
+                if c == "1": px[y + 2][x + 2] = 13
+    else:   # the right arm of the d-pad, turned to face its way
+        for y in range(8):
+            for x in range(8):
+                if not (x == 7 and y in (0, 7)): px[y][x] = 10
+        for x, (y0, y1) in ((2, (1, 6)), (3, (2, 5)), (4, (3, 4))):
+            for y in range(y0, y1 + 1): px[y][x] = 11
+        rot = {"right": 0, "down": 1, "left": 2, "up": 3}[name]
+        for _ in range(rot):
+            px = [[px[7 - x][y] for x in range(8)] for y in range(8)]    # 90 degrees clockwise
+    return px
+
+def icon(name): return chr(0x80 + ICONS.index(name))
+DIRICON = {"f": icon("right"), "b": icon("left"), "d": icon("down"), "j": icon("up")}
+def input_icons(inp):
+    """'bY' -> d-pad left + Y"""
+    return DIRICON.get(inp[:-1], "") + icon(inp[-1])
+
 ML_ROWS = 26
 def movelist_text(ch):
     """one fighter's move list as 26 rows of 32 characters"""
     ms = F.moves_for(ch)
     lab = {m["name"]: m["label"] for m in ms}
-    nice = {"": "", "f": "->", "b": "<-", "d": "DN+", "j": "AIR "}
     rows = []
     def put(t): rows.append(t[:32].ljust(32))
     title = "%s - %s" % (ch["name"], ch.get("styleName", "").upper())
@@ -355,32 +404,36 @@ def movelist_text(ch):
     put(" MOVE              INPUT")
     for m in ms:
         if not m["inputs"]: continue            # script-only (Fatality pieces)
+        if m["inputs"][0].startswith("a"): continue     # auto-doubles: one line below
         prim = [i for i in m["inputs"] if ">" not in i]
         chain = [i for i in m["inputs"] if ">" in i]
         inp = ""
         if prim:
-            i = prim[0]; inp = nice[i[:-1]] + i[-1]
+            inp = input_icons(prim[0])
         if chain:
             fr, bt = chain[0].split(">")
-            c = "%s>%s" % (fr.upper()[:8], bt)
+            c = "%s>%s" % (lab.get(fr, fr).split()[0][:6], icon(bt))
             inp = (inp + " " + c).strip() if len(inp) + len(c) < 13 else (inp or c)
         mark = {0: "", 1: "*", 2: "^", 3: "*"}[m["react"]]
         if m["lvl"] == 9: mark = ""
+        if m.get("kind") == F.KIND_LINK: mark = "+"
         put(" " + (m["label"][:16] + mark).ljust(18) + inp)
+    put(" AUTO-DOUBLE       " + "".join(icon(b) for b in "YXBA") + " AFTER")
     fin = F.FINISHERS[F.key(ch)]
-    code = " ".join({"F": "->", "B": "<-", "D": "DN", "Y": "Y", "X": "X", "Bk": "B", "A": "A", "L": "L"}[t] for t in fin["seq"].split())
+    code = "".join({"F": icon("right"), "B": icon("left"), "D": icon("down"), "U": icon("up"), "Y": icon("Y"), "X": icon("X"),
+                    "Bk": icon("B"), "A": icon("A"), "L": icon("L"), "R": icon("R")}[t] for t in fin["seq"].split())
     while len(rows) < 21: put("")
     put(" FATALITY: " + fin["title"])
     put("   " + code + "  (ON DIZZY FOE)")
-    put(" X>Y: PRESS Y DURING X  * DOWN")
-    put(" ^ LAUNCH   L: BREAKER WHEN HIT")
+    put("+LINKER *DOWN ^LAUNCH  %s>%s CHAIN" % (icon("X"), icon("Y")))
+    put(" %s BREAKER VS DOUBLES, LINKERS" % icon("L"))
     while len(rows) < ML_ROWS: put("")
     assert len(rows) == ML_ROWS, (ch["name"], len(rows))
     out = bytearray()
     for r in rows:
         for c in r.upper():
             o = ord(c)
-            out.append(o if 32 <= o < 96 else 32)
+            out.append(o if 32 <= o < 96 or 0x80 <= o < 0x80 + len(ICONS) else 32)
     return bytes(out)
 
 def main():
@@ -405,7 +458,7 @@ def main():
     open(os.path.join(OUT, "line_tiles.bin"), "wb").write(b"".join(ftiles))
     open(os.path.join(OUT, "line_map.bin"), "wb").write(b"".join(bytes([w & 0xFF, w >> 8]) for w in fmap))
     # palettes
-    cg = [0] * 128
+    cg = [0] * 144
     cg[0] = c5(30, 12, 50)
     for p, cols in BG3PAL.items():
         for i, c in enumerate(cols): cg[p * 4 + 1 + i] = c5(*c)
@@ -413,6 +466,7 @@ def main():
     for ci, ch in enumerate(F.ROSTER[:6]):
         fp = F.palettes(ch)[0]
         for i in range(1, 16): cg[(2 + ci) * 16 + i] = fp[i]
+    for i, c in OBJPAL.items(): cg[128 + i] = c5(*c)
     open(os.path.join(OUT, "menu_pal.bin"), "wb").write(b"".join(bytes([c & 0xFF, c >> 8]) for c in cg))
     # sky gradient: HDMA mode 3 to CGADD (CGADD, CGADD, CGDATA, CGDATA), 2 lines per entry
     sky = bytearray(); skyc = []
@@ -439,6 +493,9 @@ def main():
     # OBJ tiles go to name rows: tile 0,1 (row 0) and 16,17 (row 1)
     objv = bytearray(32 * 32)
     objv[0:64] = obj[0:64]; objv[16 * 32:16 * 32 + 64] = obj[64:128]
+    for k, nm in enumerate(ICONS):
+        t = ICON_T0 + k
+        objv[t * 32:t * 32 + 32] = tile4([v for row in icon_pixels(nm) for v in row])
     open(os.path.join(OUT, "menu_obj.bin"), "wb").write(bytes(objv))
     # preview composite
     prev = Image.new("RGB", (256, 224))

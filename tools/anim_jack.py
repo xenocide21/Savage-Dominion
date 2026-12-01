@@ -173,6 +173,18 @@ def build(F):
     q1 = arm(arm(q1, "f", 28, 72, bend=60), "n", 26, 68, bend=60)
     KJ["jknee"] = keys((3, q0), (3, q1), (10, at(**TUCK)))
 
+    # ------------------------------------------------------------ linkers
+    # BRASS FLURRY: the knuckle-dustered rear fist three times: cross to the face, a short
+    # hook into the ribs, and an uppercut up through the chin
+    bf0 = arm(at(py=-6, lean=16, twist=-8), "n", 12, 56, bend=100); bf0 = guard(bf0, "f", 18, 62)
+    bf1 = at(py=-10, lean=26, twist=30, spin=8, px=4)
+    bf1 = arm(bf1, "n", 32, 50, z=0, bend=70); bf1 = guard(bf1, "f", 14, 60)
+    KJ["brass"] = keys((3, c0), (3, c1), (3, bf0), (3, bf1), (3, u0), (3, u1), (12, at()))
+    # KNEE BARRAGE: holds the neck and drives the knee in three times, the last one higher
+    k2 = at(lean=-10, px=7, py=3, nhp=118, nkn=124, nan=40, fkn=10)
+    k2 = arm(arm(k2, "f", 28, 60, bend=60), "n", 26, 58, bend=60)
+    KJ["knees"] = keys((4, k0), (3, k1), (3, k0), (3, k1), (3, k0), (3, k2), (10, at()))
+
     # ------------------------------------------------------------ Fatality: TEN COUNT
     # The opponent is on their knees in front of him (kneeling victim's head about
     # (28, 52) at the finisher distance).  He takes a fistful of the back of the head
@@ -217,6 +229,14 @@ def build(F):
         M("lowkick",  "dB cross>B", KJ["lowkick"],  15, 2, 9, 0, -2, 2, "CALF KICK"),
         M("stomp",    "dA",         KJ["stomp"],    15, 2, 12, 3, -14, 1, "SHIN STOMP"),
         M("throw",    "L",          KJ["throw"],    6, 9, 24, 1, 0, 0, "CLINCH TOSS"),
+        # the combo grammar: auto-doubles (a plain button after an opener or a linker)
+        F.AD("Y", KJ["jab"],   9, 0, 5, "DOUBLE JAB"),
+        F.AD("X", KJ["cross"], 6, 0, 7, "ONE-TWO BRASS"),
+        F.AD("B", KJ["knee"],  11, 1, 6, "DOUBLE KNEE"),
+        F.AD("A", KJ["teep"],  15, 1, 6, "DOUBLE TEEP"),
+        # linkers: three hits each
+        M("brass",    "bY",         KJ["brass"],    6, 0, 6, 0, -2, 3, "BRASS FLURRY", kind=F.KIND_LINK, hits=[1, 3, 5], levels=[0, 1, 0]),
+        M("knees",    "fB",         KJ["knees"],    11, 1, 5, 0, -2, 3, "KNEE BARRAGE", kind=F.KIND_LINK, hits=[1, 3, 5]),
         M("jpunch",   "jY jX",      KJ["jpunch"],   6, 1, 14, 0, 0, 0, "AIR HAMMER"),
         M("jknee",    "jB jA",      KJ["jknee"],    11, 1, 15, 0, 0, 0, "FLYING KNEE"),
         # the Fatality's pieces: no input, the script plays them

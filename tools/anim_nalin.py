@@ -136,6 +136,14 @@ def build(F):
     k0 = arm(arm(at(lean=6, px=2), "f", 30, 72, bend=40), "n", 28, 70, z=4, bend=40)
     k1 = arm(arm(ab(at(lean=-14, px=5, py=3, spin=24), nhp=112, nkn=124), "f", 26, 62, bend=70), "n", 24, 60, z=4, bend=70)
     KV["knee"] = keys((3, k0), (3, k1), (3, k1), (9, hg(at())))
+    # GUARD STORM (linker): the steel-banded rear elbow three times: across the face, down
+    # into the collarbone and ribs, and across the face again
+    eb = arm(at(twist=40, spin=14, lean=22, px=5, py=-4, nan=20), "n", 22, 54, elbow=(30, 58))
+    eb = arm(eb, "f", 14, 66, bend=120)
+    KV["guards"] = keys((3, e0), (3, e1), (3, e0), (3, eb), (3, e0), (3, e1), (9, hg(at())))
+    # KNEE STORM (linker): she keeps the clinch and knees three times, the last one high
+    k2 = arm(arm(ab(at(lean=-20, px=6, py=4, spin=24), nhp=124, nkn=124), "f", 26, 66, bend=70), "n", 24, 64, z=4, bend=70)
+    KV["knees"] = keys((3, k0), (3, k1), (3, k0), (3, k1), (3, k0), (3, k2), (9, hg(at())))
     # sweep: the rear leg scythes the lead ankle out from under them
     w1 = leg(at(spin=34, twist=10, lean=12, py=-6, px=2), "n", 32, 4, bend=4)
     KV["sweep"] = keys((3, hg(at(spin=16, py=-3))), (3, dict(w1, nan=S["nan"] + 30)), (10, hg(at(py=-2))))
@@ -183,6 +191,15 @@ def build(F):
         M("knee",       "fB elbow>B",       KV["knee"],       11, 1, 15, 2, -8, 4, "KHAO TRONG"),
         M("sweep",      "dA",               KV["sweep"],      12, 2, 12, 3, -12, 2, "SWEEP"),
         M("throw",      "L",                KV["throw"],      6, 9, 24, 1, 0, 0, "PLUM CLINCH"),
+        # the combo grammar: auto-doubles (a plain button after an opener or a linker)
+        F.AD("Y", KV["jab"],        9, 0, 5, "DOUBLE JAB"),
+        F.AD("X", KV["elbow"],      5, 0, 7, "DOUBLE SOK", box=GUARD),
+        F.AD("B", KV["teep"],       15, 1, 5, "DOUBLE TEEP"),
+        F.AD("A", KV["roundhouse"], 12, 1, 6, "DOUBLE TE"),
+        # linkers: three hits each
+        M("guards",     "fY",               KV["guards"],     5, 0, 6, 0, -2, 4, "GUARD STORM", box=GUARD, kind=F.KIND_LINK,
+          hits=[1, 3, 5], levels=[0, 1, 0]),
+        M("knees",      "bB",               KV["knees"],      11, 1, 5, 0, -2, 4, "KNEE STORM", kind=F.KIND_LINK, hits=[1, 3, 5]),
         M("jelbow",     "jY jX",            KV["jelbow"],     5, 1, 14, 0, 0, 0, "AIR ELBOW", box=GUARD),
         M("jknee",      "jB jA",            KV["jknee"],      11, 1, 16, 0, 0, 0, "FLYING KNEE"),
         # the Fatality's pieces: no input, the script plays them

@@ -13,6 +13,7 @@ SC_MENU    = 4
 SC_OPTIONS = 5
 SC_RECORDS = 6
 SC_MOVES   = 7
+ML_ICON_T0 = 2          ; OBJ tile of the first move list icon (tools/menu_art.py ICON_T0)
 
 GM_TOURN = 0
 GM_VS    = 1
@@ -100,7 +101,7 @@ enterMenuDisplay:
         sta     BG12NBA
         lda     #$05
         sta     BG34NBA
-        lda     #$63
+        lda     #$03                    ; OBJ 8x8 (move list icons) / 16x16 (embers), tiles at $6000
         sta     OBSEL
         lda     #$17
         sta     TM
@@ -299,7 +300,7 @@ fadeApply:
         and     #$00FF
         rts
 grpStart: .word 1, 5, 9, 13, 17, 33, 49, 65, 81, 97, 113, 129
-grpCount: .word 3, 3, 3, 3, 15, 15, 15, 15, 15, 15, 15, 3
+grpCount: .word 3, 3, 3, 3, 15, 15, 15, 15, 15, 15, 15, 15
 
 ; A = level: all groups
 fadeAll:
@@ -396,6 +397,10 @@ emberInit:
         inx
         cpx     #544
         bne     :-
+        lda     #$AAAA                  ; ...but the embers (sprites 0..11) are large (16x16)
+        sta     oamBuf+512
+        lda     #$00AA
+        sta     oamBuf+514
         ldx     #0
 @e:     jsr     rngStep
         lda     rng
@@ -1551,12 +1556,48 @@ toMoves:
         ldx     #32 * 2                 ; row 1
         lda     #26 * 32
         sta     tmp2
+        lda     #NEMBER * 4             ; icons: sprites after the embers
+        sta     tmp3
 @c:     phx
         tyx
         lda     f:movelists,x
         plx
         and     #$00FF
+        cmp     #$80
+        bcc     @txt
+        ; an icon ($80 + n): a sprite of OBJ tile ML_ICON_T0 + n over a blank cell
+        phy
+        ldy     tmp3
         sec
+        sbc     #$80 - ML_ICON_T0
+        MA8
+        sta     oamBuf+2,y
+        lda     #$30                    ; priority 3, palette 0
+        sta     oamBuf+3,y
+        MA16
+        txa
+        and     #$003F
+        asl     a
+        asl     a                       ; column * 8
+        MA8
+        sta     oamBuf,y
+        MA16
+        txa
+        and     #$FFC0
+        lsr     a
+        lsr     a
+        lsr     a                       ; row * 8
+        dec     a                       ; (sprites show a line lower)
+        MA8
+        sta     oamBuf+1,y
+        MA16
+        tya
+        clc
+        adc     #4
+        sta     tmp3
+        ply
+        lda     #32                     ; blank text cell
+@txt:   sec
         sbc     #32
         ora     #$2000
         cpx     #(3 + 1) * 32 * 2       ; rows 1..3: title + header in gold

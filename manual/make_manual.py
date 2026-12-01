@@ -27,9 +27,51 @@ cellb = ParagraphStyle("cb", parent=cell, fontName="SB")
 bul = ParagraphStyle("bu", parent=body, leftIndent=8, bulletIndent=0, spaceAfter=2)
 H2 = ParagraphStyle("h2", fontName="SB", fontSize=8.2, leading=10, textColor=PURP, spaceBefore=3, spaceAfter=2)
 
+# pad icons (the same art as the in-game move list): face buttons in their colours, shoulder
+# buttons, and one arm of the d-pad with its arrow for a direction
+import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
+from PIL import Image as _Img
+import menu_art as _MA
+ICON_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "art", "icons")
+os.makedirs(ICON_DIR, exist_ok=True)
+from PIL import ImageDraw as _Dr, ImageFont as _Fn
+def _make_icon(nm, S=96):
+    """smooth print versions of the in-game icons (same colours)"""
+    im = _Img.new("RGBA", (S, S), (0, 0, 0, 0)); d = _Dr.Draw(im)
+    pal = lambda i: _MA.OBJPAL[i] + (255,)
+    dark = lambda c, k=0.62: tuple(int(v * k) for v in c[:3]) + (255,)
+    fnt = _Fn.truetype(D + "DejaVuSansCondensed-Bold.ttf", int(S * 0.56))
+    def letter(t, col):
+        b = d.textbbox((0, 0), t, font=fnt)
+        d.text(((S - (b[2] - b[0])) / 2 - b[0], (S - (b[3] - b[1])) / 2 - b[1]), t, font=fnt, fill=col)
+    if nm in _MA.FACE:
+        c = pal(_MA.FACE[nm])
+        d.ellipse((2, 2, S - 3, S - 3), fill=dark(c, 0.7))
+        d.ellipse((6, 4, S - 7, S - 9), fill=c)
+        letter(nm, dark(c, 0.45))
+    elif nm in ("L", "R"):
+        d.rounded_rectangle((2, 14, S - 3, S - 12), radius=16, fill=dark(pal(12), 0.75))
+        d.rounded_rectangle((4, 14, S - 5, S - 16), radius=14, fill=pal(12))
+        letter(nm, pal(13))
+    else:
+        arm = _Img.new("RGBA", (S, S), (0, 0, 0, 0)); a = _Dr.Draw(arm)
+        a.rounded_rectangle((0, 10, S - 4, S - 11), radius=12, fill=pal(10))
+        a.rectangle((0, 10, 20, S - 11), fill=pal(10))
+        a.polygon([(S * 0.36, S * 0.28), (S * 0.36, S * 0.72), (S * 0.68, S * 0.5)], fill=(150, 150, 160, 255))
+        im = arm.rotate({"right": 0, "up": 90, "left": 180, "down": 270}[nm])
+    im.save(os.path.join(ICON_DIR, nm + ".png"))
+for _nm in _MA.ICONS: _make_icon(_nm)
+def _ic(nm, sz=8.5):
+    return '<img src="%s" width="%.1f" height="%.1f" valign="-1.5"/>' % (os.path.join(ICON_DIR, nm + ".png"), sz, sz)
 def arrows(s):
-    s = s.replace("->", "→").replace("<-", "←").replace("Down+", "↓+").replace("Down ", "↓ ").replace("Down", "↓")
-    return s
+    """an input as pad icons: '<-Y / after Cross: X' -> d-pad left, Y / after Cross: X"""
+    s = s.replace("->", "\x01right\x02").replace("<-", "\x01left\x02")
+    s = re.sub(r"Down\+?\s?", "\x01down\x02", s)
+    s = re.sub(r"(?<![A-Za-z])Up\+?\s?", "\x01up\x02", s)
+    s = re.sub(r"(?<![A-Za-z])([YXBALR])(?![A-Za-z])", "\x01\\1\x02", s)
+    s = re.sub(r"\s*\x01(\w+)\x02\s*(?=\x01)", lambda m: "\x01%s\x02" % m.group(1), s)   # no gaps inside a sequence
+    return re.sub(r"\x01(\w+)\x02", lambda m: _ic(m.group(1)), s)
 
 pages = []   # list of callables(c)
 def page(title=None):
@@ -83,7 +125,8 @@ def parse_moves():
                 fin = (cs[0].replace("**FATALITY: ", "").replace("**", ""), cs[1]); continue
             note = cs[3]
             gun = "pistol" in note
-            note = ("ender" if "ender" in note else "launcher" if "launcher" in note else "throw" if note.startswith("throw") else
+            note = ("linker" if "LINKER" in note else "double" if "auto-double" in note else
+                    "launcher" if "launcher" in note else "ender" if "ender" in note else "throw" if note.startswith("throw") else
                     "knockdown" if "knockdown" in note else "")
             if gun: note = ("pistol " + note).strip()
             rows.append((cs[0], cs[1], cs[2], note))
@@ -132,7 +175,7 @@ def welcome(c, n):
              P("Each fighter has their own fighting style, their own moves and a <b>signature weapon</b> that never leaves them. You can win with patience, with speed, or with one huge combo."),
              P("Highlights", H2),
              B("<b>Polygon fighters</b> drawn live, every frame, by the Super FX (GSU-2) chip."),
-             B("<b>Signature weapons</b> worked into each fighter's combos: Jack's brass knuckles, Vera's pistol."),
+             B("<b>Signature weapons</b> worked into each fighter's combos: Jack's brass knuckles, Vera's pistol, Luna's razor, Nalin's steel guards."),
              B("<b>Blood on every hit</b>, splatter that stays, and a pool spreading under the dead."),
              B("<b>Combos that grow</b> from TRIPLE all the way to <b>ULTRA</b> (21+ hits). Single hits are weak; big combos win rounds."),
              B("<b>FINISH THEM:</b> when a knockout would win the match, the loser is left dizzy and you can enter your fighter's <b>Fatality</b>."),
@@ -192,11 +235,12 @@ def combos(c, n):
     ranks = [["3", "TRIPLE"], ["4", "SUPER"], ["5", "HYPER"], ["6", "BRUTAL"], ["7", "MASTER"], ["8", "AWESOME"], ["9", "BLASTER"], ["10", "MONSTER"], ["11", "KING"], ["12-15", "KILLER"], ["16-20", "INSANE"], ["21+", "ULTRA"]]
     rt = Table([[P("<b>%s</b>" % a, cell), P(b, cell)] for a, b in ranks], colWidths=[0.45 * inch, 0.85 * inch])
     rt.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#ece0da")), ("LINEBELOW", (0, 0), (-1, -1), .25, colors.HexColor("#d8c4bc")), ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 1)]))
-    left = [P("Once a hit connects, <b>any ground move can cancel into any other</b> (each move up to 3 times per combo). Mix strings and cancels to build long combos.", body),
+    left = [P("Combos are built from four kinds of move. <b>Openers</b>: any basic strike. <b>Auto-doubles</b>: once an opener or a linker connects, a plain button (Y, X, B or A) cancels into its two-hit double. <b>Linkers</b>: each fighter's three-hit specials; doubles and linkers cancel into each other. <b>Enders</b>: knockdowns, launchers and sweeps finish it. Opener, double, linker, double, linker ... ender.", body),
+            B("<b>Mix it up:</b> a move can't cancel into itself, and each repeat of a move in a combo hits softer and staggers less, so mashing one button runs dry. Switch buttons to keep going."),
             B("Single hits are weak (half damage). Every extra hit adds more, up to <b>2.5x</b>."),
-            B("<b>Knockdowns</b> only come from enders at the end of an 8+ hit combo, launchers in a 6+ hit combo, sweeps, throws, K.O.s, or hitting someone in the air."),
+            B("<b>Knockdowns:</b> enders knock down and launchers launch from the 4th hit of a combo on; sweeps, throws, K.O.s and hits in the air always do."),
             B("<b>Overkill:</b> a combo that empties the health bar keeps going until it ends."),
-            B("<b>COMBO BREAKER:</b> press <b>L</b> while being comboed (from the 3rd hit on), once per round."),
+            B("<b>COMBO BREAKER:</b> press <b>L</b> while caught in an auto-double or a linker (openers and enders can't be broken), once per round."),
             B("Juggles do 75% damage and are capped at 4 hits.")]
     t = Table([[left, [P("Announcer ranks", H2), rt]]], colWidths=[W - 1.45 * inch, 1.4 * inch])
     t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (0, 0), 8)]))
@@ -215,7 +259,7 @@ def weapons(c, n):
 
 @page("Fatalities")
 def finish(c, n):
-    rows = [[th("Fighter"), th("Fatality"), th("Code")]] + [[P("<b>%s</b>" % nm, cell), P(f[0], cell), Paragraph('<font name="M">%s</font>' % arrows(f[1]), cell)] for nm, _, _, f in ROSTER if nm in ("JACK", "VERA")]
+    rows = [[th("Fighter"), th("Fatality"), th("Code")]] + [[P("<b>%s</b>" % nm, cell), P(f[0], cell), Paragraph('<font name="M">%s</font>' % arrows(f[1]), cell)] for nm, _, _, f in ROSTER]
     flow(c, [P("When a knockout would <b>decide the match</b>, the loser is left <b>dizzy</b> at a sliver of health for 5 seconds, stars circling their head: <b>FINISH THEM!</b> The clock stops.", body),
              P("Get close and enter your fighter's code, one press per step, quickly. The screen darkens and the kill plays out: the victim takes part in their own death, blood pools under the body, <b>FATALITY</b>, and the winner strikes a victory pose over them.", body),
              tbl(rows, [0.7 * inch, 1.5 * inch, W - 2.2 * inch]), Sp(5),
@@ -232,7 +276,8 @@ def roster(c, n):
 def fighter_page(i):
     nm, style, rows, fin = ROSTER[i]
     def fn(c, n):
-        fc = ParagraphStyle("fc", parent=cell, fontSize=7.1, leading=8.6)
+        big = len(rows) > 18
+        fc = ParagraphStyle("fc", parent=cell, fontSize=6.3 if big else 7.1, leading=7.3 if big else 8.6)
         data = [[th("Move"), th("Input"), th("Hit"), th("Note")]]
         for mv, inp, lvl, note in rows:
             data.append([P(mv, fc), Paragraph(arrows(inp), fc), P(lvl, fc), P(note, fc)])
@@ -253,7 +298,7 @@ def tips(c, n):
              B("Jump over an opponent who keeps you in the corner, and hit them from behind on the way down."),
              B("Learn your Fatality code in Practice (SELECT makes the dummy dizzy)."),
              P("Reading the move lists", H2),
-             P("<b>Hit:</b> high / mid / low / throw. <b>ender</b> = knocks down at the end of an 8+ hit combo. <b>launcher</b> = launches in a 6+ hit combo. <b>knockdown</b> = always knocks down. <b>pistol</b> = a shot (medium-close range). 'after X: Y' means press Y while move X is still out. Arrows are toward / away from your opponent.", small)])
+             P("<b>Hit:</b> high / mid / low / throw. <b>double</b> = auto-double (2 hits). <b>linker</b> = 3-hit linker. <b>ender</b> = knocks down from the 4th combo hit on. <b>launcher</b> = launches from the 4th combo hit on. <b>knockdown</b> = always knocks down. <b>pistol</b> = a shot (medium-close range). 'after X: Y' means press Y while move X is still out. Arrows are toward / away from your opponent.", small)])
 
 @page("Records and help")
 def records(c, n):

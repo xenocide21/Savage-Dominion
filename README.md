@@ -59,13 +59,23 @@ way. Its range is medium-close, so an opponent can dash in and close the gap. Th
 
 ### Combos
 
-- Many moves chain into a follow-up if you press the next button while the first hit is still out.
-- Once a hit connects, any ground move can cancel into any other (each move up to 3 times per combo).
-  Inputs are buffered, so press the next button early.
+Combos follow the Killer Instinct structure:
+
+- **Openers:** any basic strike. Strings (press the next button while the hit is still out) work on a whiff or a block.
+- **Auto-doubles:** once an opener or a linker connects, a plain button (Y, X, B or A) cancels into that button's
+  two-hit auto-double. Vera's Y auto-double is a pistol double tap: two shots.
+- **Linkers:** each fighter's three-hit specials (Jack's brass-knuckle flurry, Vera's triple burst sweeping
+  low to mid to high, Luna's razor cuts, Nalin's steel-guard elbows, plus a knee or kick barrage each).
+  Doubles and linkers cancel into each other in any order.
+- **Enders:** knockdowns, launchers and sweeps finish the combo. Enders knock down and launchers launch from
+  the 4th hit of a combo on; sweeps, throws, K.O.s and hits on an airborne fighter always do.
+- **No hard limits, but mashing runs dry:** a move can't cancel into itself, and each repeat of a move in the
+  same combo hits softer (3/4, 1/2, then 1/4 damage) and staggers for less, so the opponent recovers from
+  the 4th or 5th repeat. Mashing one button gets about 7 hits; switching buttons and mixing in linkers
+  keeps going, past 30 hits for a clean chain. Inputs are buffered, so press early.
 - Single hits are weak; every extra hit adds damage, up to 2.5x. Big combos are where the damage is.
-- Knockdowns come from enders at the end of a 5+ hit combo, launchers in a 4+ hit combo, sweeps, throws,
-  K.O.s, or hits on an airborne fighter.
-- **COMBO BREAKER:** press L while you're being comboed (3rd hit on), once per round.
+- **COMBO BREAKER:** press L while caught in an auto-double or a linker (openers and enders can't be broken),
+  once per round.
 - Highs whiff on crouchers; lows beat standing guard; mids beat crouch guard. Juggles are capped at 4 hits.
 - Rounds last 60 seconds; win 2 rounds to take the match. Both ends of the stage are walls.
 
