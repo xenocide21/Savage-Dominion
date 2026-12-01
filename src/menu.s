@@ -904,8 +904,8 @@ toSplash:
         sta     emberOn
         lda     #$17
         jsr     setTM
-        lda     #SONG_TITLE
-        jsr     playSong
+        lda     #CTX_MENU
+        jsr     audioContext
         rts
 
 ; A = TM value
@@ -1071,8 +1071,8 @@ toMenu:
         lda     #SC_MENU
         sta     scene
         stz     paused
-        lda     #SONG_TITLE
-        jsr     playSong
+        lda     #CTX_MENU
+        jsr     audioContext
         jsr     enterMenuDisplay
 menuBack:                               ; (re)draw the main menu over the dimmed lineup
         .a16
@@ -1225,8 +1225,6 @@ goSel:  sta     gmode
         sta     fChar
         lda     #DEF_P2
         sta     fChar+2
-        lda     #SONG_TITLE
-        jsr     playSong
         jmp     toSelect
 
 ; ---------------------------------------------------------------- options

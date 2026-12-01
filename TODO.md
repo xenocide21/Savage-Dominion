@@ -4,9 +4,7 @@
 
 Roadmap (in order; details in `docs/audio-and-presentation.md`):
 
-1. Audio manager: game contexts -> tracks from data (fighter themes, arena themes, stingers), transitions,
-   looping, priority, volume; SPC driver upgrade (more music voices, shared instrument bank, song upload per
-   context, layer mute mask for dynamic music).
+1. ~~Audio manager~~ (done: `src/sound.s`, `tools/spc.py`, `tools/music.py`; placeholder tunes).
 2. Original soundtrack (industrial / thrash / cinematic metal, replacing the Arena Fighter FX songs): menu,
    select, character themes, The Pit, boss; soundtrack spec first.
 3. Diego Santos, with his theme and stingers. His chair appears from thin air (first summoned weapon; Vark

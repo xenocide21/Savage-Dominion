@@ -176,6 +176,8 @@ toSelect:
         lda     #SC_SELECT
         sta     scene
         stz     demo
+        lda     #CTX_SELECT
+        jsr     audioContext
         lda     gmode
         cmp     #GM_VS
         beq     :+
