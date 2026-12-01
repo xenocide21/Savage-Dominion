@@ -6,7 +6,7 @@
 
 ![menu, fight and Fatality](preview/screens.png)
 
-- **In development.** Three of the twelve fighters are finished (Jack Mercer, Vera Volkova and Luna Reyes). One arena so far, **The Pit**.
+- **In development.** Four of the twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes and Nalin Soraya). One arena so far, **The Pit**.
 - **Mature content:** every hit draws blood, and matches end in on-screen Fatalities.
 - Concept and direction by Xenocide21. Code, art, sound and documents written with
   [Claude](https://claude.ai), an AI model made by Anthropic.
@@ -85,6 +85,8 @@ hit just knocks them out.
 |---|---|---|---|
 | Jack Mercer | Ten Count | -> -> -> Y | Drops them to their knees, beats the face in with the brass knuckles, and one overhand caves the skull |
 | Vera Volkova | Execution | <- -> <- Y | Spins them round, stamps them down to their knees and empties the magazine into the back of the head |
+| Luna Reyes | Navalha de Sangue | <- Down -> A | A meia lua drops them to their knees, six razor cuts to the face, a fistful of hair wrenches the head back and one slow cut opens the throat |
+| Nalin Soraya | The Eighth Limb | Down Down -> B | A head kick drops them to their knees, the plum clinch drives knee after knee into the face, then a leaping elbow comes down through the skull |
 
 ## The roster
 
@@ -99,7 +101,7 @@ style and a permanent signature weapon.
 | Bjorn Halvorsen | | Viking hand axe | To build |
 | Akari Kenji | | Twin sai | To build |
 | Diego Santos | | Steel folding chair | To build |
-| Nalin Soraya | Muay Thai | Reinforced forearm guards | To build |
+| **Nalin Soraya, The Eight Limbs** | Muay Thai | Reinforced forearm guards | Done: model, move set with guard-loaded elbows, Fatality |
 | Kato | | Kusarigama | To build |
 | Vark | | Bone blades from his own body | To build |
 | AEGIS-09 | Android | Integrated plasma blade | To build |

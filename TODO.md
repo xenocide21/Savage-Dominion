@@ -2,7 +2,7 @@
 
 ## Next
 
-- The remaining nine fighters, each to the Jack / Vera standard: sculpted
+- The remaining eight fighters, each to the Jack / Vera standard: sculpted
   model, full move set, signature weapon in the chains, Fatality and victory pose.
 - The Sovereign: larger than the 64×96 fighter box; needs a display experiment (a background-layer bitmap or a
   second box).

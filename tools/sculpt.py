@@ -562,7 +562,161 @@ def build_luna(ch, J, style):
     parts.append(gun)
     return parts
 
-BUILDERS = {"JACK": build_jack, "VERA": build_vera, "LUNA": build_luna}
+# ------------------------------------------------------------------ NALIN
+# NALIN SORAYA, THE EIGHT LIMBS - Muay Thai.  Compact and powerful: square shoulders, a
+# fighter's back and arms, thick conditioned shins.  Read at a glance by the red mongkhon round
+# her head (its tail sticking out behind), the tight bun under it, red pra jiad bands trailing
+# from both upper arms, chunky steel-banded forearm guards over white hand wraps, and wide
+# black Thai shorts with a gold waistband and gold side panels.
+NALIN = dict(
+    uarm=[(0.00, 4.2, 4.5), (0.18, 4.5, 4.1), (0.40, 3.7, 3.6), (0.60, 3.8, 3.3), (0.82, 3.1, 2.9), (1.00, 2.6, 2.6), (1.08, 2.5, 2.5)],
+    delt=(4.5, 4.7),
+    farm=[(-0.04, 2.8, 2.9), (0.14, 3.4, 3.2), (0.40, 3.1, 2.8), (0.70, 2.6, 2.4), (0.86, 2.4, 2.3)],
+    elbow=(2.8, 3.0),
+    thigh=[(0.00, 6.0, 6.8), (0.16, 6.4, 6.4), (0.36, 5.8, 5.4), (0.60, 4.8, 4.4), (0.82, 3.9, 3.6), (0.94, 3.5, 3.3), (1.04, 3.5, 3.3)],
+    hip=(5.6, 6.2),
+    calf=[(0.00, 3.6, 3.5), (0.10, 3.6, 4.4), (0.28, 3.4, 5.1), (0.46, 3.0, 4.4), (0.66, 2.5, 3.1), (0.84, 2.2, 2.3), (1.04, 2.3, 2.4)],
+    knee=(3.8, 3.6),
+)
+
+def build_nalin(ch, J, style):
+    B = ch["body"]
+    D = NALIN
+    sv = lambda j: (J[j][0], J[j][1])
+    parts = []
+    RED = HAIR_L
+
+    # ================= torso: black sports top, a hard bare midriff, Thai shorts on the hips
+    tb = Bone(sv(0), sv(1)); L = tb.L
+    tor = new_part("torso", 0, 1, tb, depth=0)
+    T = lambda u, v: tb.along(v / L, u)
+    tor.poly(SKIN, [T(-7.0, 15.0), T(6.6, 15.0), T(5.4, 8.6), T(-5.2, 8.6)], outline=True)          # ribcage to waist
+    tor.poly(SKIN, [T(-5.4, 9.2), T(5.6, 9.2), T(8.0, 3.0), T(-8.2, 3.0)], outline=True)            # waist to hips
+    tor.poly(SKIN, [T(-5.0, 8.2), T(5.2, 8.2), T(5.2, 9.8), T(-5.0, 9.8)])
+    tor.poly(SKIN_D, [T(-7.0, 15.0), T(-4.6, 15.0), T(-3.4, 8.8), T(-3.6, 3.2), T(-8.2, 3.0), T(-5.2, 8.6)])
+    tor.poly(SKIN_L, [T(2.6, 13.6), T(5.4, 13.8), T(4.6, 9.6), T(2.6, 9.4)]); keep(tor)
+    for v in (8.0, 11.0):                                                                           # abs
+        tor.poly(SKIN_D, [T(0.6, v), T(5.0, v + 0.3), T(5.0, v + 1.0), T(0.6, v + 0.8)]); keep(tor)
+    tor.poly(SKIN_D, [T(2.6, 5.0), T(3.4, 5.0), T(3.4, 14.0), T(2.6, 14.0)]); keep(tor)             # midline
+    # the sports top: bust in profile, cut straight under it, wide straps
+    top = [T(-8.6, 22.8), T(-9.2, 19.0), T(-7.6, 14.6), T(-5.8, 13.0), T(5.6, 13.0), T(9.4, 13.8), T(12.0, 15.6),
+           T(12.6, 17.8), T(11.4, 20.4), T(7.6, 22.4), T(3.2, 23.8), T(-2.8, 24.4), T(-7.6, 23.8)]
+    tor.poly(A_M, top, outline=True)
+    tor.poly(A_D, [T(-8.6, 22.8), T(-9.2, 19.0), T(-7.6, 14.6), T(-5.8, 13.0), T(-4.0, 13.0), T(-5.2, 17.6), T(-6.4, 22.8)])
+    tor.poly(A_L, [T(3.6, 17.8), T(7.8, 19.6), T(11.4, 19.0), T(12.0, 17.0), T(8.2, 16.4)]); keep(tor)
+    tor.poly(B_M, [T(-5.8, 13.0), T(9.4, 13.8), T(9.8, 14.8), T(-6.0, 14.2)]); keep(tor)            # gold band under the bust
+    tor.poly(SKIN, [T(-2.6, 27.4), T(3.4, 26.8), T(3.6, 24.4), T(3.0, 21.8), T(0.2, 20.8), T(-2.2, 22.0)])         # neck
+    tor.poly(SKIN_D, [T(-2.6, 27.4), T(-0.8, 27.2), T(-0.6, 21.6), T(-2.2, 22.0)])
+    # Thai shorts: high gold waistband, wide black satin over the hips
+    sh = [T(-9.0, 4.6), T(-10.4, 0.4), T(-10.2, -6.8), T(9.6, -6.8), T(10.4, -0.6), T(8.8, 4.6)]
+    tor.poly(A_M, sh, outline=True)
+    tor.poly(A_D, [T(-9.0, 4.6), T(-10.4, 0.4), T(-10.2, -6.8), T(-7.0, -6.8), T(-7.2, 4.6)])
+    tor.poly(B_M, [T(-9.2, 2.6), T(9.0, 2.4), T(8.8, 6.0), T(-9.0, 6.2)], outline=True); keep(tor)   # gold waistband
+    tor.poly(B_D, [T(-9.2, 2.6), T(-6.8, 2.6), T(-6.8, 6.2), T(-9.0, 6.2)])
+    tor.poly(B_L, [T(1.6, 5.2), T(6.6, 5.0), T(6.6, 3.6), T(1.6, 3.8)]); keep(tor)
+    parts.append(tor)
+
+    # ================= head: strong brow and jaw, hair scraped back into a bun, the mongkhon
+    hb = Bone(sv(2), sv(3)); HL_ = hb.L
+    hd = new_part("head", 2, 3, hb, depth=2)
+    H = lambda x, y: hb.along(1.0 + y / HL_, x)
+    # the neck stops above the shoulder line: the torso's neck (drawn behind the arms) meets it,
+    # so it never lies over the near deltoid
+    hd.poly(SKIN, [H(-4.0, -5.4), H(1.8, -7.0), H(2.8, -8.0), H(2.6, -9.6), H(-3.8, -9.6), H(-4.6, -8.0)], outline=True)
+    hd.poly(SKIN_D, [H(-4.0, -5.4), H(-2.2, -6.0), H(-2.4, -9.6), H(-3.8, -9.6), H(-4.6, -8.0)])
+    face = [H(-5.4, 0.8), H(-4.6, 5.4), H(-0.6, 7.4), H(4.0, 6.6), H(6.0, 3.6), H(6.8, 1.4), H(7.6, -0.8),
+            H(6.8, -2.2), H(6.8, -4.0), H(5.6, -6.0), H(2.8, -7.0), H(-0.2, -6.4), H(-2.8, -4.0), H(-5.0, -1.8)]
+    hd.poly(SKIN, face, outline=True)
+    hd.poly(SKIN_D, [H(-5.0, -1.8), H(-2.8, -4.0), H(-0.2, -6.4), H(1.4, -5.6), H(-1.0, -2.2), H(-3.4, 0.4)])   # jaw
+    hd.poly(SKIN_L, [H(3.2, 2.2), H(6.0, 1.6), H(6.6, -0.4), H(4.0, -0.4)]); keep(hd)                           # cheekbone
+    hair = [H(-6.2, 0.8), H(-5.6, 6.2), H(-1.6, 8.6), H(3.2, 8.2), H(5.8, 5.6), H(5.6, 4.2), H(2.6, 5.0),
+            H(-0.6, 3.6), H(-2.2, -0.4), H(-4.0, -3.4), H(-6.0, -2.0)]
+    hd.poly(HAIR, hair, outline=True)
+    hd.poly(HAIR_D, [H(-6.2, 0.8), H(-6.0, -2.0), H(-4.0, -3.4), H(-2.2, -0.4), H(-3.0, 2.8), H(-5.4, 4.2)])
+    hd.poly(HAIR, [H(-10.0, 0.6), H(-9.8, 3.8), H(-7.6, 4.8), H(-5.4, 3.8), H(-5.4, 0.2), H(-7.6, -0.8)], outline=True); keep(hd)   # the bun
+    hd.poly(HAIR_D, [H(-10.0, 0.6), H(-8.8, -0.4), H(-7.6, -0.8), H(-8.0, 2.2)]); keep(hd)
+    hd.poly(HAIR_D, [H(3.0, 3.6), H(6.6, 3.2), H(6.6, 2.2), H(3.2, 2.6)]); keep(hd)                    # brow
+    hd.poly(WHITE, [H(3.8, 1.8), H(6.2, 1.6), H(6.2, 0.4), H(3.9, 0.5)]); keep(hd)
+    hd.poly(INK, [H(4.9, 1.8), H(6.2, 1.7), H(6.2, 0.4), H(5.0, 0.4)]); keep(hd)
+    hd.poly(SKIN_D, [H(5.4, -3.0), H(7.0, -2.8), H(7.0, -3.8), H(5.4, -4.0)]); keep(hd)                # mouth
+    hd.poly(SKIN_D, [H(-2.6, 0.8), H(-1.2, 1.0), H(-0.8, -1.4), H(-2.4, -1.8)]); keep(hd)              # ear
+    # the mongkhon: a thick red rope ring round the head at the brow line, tilted up at the back
+    # over the bun, gold-bound, and its tail sticking straight out behind
+    hd.poly(RED, [H(6.4, 4.6), H(6.6, 3.2), H(-0.4, 4.2), H(-6.6, 4.8), H(-6.8, 6.6), H(-0.6, 5.8)], outline=True); keep(hd)
+    hd.poly(B_M, [H(-3.6, 4.4), H(-2.4, 4.4), H(-2.4, 6.0), H(-3.6, 6.2)]); keep(hd)
+    hd.poly(RED, [H(-6.6, 5.0), H(-6.6, 6.6), H(-13.4, 8.0), H(-13.8, 7.0)], outline=True); keep(hd)   # tail
+    parts.append(hd)
+
+    # ================= arms: muscled shoulders, red pra jiad, steel-banded forearm guards, white wraps
+    for sh_j, el, hn, side in ((4, 5, 6, "n"), (7, 8, 9, "f")):
+        near = side == "n"
+        ub = Bone(sv(sh_j), sv(el)); fb = Bone(sv(el), sv(hn))
+        ua = new_part("uarm" + side, sh_j, el, ub, side=side)
+        st = D["uarm"]
+        ua.poly(SKIN, dome(ub, 0.0, *D["delt"], n=6) + prof(ub, st, 0.0), outline=True, near_only=True)
+        ua.poly(SKIN, dome(ub, 0.0, *D["delt"], n=2) + prof(ub, st, 0.2), outline=True, far_only=True)
+        band(ua, SKIN_D, ub, st, 0.0, 1.05, 0.0, 0.32, near_only=True)
+        band(ua, SKIN_L, ub, st, 0.06, 0.70, 0.60, 0.88, near_only=True)
+        band(ua, RED, ub, st, 0.30, 0.42, 0.0, 1.0, inflate=0.5, outline=True); keep(ua)                 # pra jiad
+        ua.poly(RED, [ub.along(0.36, -st[2][2] - 0.4), ub.along(0.36, -st[2][2] - 1.6), ub.along(0.62, -st[2][2] - 2.6), ub.along(0.62, -st[2][2] - 1.4)], outline=True); keep(ua)   # its tail
+        parts.append(ua)
+
+        fa = new_part("farm" + side, el, hn, fb, side=side)
+        st = D["farm"]
+        fa.poly(SKIN, prof(fb, st, 0.06, 0.20), outline=True)
+        cap(fa, SKIN, fb, 0.0, *D["elbow"], 0.16, *W(st, 0.16))
+        # the guard: a steel shell from below the elbow to the wrist, two gold bands, riveted
+        gst = [(t, f + 1.5, b + 1.5) for t, f, b in st if t >= 0.14] + [(0.92, 3.8, 3.6)]
+        fa.poly(A_L, prof(fb, gst, 0.16, 0.92), outline=True)
+        band(fa, A_M, fb, gst, 0.16, 0.92, 0.0, 0.34, near_only=True)
+        band(fa, B_M, fb, gst, 0.22, 0.30, 0.0, 1.0, inflate=0.3); keep(fa)
+        band(fa, B_M, fb, gst, 0.78, 0.86, 0.0, 1.0, inflate=0.3); keep(fa)
+        # wrapped fist: white tape over the knuckles
+        k = 1.0 / fb.L; g0 = 0.86
+        G = lambda d, a: fb.along(g0 + d * k, a)
+        fist = [G(0.0, 2.8), G(1.8, 3.2), G(5.2, 3.0), G(6.6, 1.4), G(6.6, -1.6), G(5.2, -3.0), G(1.8, -3.0), G(0.0, -2.8)]
+        fa.poly(WHITE, fist, outline=True)
+        fa.poly(A_L, [G(0.0, -2.8), G(1.8, -3.0), G(5.2, -3.0), G(6.6, -1.6), G(6.6, -0.6), G(0.4, -1.0)], near_only=True)
+        parts.append(fa)
+
+    # ================= legs: wide Thai shorts flaring to mid thigh with gold side panels, hard shins, bare feet
+    for hp, kn, ft, toe, side in ((10, 11, 12, 20, "n"), (13, 14, 15, 21, "f")):
+        near = side == "n"
+        tbn = Bone(sv(hp), sv(kn)); sb = Bone(sv(kn), sv(ft)); fob = Bone(sv(ft), sv(toe))
+        th = new_part("thigh" + side, hp, kn, tbn, side=side)
+        st = D["thigh"]
+        th.poly(SKIN, prof(tbn, st, 0.40), outline=True)
+        band(th, SKIN_D, tbn, st, 0.40, 1.0, 0.0, 0.30, near_only=True)
+        band(th, SKIN_L, tbn, st, 0.44, 0.86, 0.62, 0.88, near_only=True)
+        tl = [(t, f + 1.4 + 1.6 * t, b + 1.4 + 1.6 * t) for t, f, b in st if t <= 0.40] + [(0.46, 8.6, 7.4)]
+        th.poly(A_M, prof(tbn, tl, 0.06), outline=True)
+        cap(th, A_M, tbn, 0.0, *D["hip"], 0.14, *W(tl, 0.14)); th.nearonly.add(len(th.polys) - 1)
+        band(th, A_D, tbn, tl, 0.0, 0.46, 0.0, 0.34, near_only=True)
+        band(th, B_M, tbn, tl, 0.04, 0.46, 0.44, 0.66, near_only=True); keep(th)                     # gold side panel
+        band(th, B_M, tbn, tl, 0.40, 0.46, 0.0, 1.0); keep(th)                                       # gold hem
+        parts.append(th)
+
+        sh_ = new_part("shin" + side, kn, ft, sb, side=side)
+        st = D["calf"]
+        sh_.poly(SKIN, prof(sb, st, 0.04, 1.04), outline=True)
+        cap(sh_, SKIN, sb, 0.0, *D["knee"], 0.16, *W(st, 0.16))
+        band(sh_, SKIN_D, sb, st, 0.06, 1.0, 0.0, 0.30, near_only=True)
+        band(sh_, SKIN_L, sb, st, 0.08, 0.78, 0.64, 0.92, near_only=True)                          # the shin bone lit
+        sh_.poly(SKIN_L, [sb.along(-0.06, 1.8), sb.along(-0.08, 3.8), sb.along(0.06, 4.0), sb.along(0.08, 2.0)], near_only=True); keep(sh_)
+        band(sh_, WHITE, sb, st, 0.86, 1.02, 0.0, 1.0, inflate=0.3, outline=True); keep(sh_)        # ankle tape
+        parts.append(sh_)
+
+        fo = new_part("foot" + side, ft, toe, fob, side=side)
+        A = sv(ft); ah = B.get("ankle", 3.0)
+        Fp = lambda x, y: (A[0] + x, A[1] - ah + y)
+        foot = [Fp(-3.0, 0.0), Fp(7.2, 0.0), Fp(7.8, 0.8), Fp(7.2, 1.8), Fp(4.6, 2.8), Fp(1.6, 4.4), Fp(-1.6, 4.8), Fp(-3.2, 3.6), Fp(-3.6, 1.4)]
+        fo.poly(SKIN, foot, outline=True)
+        fo.poly(SKIN_D, [Fp(-3.0, 0.0), Fp(7.2, 0.0), Fp(7.6, 0.8), Fp(-3.4, 0.8)])
+        fo.poly(SKIN_L, [Fp(4.6, 2.6), Fp(7.0, 1.6), Fp(6.8, 1.0), Fp(4.4, 1.8)], near_only=True)
+        parts.append(fo)
+    return parts
+
+BUILDERS = {"JACK": build_jack, "VERA": build_vera, "LUNA": build_luna, "NALIN": build_nalin}
 
 def build(ch, J, style):
     parts = BUILDERS[ch.get("model", ch["name"])](ch, J, style)

@@ -92,12 +92,13 @@ def parse_moves():
 ROSTER = parse_moves()
 BLURB = {
  "JACK": "Jack Mercer, a dirty boxer with weighted brass knuckles. Fast hands, strings that flow jab, cross, hook, uppercut, and elbows and knees when the referee isn't looking.",
- "LUNA": "Luna Reyes, capoeirista (stand-in model and moves; her finished version and her navalha are still to come). Low, swaying stance and sweeping kicks.",
+ "LUNA": "Luna Reyes, The Tempest. A capoeirista who never stops moving: full-turn spinning kicks, a hands-down meia lua, and a straight razor that flicks open off her thigh strap and cuts in arcs.",
+ "NALIN": "Nalin Soraya, The Eight Limbs. Muay Thai pressure: teeps, shin roundhouses, knees from the clinch, and elbows loaded with her steel forearm guards.",
  "VERA": "Vera Volkova, The Red Wolf. A combat soldier: Sambo strikes, throws and an ankle lock, with her pistol drawn mid-combo and holstered again in a blink.",
 }
-ROSTER12 = [("Jack Mercer", "Brass knuckles", "Done"), ("Vera Volkova", "SIG P226-style pistol", "Done"), ("Luna Reyes", "Navalha", "Stand-in"),
+ROSTER12 = [("Jack Mercer", "Brass knuckles", "Done"), ("Vera Volkova", "SIG P226-style pistol", "Done"), ("Luna Reyes", "Navalha", "Done"),
             ("Bjorn Halvorsen", "Viking hand axe", "Coming"), ("Akari Kenji", "Twin sai", "Coming"), ("Diego Santos", "Steel folding chair", "Coming"),
-            ("Nalin Soraya", "Muay Thai forearm guards", "Coming"), ("Kato", "Kusarigama", "Coming"), ("Vark", "Bone blades", "Coming"),
+            ("Nalin Soraya", "Muay Thai forearm guards", "Done"), ("Kato", "Kusarigama", "Coming"), ("Vark", "Bone blades", "Coming"),
             ("AEGIS-09", "Plasma blade", "Coming"), ("Min-Jae Park", "Korean sword", "Coming"), ("Malachi", "Executioner's flail", "Coming"),
             ("The Sovereign (boss)", "Dominion Greatblade", "Coming")]
 
@@ -193,7 +194,7 @@ def combos(c, n):
     rt.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#ece0da")), ("LINEBELOW", (0, 0), (-1, -1), .25, colors.HexColor("#d8c4bc")), ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 1)]))
     left = [P("Once a hit connects, <b>any ground move can cancel into any other</b> (each move up to 3 times per combo). Mix strings and cancels to build long combos.", body),
             B("Single hits are weak (half damage). Every extra hit adds more, up to <b>2.5x</b>."),
-            B("<b>Knockdowns</b> only come from enders at the end of a 5+ hit combo, launchers in a 4+ hit combo, sweeps, throws, K.O.s, or hitting someone in the air."),
+            B("<b>Knockdowns</b> only come from enders at the end of an 8+ hit combo, launchers in a 6+ hit combo, sweeps, throws, K.O.s, or hitting someone in the air."),
             B("<b>Overkill:</b> a combo that empties the health bar keeps going until it ends."),
             B("<b>COMBO BREAKER:</b> press <b>L</b> while being comboed (from the 3rd hit on), once per round."),
             B("Juggles do 75% damage and are capped at 4 hits.")]
@@ -252,7 +253,7 @@ def tips(c, n):
              B("Jump over an opponent who keeps you in the corner, and hit them from behind on the way down."),
              B("Learn your Fatality code in Practice (SELECT makes the dummy dizzy)."),
              P("Reading the move lists", H2),
-             P("<b>Hit:</b> high / mid / low / throw. <b>ender</b> = knocks down at the end of a 5+ hit combo. <b>launcher</b> = launches in a 4+ hit combo. <b>knockdown</b> = always knocks down. <b>pistol</b> = a shot (medium-close range). 'after X: Y' means press Y while move X is still out. Arrows are toward / away from your opponent.", small)])
+             P("<b>Hit:</b> high / mid / low / throw. <b>ender</b> = knocks down at the end of an 8+ hit combo. <b>launcher</b> = launches in a 6+ hit combo. <b>knockdown</b> = always knocks down. <b>pistol</b> = a shot (medium-close range). 'after X: Y' means press Y while move X is still out. Arrows are toward / away from your opponent.", small)])
 
 @page("Records and help")
 def records(c, n):

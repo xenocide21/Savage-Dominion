@@ -64,6 +64,8 @@ MR_A1   = 2
 MR_LVL  = 3
 MR_DMG  = 4
 MR_REACT = 5
+KD_ENDER = 8            ; a knockdown ender knocks down from this combo hit on
+KD_LAUNCH = 6           ; a launcher launches from this combo hit on
 MR_ADV  = 7
 MR_AIR  = 6             ; 1 = air attack
 MR_STEP = 8
@@ -947,6 +949,26 @@ startJump:
 
 stJump:
         .a16
+        ; input leniency: on a pad the diagonal's Up often lands a frame or two before its
+        ; forward / back, so a jump that took off straight still picks up its drift during
+        ; the first 6 ticks of the rise
+        lda     fJumpV,x
+        bne     @ljDone
+        lda     fVY,x
+        bmi     @ljDone
+        cmp     #(JUMPV - 6 * JGRAV)
+        bcc     @ljDone
+        lda     fVin,x
+        ldy     #0
+        bit     #FWD
+        beq     @ljB
+        ldy     #JUMPF
+@ljB:   bit     #BACK
+        beq     @ljSet
+        ldy     #.loword(-JUMPB)
+@ljSet: tya
+        sta     fJumpV,x
+@ljDone:
         lda     fAirAtk,x
         bne     :+
         jsr     tryAttack
@@ -2377,6 +2399,17 @@ resolveHit:
         beq     :+
         stz     fCombo,x
         jsr     clearUses
+:       ; each move scores at most MAXUSES combo hits: a 4th landing of the same move
+        ; (cancelled into or simply pressed again while they reel) breaks the combo and
+        ; counts as a fresh first hit, so a combo only grows by chaining different moves
+        lda     fMove,x
+        jsr     useIndex
+        lda     fUses,y
+        and     #$00FF
+        cmp     #MAXUSES
+        bcc     :+
+        stz     fCombo,x
+        jsr     clearUses
 :       inc     fCombo,x
         lda     fMove,x                 ; count this move against the combo
         jsr     useIndex
@@ -2442,7 +2475,8 @@ resolveHit:
         adc     tmp0
         sta     tmp0
 :       ; ---- reaction: knockdowns / launches only end combos (3+ hits), punish a
-        ;      counter hit, or as sweeps (3); otherwise a stagger
+        ;      counter hit, or as sweeps (3); otherwise a stagger.  Free cancels and a long
+        ;      stagger make 5-hit strings easy, so enders wait for a real combo
         ldy     #MR_REACT
         lda     [mp],y
         and     #$00FF
@@ -2453,10 +2487,10 @@ resolveHit:
         lda     #1
         sta     tmp1
         bra     @rdone
-:       ldy     #5                      ; knockdown ender: 5+ hits
+:       ldy     #KD_ENDER               ; knockdown ender: a long combo only
         cmp     #1
         beq     :+
-        ldy     #4                      ; launcher: 4+ hits
+        ldy     #KD_LAUNCH              ; launcher: a long combo only
 :       tya
         dec     a
         cmp     fCombo,x

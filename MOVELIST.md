@@ -14,8 +14,8 @@ further than punches and kicks.
 Combos: when a hit connects, ANY ground move can cancel into any other
 (each move up to 3 times per combo), so mix strings and cancels for long
 combos.  Damage grows with every hit: single hits are weak, big combos
-are devastating.  Knockdowns only happen as combo enders (5+ hits),
-launchers (4+ hits), sweeps, throws, or when the target is in the air.
+are devastating.  Knockdowns only happen as combo enders (8+ hits),
+launchers (6+ hits), sweeps, throws, or when the target is in the air.
 Every hit draws blood.
 COMBO BREAKER: press L while being hit (3rd hit onward), once per round.
 
@@ -32,13 +32,13 @@ strikes a victory pose.  Any normal hit just knocks them out.
 | Jab | Y | high |  |
 | Cross | X / after Jab: X | high |  |
 | Lead Hook | after Cross: Y | high |  |
-| Uppercut | Down+X / after Lead Hook: X | mid | launcher in combos (4+ hits) |
+| Uppercut | Down+X / after Lead Hook: X | mid | launcher in combos (6+ hits) |
 | Liver Shot | Down+Y | mid |  |
-| Overhand | ->X | high | knockdown as a combo ender (5+ hits) |
-| Wrecking Ball | ->Y | high | knockdown as a combo ender (5+ hits) |
+| Overhand | ->X | high | knockdown as a combo ender (8+ hits) |
+| Wrecking Ball | ->Y | high | knockdown as a combo ender (8+ hits) |
 | Dirty Elbow | <-X | high |  |
 | Clinch Knee | B | mid |  |
-| Push Kick | A | mid | knockdown as a combo ender (5+ hits) |
+| Push Kick | A | mid | knockdown as a combo ender (8+ hits) |
 | Calf Kick | Down+B / after Cross: B | low |  |
 | Shin Stomp | Down+A | low | knockdown |
 | Clinch Toss | L | throw | throw (unblockable, close) |
@@ -53,13 +53,13 @@ strikes a victory pose.  Any normal hit just knocks them out.
 | Galopante | Y | high |  |
 | Cotovelada | X / after Galopante: X | high |  |
 | Martelo | B / after Galopante: B | high |  |
-| Armada | A / after Martelo: A | high | knockdown as a combo ender (5+ hits) |
+| Armada | A / after Martelo: A | high | knockdown as a combo ender (8+ hits) |
 | Chapa Baixa | Down+B | low |  |
-| Ponteira | Down+X | mid | launcher in combos (4+ hits) |
+| Ponteira | Down+X | mid | launcher in combos (6+ hits) |
 | Rasteira | Down+A | low | knockdown |
 | Bencao | ->B / after Cotovelada: B | mid |  |
-| Meia Lua | ->A / after Bencao: A | high | knockdown as a combo ender (5+ hits) |
-| Queixada | <-A | high | knockdown as a combo ender (5+ hits) |
+| Meia Lua | ->A / after Bencao: A | high | knockdown as a combo ender (8+ hits) |
+| Queixada | <-A | high | knockdown as a combo ender (8+ hits) |
 | Balao | L | throw | throw (unblockable, close) |
 | Air Slap | Air Y / Air X | mid |  |
 | Voo Kick | Air B / Air A | mid |  |
@@ -67,6 +67,26 @@ strikes a victory pose.  Any normal hit just knocks them out.
 | Flick | after Navalha: Y | mid |  |
 | Shin Cut | Down+Y | low |  |
 | **FATALITY: Navalha De Sangue** | <- Down -> A | - | only on a dizzy opponent, close range |
+
+## NALIN - Muay Thai
+
+| Move | Input | Hits | Notes |
+|---|---|---|---|
+| Jab | Y | high |  |
+| Cross | X / after Jab: X | high |  |
+| Sok Tad | ->X / after Cross: X | high |  |
+| Sok Ngat | Down+X | high | launcher in combos (6+ hits) |
+| Sok Klab | <-X | high | knockdown as a combo ender (8+ hits) |
+| Teep | B | mid |  |
+| Te Tad | A / after Cross: A | mid |  |
+| Head Kick | ->A / after Te Tad: A | high | knockdown as a combo ender (8+ hits) |
+| Low Kick | Down+B / after Jab: B | low |  |
+| Khao Trong | ->B / after Sok Tad: B | mid | launcher in combos (6+ hits) |
+| Sweep | Down+A | low | knockdown |
+| Plum Clinch | L | throw | throw (unblockable, close) |
+| Air Elbow | Air Y / Air X | mid |  |
+| Flying Knee | Air B / Air A | mid |  |
+| **FATALITY: The Eighth Limb** | Down Down -> B | - | only on a dizzy opponent, close range |
 
 ## VERA - Combat Sambo
 
@@ -78,7 +98,7 @@ strikes a victory pose.  Any normal hit just knocks them out.
 | Clinch Knee | B | mid |  |
 | Low Kick | Down+B / after Cross: B | low |  |
 | Body Kick | A | mid |  |
-| Head Kick | ->A | high | knockdown as a combo ender (5+ hits) |
+| Head Kick | ->A | high | knockdown as a combo ender (8+ hits) |
 | Foot Sweep | Down+A | low | knockdown |
 | Hip Throw | L | throw | throw (unblockable, close) |
 | Ankle Lock | Down+L | throw | throw (unblockable, close) |
