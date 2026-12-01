@@ -187,9 +187,8 @@ Built on the select display: the same Super FX preview panel, BG3 text, and a di
 
 1. ~~Character select UI~~ (done, see `docs/character-select.md`; waiting on a play test and merge).
 2. ~~Audio manager~~ (done, section 3a).
-3. **Compose the soundtrack:** main menu, character select and a couple of character themes first, then
-   the arena (The Pit) and the boss. A dedicated soundtrack specification (identity, per-track briefs,
-   instrumentation, structure, SNES requirements) is written for this step.
+3. **Compose the soundtrack** to `docs/soundtrack-spec.md` (identity, motif, voice roles and layers,
+   instrument bank, audio RAM budget, per-track briefs, review process, order).
 4. **Diego Santos:** model, animations, attacks, select entry, theme and stingers, tournament integration.
    His chair appears out of thin air for chair moves and vanishes after, instead of being carried. This is
    the first hidden / summoned weapon. Vark and AEGIS-09 will use the same mechanism, with weapons that come

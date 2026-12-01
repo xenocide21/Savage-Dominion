@@ -5,8 +5,8 @@
 Roadmap (in order; details in `docs/audio-and-presentation.md`):
 
 1. ~~Audio manager~~ (done: `src/sound.s`, `tools/spc.py`, `tools/music.py`; placeholder tunes).
-2. Original soundtrack (industrial / thrash / cinematic metal, replacing the Arena Fighter FX songs): menu,
-   select, character themes, The Pit, boss; soundtrack spec first.
+2. Original soundtrack to `docs/soundtrack-spec.md`: driver features and instrument bank first, then menu,
+   select, The Pit, Diego and the finished fighters' themes, boss, the rest.
 3. Diego Santos, with his theme and stingers. His chair appears from thin air (first summoned weapon; Vark
    and AEGIS-09 will use the same mechanism).
 4. Endings (victory, defeat) and credits.
