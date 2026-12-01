@@ -50,6 +50,8 @@ render:
         bne     :-
         rep     #$20
         .a16
+        lda     selDisp             ; (the select screen has no stage to scroll)
+        bne     :++
         ldx     #0                  ; the scroll table goes in the buffer not on screen
         lda     backSetBit
         and     #$FF00
@@ -57,9 +59,12 @@ render:
         ldx     #SCRLEN
 :       jsr     buildScroll
         .a16
-        sep     #$20
+:       sep     #$20
         .a8
         jsr     buildOAM
+        lda     palDirty            ; a fighter changed: its palette goes up with this frame,
+        sta     palPend             ; not before (the old frame would show in the new colours)
+        stz     palDirty
         jmp     gsuKick
 
 ; ---------------------------------------------------------------- camera
@@ -1100,7 +1105,19 @@ buildOAM:
         sta     tmp2
         stz     tmp3
         jsr     emitSpr
-@fig:   ; nearer fighter first (lower OAM index wins); at the same depth the one
+@fig:   lda     selDisp
+        beq     @fig2
+        jsr     selSprites              ; select screen: cursor frames, the previews (no shadows)
+        ldx     #0
+        lda     selHide
+        bne     :+
+        jsr     fighterSprites
+:       ldx     #2
+        lda     selHide+2
+        bne     @hide
+        jsr     fighterSprites
+        bra     @hide
+@fig2:  ; nearer fighter first (lower OAM index wins); at the same depth the one
         ; attacking goes in front, so the strike reads
         ldx     #0
         jsr     drawKey
@@ -1124,7 +1141,7 @@ buildOAM:
         jsr     shadowOne
         ldx     #JBASE
         jsr     shadowOne
-        ; hide the rest
+@hide:  ; hide the rest
         lda     oamN
         asl     a
         asl     a

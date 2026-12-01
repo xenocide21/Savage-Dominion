@@ -19,7 +19,7 @@
 .import bg_pal, font2, bar2, obj_tiles
 .import gsu_code, gsu_circ, sin8, cos8, recip, atan64, scale8
 .import palTab, ballListTab, moveTab, segTab, partTab, shapeTab, animTabLo, animTabBk
-.import inTab, aiTab, aiChTab, finTab, finNameTab, finLoTab, finHiTab, finSeqTab, styleTab, radTab
+.import inTab, aiTab, aiChTab, finTab, finNameTab, finLoTab, finHiTab, finSeqTab, radTab
 .import fighterNames, animLoop, ballCount, segCount
 .export frameCount
 
@@ -121,7 +121,8 @@ nmi:
         beq     :+
         jsr     menuNmi
         jmp     @done
-:       ; ---- Super FX frame upload: all fighter tiles + OAM + camera in one go.
+:       stz     ntmp2               ; (no fighter upload yet this vblank)
+        ; ---- Super FX frame upload: all fighter tiles + OAM + camera in one go.
         ; 6 KB is a little more than vblank holds, so the screen stays blanked until
         ; the DMA is done (a few lines of top overscan at most).
         lda     upState
@@ -134,6 +135,7 @@ nmi:
         jmp     @common             ; still drawing
 :       lda     #$80
         sta     INIDISP
+        sta     ntmp2
         lda     #SCMR_CPU
         sta     GSU_SCMR
         ; this frame's stage scroll (before the long DMA, safely inside vblank)
@@ -176,7 +178,11 @@ nmi:
         stx     DAS0L
         lda     #$01
         sta     MDMAEN
-        lda     backSetBit+1        ; the next frame goes to the other tile set
+        lda     palPend             ; the palette that goes with this frame
+        beq     :+
+        stz     palPend
+        jsr     loadFighterPalettes
+:       lda     backSetBit+1        ; the next frame goes to the other tile set
         eor     #1
         sta     backSetBit+1
         stz     upState
@@ -184,11 +190,9 @@ nmi:
         lda     nmiFlag
         sta     dbgUpN
 @common:
-        ; fighter palettes (after a character change)
-        lda     palDirty
+        lda     selDisp
         beq     :+
-        stz     palDirty
-        jsr     loadFighterPalettes
+        jsr     selNmi              ; select screen: cursor colours, text layer
 :       ; HUD rows (BG3 map rows 1..4) if changed
         lda     hudDirty
         beq     @skip
@@ -463,6 +467,7 @@ setupHdma:
 .include "game.s"
 .include "sound.s"
 .include "menu.s"
+.include "select.s"
 
 ; -----------------------------------------------------------------------------
 .segment "HEADER"
