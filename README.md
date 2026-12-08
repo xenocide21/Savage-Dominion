@@ -151,6 +151,8 @@ hit just knocks them out.
 | Bjorn Halvorsen | Skull Splitter | Down Down <- X | A boot to the gut drops them to their knees. He pulls the axe from his belt, raises it high over his head and brings it straight down through the skull; blood fountains up and the body topples forward. He raises the axe in triumph |
 | Min-jae Park | The Last Lesson | <- <- -> X | He steps back, draws and gives them one last chance. They charge; a flick of the sword knocks the blow aside, one thrust to the throat and time stands still, the blood hanging in the air. He draws the sword out, they fall, and he bows to them before sheathing it |
 
+![Bjorn's Skull Splitter](preview/bjorn_fatality.gif)
+
 ## Arenas
 
 | Arena | Where | Animation | Theme |
