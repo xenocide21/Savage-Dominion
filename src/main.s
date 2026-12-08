@@ -725,7 +725,7 @@ setupHdma:
         .byte   "SAVAGE DOMINION      "  ; 21 bytes
         .byte   $30                 ; LoROM + FastROM
         .byte   $15                 ; Super FX (GSU-2) + RAM + battery
-        .byte   $0B                 ; 2 MB
+        .byte   $0C                 ; 4 MB
         .byte   $06                 ; 64 KB battery-backed Game Pak RAM (records at $70:F000)
         .byte   $01
         .byte   $33

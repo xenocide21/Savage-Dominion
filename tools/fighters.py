@@ -1251,8 +1251,9 @@ def legend_inputs(m, ms):
     return out
 
 class Packer:
-    """hands out 32 KB ROM banks for fighter data (banks 32-63 of the 2 MB cart)"""
-    FIRST_BANK, END_BANK = 32, 64
+    """hands out 32 KB ROM banks for fighter data: banks 32-63 of the first 2 MB, then
+    64-127 (the second 2 MB, read by the CPU only: the GSU never touches fighter data)"""
+    FIRST_BANK, END_BANK = 32, 128
     def __init__(self): self.bank, self.used = self.FIRST_BANK, 0
     def place(self, size):
         """-> assembler line selecting a bank with room for `size` bytes in one piece"""
