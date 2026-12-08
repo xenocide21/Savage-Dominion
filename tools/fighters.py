@@ -138,7 +138,14 @@ def gun_joints(ch, p, J):
         dx, dy = -nx * math.sin(a) - ux * math.cos(a), -ny * math.sin(a) - uy * math.cos(a)
         hend = (hd_[0] + dx * G["barrel"], hd_[1] + dy * G["barrel"], hd_[2])
         el, hn = J[5], J[6]
-        if G.get("absolute"):              # the haft's angle in the side view: p["gunrot"] degrees from straight up, + forward
+        if G.get("wrist"):                 # p["gunrot"]: the haft's angle from the forearm in the side view (+ clockwise, facing +x)
+            fx, fy = hn[0] - el[0], hn[1] - el[1]; fl = math.hypot(fx, fy)
+            if fl < 1e-6: fx, fy, fl = 1.0, 0.0, 1.0
+            fx, fy = fx / fl, fy / fl
+            r = math.radians(p.get("gunrot", 0.0))
+            fd = (fx * math.cos(r) + fy * math.sin(r), fy * math.cos(r) - fx * math.sin(r), 0.0)
+            hn = (hn[0], hn[1], min(hn[2], el[2]) - 1.5)     # the fist closes over the haft: it passes behind
+        elif G.get("absolute"):            # the haft's angle in the side view: p["gunrot"] degrees from straight up, + forward
             r = math.radians(p.get("gunrot", 0.0))
             fd = (math.sin(r), math.cos(r), 0.0)
         else:
@@ -438,7 +445,7 @@ fighter(name="BJORN", music=dict(theme="bjorn", intro="bjorn_intro", win="bjorn_
              ((28, 24, 22), (60, 50, 44), (100, 88, 76)),             # ... dark leather
              ((96, 98, 108), (176, 180, 188), (236, 238, 244))],      # ... and a white wolf pelt
         extra=[(0, (0, 0, 0)), (0, (0, 0, 0)), (0, (0, 0, 0)), (0, (0, 0, 0))],
-        gun=dict(belt=(-13.0, 6.0, 8.0, 28.0), grip=-6.0, barrel=36.0, absolute=True),
+        gun=dict(belt=(-13.0, 6.0, 8.0, 28.0), grip=-6.0, barrel=36.0, wrist=True),
         style=dict(hair="none", acc="none"),
         radius=27,
         stance=pose(py=-7, spin=-40, twist=-6, lean=16, head=-6, fsh=56, fsr=85, fel=24, nsh=24, nsr=51, nel=82,

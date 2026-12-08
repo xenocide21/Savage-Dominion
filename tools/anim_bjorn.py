@@ -8,8 +8,8 @@ An opponent at the usual distance has the chin near (35, 70), ribs (35, 52), kne
 
 THE AXE  His bearded axe hangs from the back of his belt (pose key "gun" 0) and comes to
     his rear (near) hand for the axe moves ("gun" 1: the draw is the blend between keys).
-    In hand its haft angle is set outright: "gunrot" degrees from straight up, + forward
-    (fighters.gun_joints "belt", absolute).  Joint 18 is the haft's end (a hand's breadth
+    In hand "gunrot" is the wrist: the haft's angle from the forearm in the side view (a
+    fist round a haft: -90 square), so the axe turns with the arm (fighters.gun_joints).  Joint 18 is the haft's end (a hand's breadth
     under the fist), 19 the head.  Like Vera's pistol it is in most of his strings: the
     axe-handle jab, the chop, the low sweep, the axe flurry, Ragnarok, the axe drop, a
     grapple and his Fatality; it goes back on the belt before the stance.
@@ -17,7 +17,8 @@ WEIGHT  Heavy and deliberate, like Diego, but a brawler's: the elbow, the head a
     shoulder are weapons, and the heavy blows carry armor (fighters MVF_ARMOR): they take
     a hit or two without stopping.  Under a third of his HP he rages (engine rageTab).
 """
-import math
+import math, os, sys
+AXEDBG = os.environ.get("AXEDBG")
 
 def build(F):
     ch = [c for c in F.ROSTER if c["name"] == "BJORN"][0]
@@ -35,6 +36,28 @@ def build(F):
     def arm(q, side, x, y, z=None, bend=None, elbow=None):
         return F.solve_arm(ch, q, side, (x, y) if z is None else (x, y, z), bend, elbow)
 
+    def sarm(q, x, y, elbow, dz=-4.0):
+        """the rear (axe) arm out to the side: the fist at (x, y) level in depth with the
+        shoulder (+ dz), the elbow near `elbow`, so the forearm points where it should"""
+        z = F.fk(ch, q)[4][2] + dz
+        def err(qq):
+            J = F.fk(ch, qq); h, e = J[6], J[5]
+            return (h[0] - x) ** 2 + (h[1] - y) ** 2 + 0.3 * (h[2] - z) ** 2 + 0.5 * ((e[0] - elbow[0]) ** 2 + (e[1] - elbow[1]) ** 2)
+        best = None
+        for a in range(-80, 201, 12):                    # a coarse sweep first: the descent alone gets stuck
+            for b in range(-40, 91, 13):
+                for c in range(0, 156, 13):
+                    qq = dict(q, nsh=a, nsr=b, nel=c); e = err(qq)
+                    if best is None or e < best[0]: best = (e, qq)
+        return F.solve_arm(ch, best[1], "n", (x, y, z), None, elbow)
+
+    def reach(q, a, bent=0.96):
+        """the rear (axe) arm all but straight out from the shoulder at `a` degrees from
+        straight up (+ forward): where a chop lands, the arms extended down into it"""
+        sh = F.fk(ch, q)[4]; r = math.radians(a); d = (math.sin(r), math.cos(r))
+        L = (LU + LF) * bent
+        return sarm(q, sh[0] + d[0] * L, sh[1] + d[1] * L, (sh[0] + d[0] * LU, sh[1] + d[1] * LU))
+
     def guard(q, side, x, y, bend=120):
         dx = q["px"] - S["px"]
         return F.solve_arm(ch, q, side, (x + dx, y + q["py"] - S["py"]), bend)
@@ -42,9 +65,21 @@ def build(F):
     def leg(q, side, x, y, z=None, bend=None):
         return F.solve_leg(ch, q, side, (x, y) if z is None else (x, y, z), bend)
 
+    _J = F.fk(ch, S); LU, LF = math.dist(_J[4], _J[5]), math.dist(_J[5], _J[6])     # upper arm, forearm
+    WR = (-150.0, -15.0)      # the wrist (fighters.gun_joints "wrist"): the haft's angle from the forearm
+
     def axe(q, ang):
-        """the axe in his rear hand, its haft at `ang` degrees from straight up (+ forward)"""
-        return dict(q, gun=1.0, gunrot=float(ang))
+        """the axe in his rear hand, its haft at about `ang` degrees from straight up (+ forward).
+        A fist closes round a haft running across it, the head on the thumb side: -90 from
+        the forearm is square, -150 cocked right back (over the shoulder), -15 bent through
+        at the end of a chop.  That wrist angle is what the pose stores, so the axe turns with
+        the forearm through every in-between frame; `ang` is where it should point, and the
+        wrist gets as near as it can."""
+        J = F.fk(ch, q); el, hn = J[5], J[6]
+        fa = math.degrees(math.atan2(hn[0] - el[0], hn[1] - el[1]))
+        w = max(WR[0], min(WR[1], (ang - fa + 540) % 360 - 180))
+        if AXEDBG: print("axe want %4d  forearm %4d (2D %4.1f)  wrist %4d -> haft %4d  sh %s el %s hn %s" % (ang, fa, math.hypot(hn[0] - el[0], hn[1] - el[1]), w, fa + w, tuple(round(v) for v in J[4]), tuple(round(v) for v in el), tuple(round(v) for v in hn)), file=sys.stderr)
+        return dict(q, gun=1.0, gunrot=w)
 
     def grip2(q, t=0.22):
         """the lead hand joins the rear one on the haft, t of the way up from its end"""
@@ -108,20 +143,20 @@ def build(F):
     j1 = arm(at(lean=22, twist=-10, px=3, py=-2, fhp=32, fkn=34), "f", 40, 72, z=0, bend=10)
     KD["jab"] = keys((3, j0), (3, j1), (7, ST))
     # AXE HANDLE: the axe comes off the belt reversed, the butt of the haft rams the face
-    ah0 = axe(arm(at(twist=-10, lean=10, py=-1), "n", 8, 66, bend=100), -100)
-    ah1 = axe(arm(at(twist=14, lean=22, px=4, py=-3, nan=20), "n", 30, 72, z=2, bend=20), -92)
-    ah2 = axe(arm(at(twist=10, lean=18, px=3, py=-2), "n", 24, 70, bend=40), -70)
+    ah0 = axe(sarm(at(twist=-10, lean=10, py=-1), 6, 80, (2, 66)), -70)
+    ah1 = axe(sarm(at(twist=14, lean=22, px=4, py=-3, nan=20), 30, 66, (22, 74)), -10)
+    ah2 = axe(sarm(at(twist=10, lean=18, px=3, py=-2), 22, 64, (12, 66)), -10)
     KD["axehandle"] = keys((4, ah0), (3, ah1), (4, ah2), (8, ST))
     # AXE CHOP: wound back over the rear shoulder, then flat across at chest height; he
     # keeps turning after it bites
-    ch0 = axe(arm(at(twist=-34, spin=-8, lean=4, py=-3, px=-2, nhp=-20, nkn=22), "n", -12, 84, bend=80), -60)
+    ch0 = axe(sarm(at(twist=-34, spin=-8, lean=4, py=-3, px=-2, nhp=-20, nkn=22), -8, 88, (-12, 74)), -100)
     ch1 = axe(arm(at(twist=26, spin=8, lean=20, py=-5, px=6, nan=40, nhp=-10, nkn=18), "n", 24, 64, z=4, bend=20), 76)
     ch1 = guard(ch1, "f", 18, 62)
     ch2 = axe(arm(at(twist=44, spin=16, lean=24, py=-6, px=7, nan=40), "n", 20, 58, z=10, bend=40), 112)
     ch2 = guard(ch2, "f", 16, 60)
     KD["chop"] = keys((7, ch0), (4, ch1), (4, ch2), (12, ST))
     # LOW SWEEP: drops low and swings the axe along the floor at the ankles
-    sw0 = axe(arm(at(py=-12, lean=24, twist=-26, nhp=20, nkn=50, fhp=44, fkn=74), "n", -4, 40, bend=60), -110)
+    sw0 = axe(reach(at(py=-12, lean=24, twist=-26, nhp=20, nkn=50, fhp=44, fkn=74), 205, 0.85), 120)
     sw1 = axe(arm(at(py=-16, lean=34, twist=20, spin=8, px=5, nhp=24, nkn=58, fhp=52, fkn=86), "n", 22, 28, bend=20), 128)
     sw2 = axe(arm(at(py=-16, lean=34, twist=36, spin=14, px=6, nhp=24, nkn=58, fhp=52, fkn=86), "n", 18, 26, z=8, bend=30), 150)
     KD["sweep"] = keys((6, sw0), (4, sw1), (4, sw2), (12, ST))
@@ -129,8 +164,8 @@ def build(F):
     # coming), then the execution: straight down through whatever is in front of him
     rg0 = grip2(axe(arm(at(lean=-14, head=10, py=2, twist=-8, px=-2), "n", -2, 112, bend=30), -40))
     rg1 = grip2(axe(arm(at(lean=-18, head=12, py=3, twist=-8, px=-2), "n", -4, 116, bend=30), -60))
-    rg2 = grip2(axe(arm(at(lean=36, head=-6, py=-12, px=8, nhp=-30, nkn=30, fhp=36, fkn=46, nan=30), "n", 30, 62, bend=10), 120))
-    rg3 = grip2(axe(arm(at(lean=42, head=-6, py=-14, px=8, nhp=-30, nkn=34, fhp=36, fkn=50, nan=30), "n", 32, 44, bend=10), 150))
+    rg2 = grip2(axe(reach(at(lean=36, head=-6, py=-12, px=8, nhp=-30, nkn=30, fhp=36, fkn=46, nan=30), 120), 95))
+    rg3 = grip2(axe(reach(at(lean=42, head=-6, py=-14, px=8, nhp=-30, nkn=34, fhp=36, fkn=50, nan=30), 145), 120))
     KD["ragnarok"] = keys((8, rg0), (8, rg1), (4, rg2), (3, rg3), (6, rg3), (10, ST))
     # ELBOW SMASH: steps in and drives the rear elbow through the jaw
     e0 = at(twist=-24, lean=10, py=-2); e0 = dict(e0, nsh=70, nsr=60, nel=150)
@@ -165,11 +200,11 @@ def build(F):
     # ---- linkers
     # AXE FLURRY: three hacks, overhand, back-hand, overhand, the axe never stopping
     fz0 = axe(arm(at(twist=-16, lean=2, py=0), "n", 2, 96, bend=60), -30)
-    fz1 = axe(arm(at(twist=16, lean=26, px=5, py=-5), "n", 28, 58, bend=20), 130)
-    fz2 = axe(arm(at(twist=-6, lean=12, px=3, py=-2), "n", 10, 82, bend=60), 40)
+    fz1 = axe(reach(at(twist=16, lean=26, px=5, py=-5), 115), 90)
+    fz2 = axe(reach(at(twist=-6, lean=12, px=3, py=-2), 20, 0.8), -60)
     fz3 = axe(arm(at(twist=-30, spin=-10, lean=18, px=6, py=-4), "n", 30, 66, z=-6, bend=20), 70)
     fz4 = axe(arm(at(twist=-20, lean=-6, py=1), "n", 0, 104, bend=50), -40)
-    fz5 = axe(arm(at(twist=20, lean=32, px=7, py=-8, nhp=-20, nkn=30), "n", 30, 50, bend=10), 140)
+    fz5 = axe(reach(at(twist=20, lean=32, px=7, py=-8, nhp=-20, nkn=30), 145), 120)
     KD["axeflurry"] = keys((4, fz0), (3, fz1), (3, fz2), (3, fz3), (4, fz4), (3, fz5), (12, ST))
     # ELBOW BARRAGE: the elbows, left, right, and one down on the collarbone
     eb0 = guard(dict(at(twist=-20, lean=10), nsh=70, nsr=60, nel=150), "f", 20, 72)
@@ -182,7 +217,7 @@ def build(F):
     # ---- air
     TUCK = dict(nhp=40, nkn=90, fhp=60, fkn=100, nan=30, fan=30)
     ad0 = grip2(axe(arm(at(lean=-10, **TUCK), "n", -2, 104, bend=40), -40))
-    ad1 = grip2(axe(arm(at(lean=34, **TUCK), "n", 28, 52, bend=10), 140))
+    ad1 = grip2(axe(reach(at(lean=34, **TUCK), 130), 105))
     KD["axedrop"] = keys((3, ad0), (3, ad1), (10, at(**TUCK)))
     fk0 = at(lean=8, nhp=40, nkn=90, fhp=60, fkn=100)
     fk1 = at(lean=-8, nhp=100, nkn=100, fhp=10, fkn=60, nan=30)
@@ -237,10 +272,8 @@ def build(F):
     # from under them, and stamps down on the chest
     at0 = axe(arm(at(lean=20, py=-8, px=4, twist=-10), "n", 30, 30, bend=40), 150)
     at1 = axe(arm(at(lean=0, py=-4, px=-4, twist=-24, nhp=-30, nkn=24), "n", 6, 40, bend=60), 110)
-    at2 = axe(leg(at(lean=10, py=-2, px=2), "f", 40, 26, bend=40), 100)
-    at2 = arm(at2, "n", 0, 54, bend=80)
-    at3 = axe(leg(at(lean=16, py=-8, px=4), "f", 42, 6, bend=30), 100)
-    at3 = arm(at3, "n", 0, 50, bend=80)
+    at2 = axe(reach(leg(at(lean=10, py=-2, px=2), "f", 40, 26, bend=40), 155, 0.95), 115)
+    at3 = axe(reach(leg(at(lean=16, py=-8, px=4), "f", 42, 6, bend=30), 160, 0.95), 120)
     KD["axetrip"] = keys((5, at0), (6, at1), (6, at2), (4, at3), (8, at3), (12, ST))
     v_at = [
         (V(lean=-24, head=-20, nsh=70, nel=40, fsh=80, fel=40, nhp=50, nkn=10, fkn=20), ("j", 11, (19,), 4, -2)),
@@ -274,13 +307,13 @@ def build(F):
     fk0 = guard(at(lean=-4, fhp=66, fkn=96, py=1, fan=-10), "f", 16, 72)
     fk1 = guard(at(lean=-14, px=4, py=2, fhp=92, fkn=8, fan=-30), "f", 12, 72)
     KD["fat_kick"] = keys((8, fk0), (4, fk1), (6, fk1), (10, ST))
-    fd0 = axe(arm(at(px=-6, lean=6, twist=-10, head=8), "n", 10, 50, bend=60), 10)
+    fd0 = axe(arm(at(px=-6, lean=6, twist=-10, head=8), "n", 10, 50, bend=60), 60)
     KD["fat_draw"] = keys((14, fd0), (8, fd0))
     fr0 = grip2(axe(arm(at(px=-6, lean=-16, head=16, py=2, twist=-8), "n", -6, 114, bend=30), -40))
     fr1 = grip2(axe(arm(at(px=-6, lean=-20, head=20, py=3, twist=-8), "n", -8, 118, bend=30), -64))
     KD["fat_raise"] = keys((0, fd0), (12, fr0), (16, fr1))
-    fc1 = grip2(axe(arm(at(px=-2, lean=34, head=-4, py=-12, nhp=-30, nkn=34, fhp=36, fkn=50, nan=30), "n", 18, 60, bend=10), 120))
-    fc2 = grip2(axe(arm(at(px=-2, lean=40, head=-6, py=-14, nhp=-30, nkn=36, fhp=36, fkn=52, nan=30), "n", 20, 52, bend=10), 136))
+    fc1 = grip2(axe(reach(at(px=-2, lean=34, head=-4, py=-12, nhp=-30, nkn=34, fhp=36, fkn=50, nan=30), 120), 95))
+    fc2 = grip2(axe(reach(at(px=-2, lean=40, head=-6, py=-14, nhp=-30, nkn=36, fhp=36, fkn=52, nan=30), 145), 120))
     KD["fat_chop"] = keys((0, fr1), (4, fc1), (2, fc2), (16, fc2))
     fw1 = grip2(axe(arm(at(px=-4, lean=10, head=4, py=-4), "n", 10, 60, bend=60), 60))
     fw2 = axe(arm(arm(at(px=-4, py=1, lean=-10, head=18, twist=12), "n", 2, 116, bend=20), "f", 24, 100, bend=60), -6)
