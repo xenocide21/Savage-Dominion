@@ -70,9 +70,11 @@ def tiles4(img, w, h):
 # The floor's pseudo-perspective comes from a per-line BG1 scroll table (HDMA).
 import stage_pit, stage_caldera
 # every arena: (name shown in the arena select, generator).  Arena 0 keeps its data in the
-# original banks; arena k >= 1 has its tiles in bank 50 + 2(k-1), maps, palette and palette
-# animations in the bank after it.
+# original banks; arena k >= 1 has its tiles and its maps, palette and palette animations in
+# the banks STAGE_BANKS gives it.
 STAGES = [("THE PIT", stage_pit), ("THE CALDERA", stage_caldera)]
+STAGE_BANKS = [(20, 21), (22, 23), (24, 25), (26, 27), (28, 31), (6, 7), (8, 9)]   # (tiles, maps etc.) for arenas 1..7
+                                                    # (banks 32-63 are the fighters')
 
 def stage_layer(img, name, pal_of_row, limit, seg_t, seg_m):
     t, m = tiles4(img, 512, 256)
@@ -97,7 +99,7 @@ for si, (sname, gen) in enumerate(STAGES):
     far_img_, far_pal_, near_img_, near_pal_, floor_pal_ = r[:5]
     anims = r[5] if len(r) > 5 else []
     sfx_ = "" if si == 0 else "_%d" % si
-    tN, tF, sm = (2, 13, 4) if si == 0 else (50 + 2 * (si - 1), 50 + 2 * (si - 1), 51 + 2 * (si - 1))
+    tN, tF, sm = (2, 13, 4) if si == 0 else (STAGE_BANKS[si - 1][0], STAGE_BANKS[si - 1][0], STAGE_BANKS[si - 1][1])
     nn = stage_layer(near_img_, "near" + sfx_, lambda ty: 4 if ty * 8 >= FLOORTOP else 3, 512, tN, sm)
     nf = stage_layer(far_img_, "far" + sfx_, lambda ty: 2, 256, tF, sm)
     pal = []

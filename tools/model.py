@@ -434,6 +434,7 @@ STYLES = {
     "NALIN": dict(sculpt=True, simplify=0.8, far_simplify=1.6),
     "MIN-JAE": dict(sculpt=True, simplify=0.8, far_simplify=1.6),
     "DIEGO": dict(sculpt=True, simplify=0.8, far_simplify=1.6),
+    "BJORN": dict(sculpt=True, simplify=0.8, far_simplify=1.6),
 }
 
 def parts_for(ch, F):

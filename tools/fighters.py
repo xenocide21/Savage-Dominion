@@ -123,6 +123,29 @@ def gun_joints(ch, p, J):
         fd = (fd[0] * math.cos(a) - fd[1] * math.sin(a), fd[0] * math.sin(a) + fd[1] * math.cos(a), fd[2])
         ag = v_add(hn, v_mul(fd, G["grip"]))
         return ag, v_add(ag, v_mul(fd, G["barrel"]))
+    if G.get("belt"):
+        # an axe through the back of the belt: head up at (u, v) in the torso's side-view
+        # frame, the haft hanging at `angle` from straight down (toward the back); in hand
+        # the haft leaves the fist at "rot" degrees from the forearm (+ p["gunrot"]), the
+        # fist `grip` from the end of the haft (negative: haft below the fist)
+        u_, v_, out, ang = G["belt"]
+        P0, P1 = J[0], J[1]
+        ux, uy = P1[0] - P0[0], P1[1] - P0[1]; ul = math.hypot(ux, uy) or 1.0
+        ux, uy = ux / ul, uy / ul
+        nx, ny = uy, -ux
+        hd_ = (P0[0] + ux * v_ + nx * u_, P0[1] + uy * v_ + ny * u_, P0[2] + out)
+        a = math.radians(ang)
+        dx, dy = -nx * math.sin(a) - ux * math.cos(a), -ny * math.sin(a) - uy * math.cos(a)
+        hend = (hd_[0] + dx * G["barrel"], hd_[1] + dy * G["barrel"], hd_[2])
+        el, hn = J[5], J[6]
+        fd = unit(el, hn)
+        r = math.radians(G.get("rot", 0.0) + p.get("gunrot", 0.0))
+        fd = (fd[0] * math.cos(r) - fd[1] * math.sin(r), fd[0] * math.sin(r) + fd[1] * math.cos(r), fd[2])
+        ag = v_add(hn, v_mul(fd, G["grip"]))
+        am = v_add(ag, v_mul(fd, G["barrel"]))
+        g = max(0.0, min(1.0, p.get("gun", 0.0)))
+        mixv = lambda a, b: tuple(a[i] + (b[i] - a[i]) * g for i in range(3))
+        return mixv(hend, ag), mixv(hd_, am)
     if G.get("sheath"):
         # a sword in a scabbard on the belt: the mouth at (u forward, v up) in the torso's own
         # side-view frame (as the cut-outs are drawn), the blade pointing back and down at
@@ -390,13 +413,39 @@ fighter(name="DIEGO", music=dict(theme="diego", intro="diego_intro", win="diego_
                     nhp=-16, nkn=16, fhp=26, fkn=36, nan=6),   # hunched, wide, both hands open and low: ready to tie up
         speed=0.86, power=1.24, weight=1.35)   # slow, hits hardest, hard to move
 
+# BJORN HALVORSEN - The Berserker: Viking brawling.  As heavy as Diego but built as a
+# fighting man rather than a ring heavyweight: huge shoulders and traps, a hard torso;
+# long unkempt red-brown hair and a great beard, a scarred, snarling face; a wolf-fur
+# mantle over the shoulders, a leather strap across the chest, a heavy belt, leather
+# bracers studded with iron, wool trousers wrapped at the shins, fur-topped boots.  His
+# bearded battle axe hangs from the back of his belt, head up, until he takes it in hand
+# (gun joints 18-19, gun_joints "belt").
+fighter(name="BJORN", music=dict(theme="pit", intro="final_round", win="perfect"),    # (his own theme comes with his moves)
+        info=dict(full="BJORN HALVORSEN", origin="BERGEN, NORWAY", style="VIKING BRAWLING", weapon="BEARDED AXE",
+                  bio="THE BERSERKER. PAIN ONLY MAKES HIM WORSE."),
+        caption="BERSERKER", styleName="Viking Brawling", mats=dict(top=0, hip=3, thigh=3, shin=3, feet=2, uarm=0, farm=2, hand=0), male=True,
+        body=dict(leg=23.5, ankle=3.3, footl=9.4, torso=29, neck=4.0, headr=9.0, shw=15.8, hipw=7.8, uarm=16.5, farm=14.5, chestr=15, headsz=9.2),
+        colors=[((120, 72, 54), (196, 140, 108), (236, 188, 152)),    # skin: fair, weathered
+                ((62, 24, 14), (124, 54, 28), (180, 92, 50)),         # hair and beard: red-brown
+                ((40, 24, 16), (90, 58, 34), (144, 104, 66)),         # leather, the axe's haft
+                ((50, 40, 34), (118, 100, 84), (190, 176, 156))],     # wolf fur, wool, iron and the axe head
+        alt=[((120, 72, 54), (196, 140, 108), (236, 188, 152)),
+             ((30, 26, 24), (64, 58, 52), (110, 100, 90)),            # mirror match: black hair
+             ((28, 24, 22), (60, 50, 44), (100, 88, 76)),             # ... dark leather
+             ((96, 98, 108), (176, 180, 188), (236, 238, 244))],      # ... and a white wolf pelt
+        extra=[(0, (0, 0, 0)), (0, (0, 0, 0)), (0, (0, 0, 0)), (0, (0, 0, 0))],
+        gun=dict(belt=(-13.0, 6.0, 8.0, 28.0), grip=-6.0, barrel=36.0, rot=90.0),
+        style=dict(hair="none", acc="none"),
+        radius=27,
+        stance=pose(py=-7, spin=-40, twist=-6, lean=16, head=-6, fsh=58, fsr=40, fel=46, nsh=36, nsr=32, nel=60,
+                    nhp=-16, nkn=16, fhp=26, fkn=36, nan=6),
+        speed=0.88, power=1.2, weight=1.4)    # slow, hits very hard, the hardest to move
+
 # ---------------------------------------------------------------- character select
 # The twelve-fighter select grid, in screen order (two rows of six).  Finished fighters
 # carry their select-screen text in fighter(info=...); the ones still to be built keep
 # theirs here until they get a fighter() entry, and show as locked "coming soon" slots.
 PLANNED = {
-    "BJORN": dict(full="BJORN HALVORSEN", origin="BERGEN, NORWAY", style="VIKING BRAWLING", weapon="VIKING HAND AXE",
-                  bio="A RAIDER BORN TOO LATE, AND ANGRY ABOUT IT."),
     "AKARI": dict(full="AKARI KENJI", origin="OSAKA, JAPAN", style="KARATE", weapon="TWIN SAI",
                   bio="PATIENT. EXACT. ONE OPENING IS ALL SHE NEEDS."),
     "KATO": dict(full="KATO", origin="IGA, JAPAN", style="NINJUTSU", weapon="KUSARIGAMA",
@@ -1255,8 +1304,9 @@ import anim_nalin
 ANIMS_BY["NALIN"], MOVESETS["NALIN"], _ = anim_nalin.build(sys.modules[__name__])
 import anim_minjae
 ANIMS_BY["MIN-JAE"], MOVESETS["MIN-JAE"], _ = anim_minjae.build(sys.modules[__name__])
-import anim_diego
+import anim_diego, anim_bjorn
 ANIMS_BY["DIEGO"], MOVESETS["DIEGO"], _ = anim_diego.build(sys.modules[__name__])
+ANIMS_BY["BJORN"], MOVESETS["BJORN"], _ = anim_bjorn.build(sys.modules[__name__])
 for _c in ROSTER:
     for _m in MOVESETS.get(key(_c), []):
         if "grab" in _m: GRABS["g_" + _m["name"]] = (_c["name"], _m["name"])
@@ -1316,6 +1366,7 @@ for _i in range(len(ROSTER), int(os.environ.get("ROSTER_PAD", "0"))):
 # the neck: the head flies off and rolls away across the floor, the neck fountains straight
 # up, the body sags back and goes over.  The chair drops from his hand and is gone; he
 # stands over them with both arms raised.
+FINISHERS["BJORN"] = dict(FINISHERS["JACK"])     # placeholder until his own (model phase)
 FINISHERS["DIEGO"] = dict(title="STEEL CHAIR DECAPITATION", seq="F B F X", steps=[("name",), ("dim", 7, 60),
                      ("pose", "fat_grab", 34), ("vhit", "v_kneel"), ("anim", "fat_butt", 48, 6), ("wait", 16),
                      ("pose", "fat_summon", 46), ("pose", "fat_raise", 40),
