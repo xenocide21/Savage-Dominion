@@ -2173,8 +2173,22 @@ weaponFlash:
         rep     #$30
         .a16
         .i16
-        ldx     #0
-@f:     txa
+        lda     selDisp                 ; not on the select screen (and the fight's first
+        beq     :+                      ; frame after it doesn't count)
+        stz     wpnInit
+        sep     #$20
+        .a8
+        rts
+        .a16
+:       ldx     #0
+@f:     lda     fChar,x                 ; only summoned weapons (Diego's chair)
+        and     #$00FF
+        tay
+        lda     summonTab,y
+        and     #$00FF
+        bne     :+
+        jmp     @n
+:       txa
         beq     :+
         lda     #JBASE
 :       sta     tmp0
@@ -2272,6 +2286,13 @@ fighterParts:
         adc     tmp6
         sta     tmp2
         ; a part on a zero-length bone is not drawn (a summoned weapon while put away)
+        ldx     tmp7
+        lda     fChar,x
+        and     #$00FF
+        tax
+        lda     summonTab,x
+        and     #$00FF
+        beq     @vis
         ldx     tmp1
         lda     jSX,x
         ldx     tmp2

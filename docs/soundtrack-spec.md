@@ -208,10 +208,13 @@ Used in 1v1 and practice.
   drums.
 - The rawest track in the game.
 
+**The Caldera** · 100 BPM · D harmonic minor
+- Cinematic doom over a lava sea: war drums and the choir's Dominion motif (D - Eb - A - G), a slow crushing
+  riff, the theme over i - VI - VII - V, a tom-and-orchestra breakdown, the riff again over double kick.
+
 Future arenas get the same brief format when they are designed:
 - industrial facility: mechanical percussion
 - ruined cathedral: gothic, choir
-- volcanic arena: cinematic doom, pounding drums
 - futuristic laboratory: electronic industrial
 
 ### Stingers

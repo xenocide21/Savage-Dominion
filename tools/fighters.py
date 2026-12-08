@@ -1238,7 +1238,8 @@ def roster_tables():
     table("finHiTab", [".word %d" % hi for lo, hi in seqs])
     table("finSeqTab", [".byte %d, %d, %d, %d" % (hi >> 8, hi & 255, lo >> 8, lo & 255) for lo, hi in seqs])
     table("styleTab", [".word .loword(%s_caption)" % c for c in labels])
-    table("radTab", [".byte %d" % ch.get("radius", 18) for ch in ROSTER])   # body radius: how close two fighters stand
+    table("radTab", [".byte %d" % ch.get("radius", 18) for ch in ROSTER])
+    table("summonTab", [".byte %d" % (1 if ch.get("gun", {}).get("summon") else 0) for ch in ROSTER])   # weapon appears from nowhere   # body radius: how close two fighters stand
     for c, ch in zip(labels, ROSTER):
         out.append('%s_caption: .byte "%s", 0' % (c, ch["caption"]))
     return out

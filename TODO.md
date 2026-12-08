@@ -22,7 +22,8 @@ Roadmap (in order; details in `docs/audio-and-presentation.md`):
   second box).
 - Combat milestone: authored chain lists per fighter (cancels only into specials), one special meter (enhanced
   specials, combo breaker), aerial follow-ups, grapple chains, true counters, one distinct mechanic per fighter.
-- Seven more arenas, each with its own animation and music.
+- Arenas: The Pit and The Caldera done; five more (industrial facility, ruined cathedral, futuristic
+  laboratory, ...) and the boss arena, each with its own animation and music (`tools/stage_*.py`, `STAGES`).
 - Modes: tournament ladder up to the boss with endings, 12-way select, full training options, damage stats.
 - New menu screens beyond the title (victory, defeat, endings) and a fight HUD with the meter.
 - Character select: done (`docs/character-select.md`). Left: preview turntable, the boss arena for the
