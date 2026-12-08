@@ -10,16 +10,20 @@ Roadmap (in order; details in `docs/audio-and-presentation.md`):
 3. ~~Diego Santos~~ (done: heavyweight model, four held grapples, summoned chair, Steel Chair Decapitation;
    `docs/grapples-and-summoned-weapons.md`).  Left: listen-and-tune pass on his slams (a dedicated slam
    sound), the fountain is small at SNES scale, and his chair could get a second strike (a jab with the legs).
+   Bjorn Halvorsen done too: model, axe from the belt in seven moves, four held grapples, armor and rage,
+   Skull Splitter, theme and stingers.  Left: listen to his theme and the roar; tune armor (2 hits) and rage
+   (+25% under 1/3 health) from play.
 4. Endings (victory, defeat) and credits.
 5. Match statistics recorded during the fight.
 6. Tournament results screen (last fight's stats, next opponent's model, CONTINUE, progress).
 
 - Grapples for the other fighters on the held-grapple system (Vera's hip throw and ankle lock are the first
   candidates); Vark and AEGIS-09's blades use the summoned-weapon mechanism.
-- The remaining seven fighters, each to the Jack / Vera standard: sculpted
+- The remaining five fighters, each to the Jack / Vera standard: sculpted
   model, full move set, signature weapon in the chains, Fatality and victory pose.
-- The Sovereign: larger than the 64×96 fighter box; needs a display experiment (a background-layer bitmap or a
-  second box).
+- The Sovereign: fighter boxes now go up to 64×160 (letterbox upload, `fxUpload`); a boss wider than 64 px
+  standing needs a 3-wide tall box: 96×160 is 240 tiles, so his strip takes the effects' rows and the
+  upload would need trimming (empty blocks skipped, or a deeper letterbox).
 - Combat milestone: authored chain lists per fighter (cancels only into specials), one special meter (enhanced
   specials, combo breaker), aerial follow-ups, grapple chains, true counters, one distinct mechanic per fighter.
 - Arenas: The Pit and The Caldera done; five more (industrial facility, ruined cathedral, futuristic

@@ -1,0 +1,20 @@
+# Bjorn's Fatality (SKULL SPLITTER) vs Jack: P1 picks BJORN at the tournament select, then
+# versus mode with P1 a round up and P2 at 3 HP; a jab decides it, then Down Down <- X
+220 222 S
+280 280 S
+320 320 S
+330 332 R
+340 342 R
+352 354 a
+540 556 R
+poke 560 gmode 1
+poke 560 p2Human 1
+poke 560 fWins 1
+poke 560 fHP+2 3
+562 564 y
+572 574 y
+582 584 y
+630 633 D
+637 640 D
+644 647 L
+651 654 x

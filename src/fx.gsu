@@ -6,14 +6,16 @@
 ; The inner loops sit together at "hot" so they stay in the 512-byte instruction
 ; cache; gen_assets.py prints how far they reach.
 ;
-; RAM:  $0000 vars | $0040 VX[8] | $0050 VY[8] | $0800 OBJ screen (tiles 0..191)
-;       $2000 reciprocal table | $4000 this code | $6000 / $6200 display lists:
+; RAM:  $0000 vars | $0040 VX[8] | $0050 VY[8] | $0800 OBJ screen
+;       (OBJ mode: each fighter a 64-px strip; rows 0..127 at $0800..$27FF, rows 128..159
+;       at $4800..$4FFF, the screen's lower quadrant)
+;       $2800 reciprocal table | $2A00 circle table | $5000 this code | $6000 / $6400 display lists:
 ;         +0 W  +2 H  +4 BW  +6 FB  +8 N, then N x 8 bytes:
 ;         colour (bit 7 = segment), wA (radius), wB, ax+64, ay+64, bx+64, by+64, 0
 ; Polygon x coordinates carry a +64 bias (so they stay positive); y does not.
 ; =============================================================================
-RCP    = $2000
-CIRC   = $2200
+RCP    = $2800
+CIRC   = $2A00
 V_RET2 = 14
 V_CBASE = 112
 DL0    = $6000
@@ -69,7 +71,7 @@ E_O    = 108
 E_M    = 110
 HILITE = 13
 
-.org $4000
+.org $5000
 start:  iwt     r15,#init
         nop
 
@@ -758,11 +760,27 @@ init:
         ramb
         ibt     r0,#$10                 ; OBJ plot mode
         cmode
-        ; clear tiles 0..191 ($0800..$1FFF)
+        ; clear both fighters' strips: rows 0..127 ($0800..$27FF), rows 128..159 ($4800..$4FFF)
         cache                           ; the clear loop runs from cache
-        iwt     r3,#$0800
-        iwt     r12,#768
+        iwt     r3,#$4800
+        iwt     r12,#256
         ibt     r0,#0
+        move    r13,r15
+clr2:   stw     (r3)
+        inc     r3
+        inc     r3
+        stw     (r3)
+        inc     r3
+        inc     r3
+        stw     (r3)
+        inc     r3
+        inc     r3
+        stw     (r3)
+        inc     r3
+        loop
+>       inc     r3
+        iwt     r3,#$0800
+        iwt     r12,#1024
         move    r13,r15
 clr:    stw     (r3)
         inc     r3

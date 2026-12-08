@@ -70,9 +70,11 @@ def tiles4(img, w, h):
 # The floor's pseudo-perspective comes from a per-line BG1 scroll table (HDMA).
 import stage_pit, stage_caldera
 # every arena: (name shown in the arena select, generator).  Arena 0 keeps its data in the
-# original banks; arena k >= 1 has its tiles in bank 50 + 2(k-1), maps, palette and palette
-# animations in the bank after it.
+# original banks; arena k >= 1 has its tiles and its maps, palette and palette animations in
+# the banks STAGE_BANKS gives it.
 STAGES = [("THE PIT", stage_pit), ("THE CALDERA", stage_caldera)]
+STAGE_BANKS = [(20, 21), (22, 23), (24, 25), (26, 27), (28, 31), (6, 7), (8, 9)]   # (tiles, maps etc.) for arenas 1..7
+                                                    # (banks 32-63 are the fighters')
 
 def stage_layer(img, name, pal_of_row, limit, seg_t, seg_m):
     t, m = tiles4(img, 512, 256)
@@ -97,7 +99,7 @@ for si, (sname, gen) in enumerate(STAGES):
     far_img_, far_pal_, near_img_, near_pal_, floor_pal_ = r[:5]
     anims = r[5] if len(r) > 5 else []
     sfx_ = "" if si == 0 else "_%d" % si
-    tN, tF, sm = (2, 13, 4) if si == 0 else (50 + 2 * (si - 1), 50 + 2 * (si - 1), 51 + 2 * (si - 1))
+    tN, tF, sm = (2, 13, 4) if si == 0 else (STAGE_BANKS[si - 1][0], STAGE_BANKS[si - 1][0], STAGE_BANKS[si - 1][1])
     nn = stage_layer(near_img_, "near" + sfx_, lambda ty: 4 if ty * 8 >= FLOORTOP else 3, 512, tN, sm)
     nf = stage_layer(far_img_, "far" + sfx_, lambda ty: 2, 256, tF, sm)
     pal = []
@@ -266,8 +268,10 @@ def place(w, imgtiles, key):
                 return
     raise Exception("OBJ VRAM full")
 
-# rows 0..11 of both name tables hold the Super FX-rendered fighters (double-buffered)
-for gy in list(range(0, 12)) + list(range(16, 28)):
+# the Super FX-rendered fighters: all of name table 0 (each fighter's 64-px strip, rows
+# 0..127) and the top 4 rows of name table 1 (rows 128..159); the select screen's cursors
+# go in table 1's last 4 rows (select.s)
+for gy in list(range(0, 20)) + list(range(28, 32)):
     for gx in range(16): grid[gy][gx] = b"RESERVED"
 # ground shadow: dark ellipse 32x16 (two 16x16 cells), palette 7 with colour math subtract
 sh = Image.new("P", (32, 16), 0); sp = sh.load()
@@ -333,7 +337,7 @@ def words(v): return b"".join(bytes([x & 0xFF, (x >> 8) & 0xFF]) for x in v)
 import sys as _sys
 _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsu as _gsu
-_code, _gsyms = _gsu.Asm(0x4000).assemble(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "fx.gsu")).read())
+_code, _gsyms = _gsu.Asm(0x5000).assemble(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "fx.gsu")).read())
 _hot = _gsyms["hotEnd"] - _gsyms["hot"]
 assert _gsyms["hot"] % 16 == 0 and _hot <= 560, "GSU hot code has outgrown the cache window: %d bytes" % _hot
 print("gsu: hot code %d bytes (512 cached)" % _hot)

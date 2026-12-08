@@ -6,7 +6,7 @@
 
 ![menu, fight and Fatality](preview/screens.png)
 
-- **In development.** Six of the twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park and Diego Santos). Two arenas so far, **The Pit** and **The Caldera**.
+- **In development.** Seven of the twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park, Diego Santos and Bjorn Halvorsen). Two arenas so far, **The Pit** and **The Caldera**.
 - **Mature content:** every hit draws blood, and matches end in on-screen Fatalities.
 - Concept and direction by Xenocide21. Code, art, sound and documents written with
   [Claude](https://claude.ai), an AI model made by Anthropic.
@@ -16,7 +16,8 @@
 
 ## Playing
 
-`savage_dominion.sfc` is a 2 MB Super FX (GSU-2) cartridge: LoROM, 64 KB Game Pak RAM with battery.
+`savage_dominion.sfc` is a 4 MB Super FX (GSU-2) cartridge: LoROM, 64 KB Game Pak RAM with battery. The upper 2 MB
+(fighter animation data only) is read by the 65816 through banks $C0-$FF; the Super FX only reads the first 2 MB.
 Use an emulator with Super FX support (snes9x, bsnes / ares, Mesen-S, or RetroArch cores based on those).
 
 **Title.** The fighters stand in a ruined city under a blood moon, the blood-red SAVAGE DOMINION logo drips,
@@ -67,6 +68,20 @@ Vera's pistol is the first one built. She visibly draws it, fires and holsters i
 combo going. A shot does about what a punch does at the same point in a combo and scales with the combo the same
 way. Its range is medium-close, so an opponent can dash in and close the gap. There's no ammo or reloading.
 
+Bjorn's bearded axe hangs head-up from his belt. He pulls it for his axe moves (the haft-butt Axe Handle, the
+forward Axe Chop, the Low Axe Sweep, the Axe Flurry, the Axe Drop from the air, the Axe Trip grapple and the
+Ragnarok overhead) and hangs it back after, and it ends his Fatality.
+
+### The Berserker
+
+Bjorn has two mechanics of his own:
+
+- **Armor:** the Ragnarok, the Axe Chop, the Elbow Smash, the Headbutt and the Shoulder Charge take up to two
+  blows (three in a rage) during their wind-up and active frames without flinching. He still takes the damage,
+  his hide only lets through about 83% of any blow, and throws and the blow that would finish him still land.
+- **Rage:** below a third of his health he goes **BERSERK!**: a roar, a red flash, and 25% more damage on
+  everything for the rest of the round.
+
 ### Combos
 
 Combos follow the Killer Instinct structure:
@@ -92,7 +107,7 @@ Combos follow the Killer Instinct structure:
 
 ### Grapples
 
-Throws are on L (close, unblockable). Diego's are real wrestling moves: his opponent is held through the whole
+Throws are on L (close, unblockable). Diego's and Bjorn's are real held grapples: his opponent is held through the whole
 move, lifted, turned over, carried and slammed, and lands where the move puts them, with the floor shaking on
 impact. Each grapple is written once (his keyframes plus, key by key, the opponent's whole-body pose and which of
 their joints sits in which of his hands); `tools/fighters.py` fits it to every fighter's body and the engine
@@ -104,6 +119,15 @@ follows it frame by frame. See [docs/grapples-and-summoned-weapons.md](docs/grap
 | Vertical Suplex | <- L | Front facelock, lifts them straight up and holds them upside down, then falls back and drives them down behind him |
 | Spinebuster | -> L | Catches them round the waist, lifts and turns, and falls forward driving them into the mat |
 | Bear Hug | Down L | Lifts them off their feet and crushes the ribs three times, then dumps them |
+
+Bjorn's:
+
+| Grapple | Input | What happens |
+|---|---|---|
+| Shoulder Toss | L | Hauls them up onto his shoulder and hurls them down behind him |
+| Headbutt Clinch | -> L | Grabs them by the head and smashes his forehead into their face three times, then shoves them off |
+| Axe Trip | <- L | Hooks the axe's beard behind their knee, rips their leg out and they crash down on their back |
+| Backbreaker | Down L | Lifts them overhead and brings them down across his knee, then throws them off |
 
 ### Blood
 
@@ -124,7 +148,10 @@ hit just knocks them out.
 | Luna Reyes | Navalha de Sangue | <- Down -> A | A meia lua drops them to their knees, six razor cuts to the face, a fistful of hair wrenches the head back and one slow cut opens the throat |
 | Nalin Soraya | The Eighth Limb | Down Down -> B | A head kick drops them to their knees, the plum clinch drives knee after knee into the face, then a leaping elbow comes down through the skull |
 | Diego Santos | Steel Chair Decapitation | -> <- -> X | A headbutt drops them to their knees. He steps back, opens his hand and the steel chair is in it; he winds it back over his shoulder and swings the edge of the seat through the neck. The head flies off and rolls away across the floor, the neck fountains straight up, the body sags back and goes over. The chair drops from his hand and is gone; he raises both arms over them |
+| Bjorn Halvorsen | Skull Splitter | Down Down <- X | A boot to the gut drops them to their knees. He pulls the axe from his belt, raises it high over his head and brings it straight down through the skull; blood fountains up and the body topples forward. He raises the axe in triumph |
 | Min-jae Park | The Last Lesson | <- <- -> X | He steps back, draws and gives them one last chance. They charge; a flick of the sword knocks the blow aside, one thrust to the throat and time stands still, the blood hanging in the air. He draws the sword out, they fall, and he bows to them before sheathing it |
+
+![Bjorn's Skull Splitter](preview/bjorn_fatality.gif)
 
 ## Arenas
 
@@ -149,7 +176,7 @@ style and a permanent signature weapon.
 | **Jack Mercer** | Boxing (dirty) | Weighted brass knuckles | Done: model, move set, Fatality |
 | **Vera Volkova, The Red Wolf** | Combat Sambo, military grappling | SIG P226-style pistol | Done: model, move set with the pistol in her chains, Fatality |
 | **Luna Reyes** | Capoeira | Concealed navalha (straight razor) | Done: model, move set with three blade moves in her chains, Fatality |
-| Bjorn Halvorsen | | Viking hand axe | To build |
+| **Bjorn Halvorsen, The Berserker** | Viking brawling and grappling | Bearded battle axe | Done: the biggest model yet, axe drawn from the belt for seven moves, four held grapples, armor on his heavy moves and a rage below a third of his health, Skull Splitter Fatality, a Viking metal theme |
 | Akari Kenji | | Twin sai | To build |
 | **Diego Santos** | Pro wrestling | Steel folding chair (summoned) | Done: heavyweight model, slow heavy strikes, four real grapples (body slam, vertical suplex, spinebuster, bear hug), the chair summoned for the Chair Shot and the Fatality |
 | **Nalin Soraya, The Eight Limbs** | Muay Thai | Reinforced forearm guards | Done: model, move set with guard-loaded elbows, Fatality |
@@ -175,10 +202,14 @@ two of the extra joints and blends between the holster and her hand.
 
 **Each frame:**
 1. **The 65816** projects the joints and emits one display-list entry per part, sorted by depth, and picks a
-   sprite box per fighter (64×96 upright, 96×64 for knockdowns and sweeps).
-2. **The Super FX** fills the polygons with ink borders straight into sprite tiles, with a fast path for the
-   common boxes.
-3. **The NMI** uploads the finished tiles in vblank, double-buffered.
+   sprite box per fighter as tall as the pose needs: 64×96, 64×128 or 64×160 upright (a raised axe or chair),
+   96×64 for knockdowns and sweeps.
+2. **The Super FX** fills the polygons with ink borders straight into sprite tiles, each fighter in its own
+   64-pixel strip of its OBJ-mode screen, with a fast path for the common boxes.
+3. **The upload** goes to VRAM under a fixed letterbox: the last 24 lines of a fight are blanked (a V-IRQ at
+   line 200), which with vblank gives room for two tall fighters (up to 10 KB). Only the block rows each pose
+   reaches go up, and rows both fighters use go in one long DMA. The fighters fill all of OBJ name table 0 and
+   the top of table 1; blood, sparks, shadows and the select cursors share the rest.
 
 The 65816 builds frame N+1 while the Super FX draws frame N. Effects: blood sprays and splatter, blood pools,
 muzzle flashes, motion trails, hit flashes, KO slow motion.

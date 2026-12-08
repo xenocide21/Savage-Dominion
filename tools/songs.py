@@ -353,6 +353,56 @@ def caldera():
 
 _caldera = caldera()
 
+# ================================================================== BJORN HALVORSEN
+# 136 BPM, A minor with the Dorian sixth (F#): Viking melodic death metal.  Signature: a war
+# horn (low brass, A - E) and a galloping riff under a chanted choir.  Horn call over war
+# drums; the gallop riff; the hook, a battle hymn on lead guitar (i - VII - VI - VII); the
+# shield wall: half time, the choir chants over orchestra hits; the riff with the horn over it.
+def bjorn():
+    pats = {
+        "ga": "@i:chug A1:2 A1:1 A1:1 A1:2 A1:1 A1:1 @i:power C2:2 @i:chug A1:1 A1:1 @i:power D2:2 E2:2",
+        "gb": "@i:chug A1:2 A1:1 A1:1 A1:2 A1:1 A1:1 @i:power G1:4 F#1:4",
+        "ba": "A1:2 A1:1 A1:1 A1:2 A1:1 A1:1 C1:2 A1:2 D1:2 E1:2",
+        "bb": "A1:2 A1:1 A1:1 A1:2 A1:1 A1:1 G1:4 F#1:4",
+        "hey": "@i:orch A3:2 r:6 A3:2 r:2 A3:2 r:2",
+    }
+    horn = "A2:8 -:4 E3:4 A2:12 r:4 G2:4 A2:4 C3:4 D3:4 E3:16"
+    i_d = J("@i:kit", drums("tribal", "tribal", "tribal", "tomfill"))
+    i_b = "A1:64"
+    i_g = "r:64"
+    i_l = J("@i:brass @vib:6,10,20", horn)
+    i_c = "@i:choir @v:100 A3:32 E3:32"
+    riff_g, riff_b = "[ga] [gb] [ga] [gb]", "[ba] [bb] [ba] [bb]"
+    m_d = drums("gallop", "gallop", "gallop", "dbl", "gallop", "gallop", "gallop", "fill")
+    m_g, m_b = J(riff_g, riff_g), J(riff_b, riff_b)
+    m_l = "r:128"
+    m_c = "[hey]*8"
+    chord = lambda r: "@i:power %s:6 @i:chug %s:1 %s:1 @i:power %s:8" % (r, r, r, r)
+    roots = "A1 A1 G1 G1 F1 F1 G1 E1"
+    h_g = J(*[chord(r) for r in roots.split()])
+    h_b = eighths("A1 A1 G1 G1 F1 F1 G1 E1")
+    h_d = drums("crashk", "dbl", "dbl", "dbl2", "crashk", "dbl", "dbl", "fill")
+    h_l = J("@i:lead @vib:12,14,16", "E5:4 A5:4 C6:4 B5:4", "A5:8 G5:4 E5:4", "D5:4 G5:4 B5:4 A5:4", "G5:8 F#5:4 D5:4",
+            "C5:4 F5:4 A5:4 G5:4", "F5:8 E5:4 C5:4", "D5:4 E5:4 F#5:4 G5:4", "G#5:8 -:4~B5:2 -:4")
+    h_c = "@i:choir @v:112 A3:32 G3:32 F3:32 G3:16 E3:16"
+    b_d = drums("half", "halfb", "half", "halfb", "half", "halfb", "tomfill", "fill")
+    b_g = "@i:power A1:16 r:16 C2:16 r:16 A1:16 r:16 G1:16 E1:16"
+    b_b = "A1:16 r:16 C1:16 r:16 A1:16 r:16 G1:16 E1:16"
+    b_l = J("@i:choir @vib:4,10,30", x("A3:4 r:4 A3:2 A3:2 r:4", 4), "C4:8 B3:8 A3:16 G3:16 E3:16")
+    b_c = J("@i:orch", x("A3:2 r:14", 3), "C4:2 r:6 C4:2 r:6", x("A3:2 r:14", 2), "G3:2 r:14", "E3:2 r:6 E3:2 r:6")
+    r_l = J("@i:brass @vib:6,10,20", horn, "r:64")
+    ch = [
+        (J(i_d, "@loop", m_d, h_d, b_d, m_d), 0),
+        (J("@i:bass", i_b, "@loop", m_b, h_b, b_b, m_b), 0),
+        (J(i_g, "@loop", m_g, h_g, b_g, m_g), 1),
+        (J("@e:1", i_l, "@loop", m_l, h_l, b_l, r_l), 2),
+        (J("@e:1", i_c, "@loop", m_c, h_c, b_c, m_c), 3),
+    ]
+    PARTS["bjorn"] = (22, [h_d, h_b, h_g, h_l, h_c], pats, "lead")
+    return song(22, ch, pats, echo=24)
+
+_bjorn = bjorn()
+
 # ================================================================== DIEGO SANTOS
 # 150 BPM, G Phrygian dominant (G Ab B C D Eb F): arena wrestling with Latin metal.  Signature:
 # a tom groove in 3-3-2 with the bass, brass-like stabs.  Fanfare intro; the 3-3-2 riff; a
@@ -847,7 +897,7 @@ add("end_lose", end_lose())
 # a medley at each theme's own tempo: the main menu's hook, The Pit, Jack, Luna, Nalin, Vera,
 # Diego, Min-jae; then the motif resolved in E major with the full band.
 def credits():
-    order = ["menu", "pit", "caldera", "jack", "luna", "nalin", "vera", "diego", "minjae"]
+    order = ["menu", "pit", "caldera", "jack", "luna", "nalin", "vera", "diego", "minjae", "bjorn"]
     import re as _re
     pats, chans = {}, [[] for _ in range(5)]
     for k in order:
@@ -869,6 +919,7 @@ def credits():
 
 add("credits", credits())
 add("caldera", _caldera)            # (after the credits: the earlier songs keep their ids)
+add("bjorn", _bjorn)
 
 # ================================================================== STINGERS (3 voices, over the ducked song)
 # a fighter's intro: the first phrase of their theme on its signature sound; their victory: the
@@ -886,18 +937,21 @@ STINGERS["nalin_intro"] = sting(19, ["@e:1 @i:reed @vib:12,18,8 F#5:2 A5:1 F#5:1
 STINGERS["nalin_win"] = sting(19, ["@e:1 @i:reed @vib:12,18,8 B4:2 D5:2 F#5:4 B5:12", "@i:power B1:20", "@i:kit k:2 t3:2 s:4 c:12"])
 STINGERS["minjae_intro"] = sting(21, ["@e:1 @i:pluck A4:2 C5:2 D5:4 E5:8", "@i:choir A3:16", "@i:kit r:8 t3:4 t1:4"])
 STINGERS["minjae_win"] = sting(21, ["@e:1 @i:lead @vib:12,12,16 A4:8~A5:6 A5:16", "@i:choir A3:8 E4:16", "@i:kit k:4 s:4 c:16"])
+STINGERS["bjorn_intro"] = sting(22, ["@e:1 @i:brass @vib:6,10,16 A2:6 -:2 E3:4 A2:12", "@i:choir A3:24", "@i:kit t4:2 t4:2 t3:2 k:2 t4:2 t4:2 t2:2 c:10"])
+STINGERS["bjorn_win"] = sting(22, ["@e:1 @i:lead @vib:12,14,16 E5:2 A5:2 C6:4 B5:2 A5:2 E6:16", "@i:power A1:12 E2:16", "@i:kit k:2 k:2 s:4 k:2 s:2 c:16"])
 STINGERS["perfect"] = sting(18, ["@e:1 @i:lead @vib:12,12,12 E5:2 F#5:2 B5:2 A5:2 E6:16", "@i:power E2:8 E2:16", "@i:kit k:2 k s:4 c:16"])
 STINGERS["final_round"] = sting(20, ["@i:orch E3:4 F3:4 r:8", "@i:power E2:4 F2:4 r:8", "@i:kit s:1 s s s s s s s c:8"])
 STINGERS["game_over"] = sting(30, ["@e:1 @i:choir @vib:6,10,20 A4:8 B4:8 F4:8 E4:16", "@i:pad A3:8 B3:8 F3:8 E3:16", "@i:power r:24 E2:16"])
 
 # ------------------------------------------------------------------ sound test names (OPTIONS)
 TITLES = {"menu": "MAIN MENU", "select": "SELECT", "pit": "THE PIT", "caldera": "THE CALDERA", "diego": "DIEGO SANTOS", "jack": "JACK MERCER",
-          "vera": "VERA VOLKOVA", "luna": "LUNA REYES", "nalin": "NALIN SORAYA", "minjae": "MIN-JAE PARK",
+          "vera": "VERA VOLKOVA", "luna": "LUNA REYES", "nalin": "NALIN SORAYA", "minjae": "MIN-JAE PARK", "bjorn": "BJORN HALVORSEN",
           "boss": "THE SOVEREIGN", "tourn_intro": "TOURNAMENT", "results": "RESULTS", "end_win": "VICTORY",
           "end_lose": "DEFEAT", "credits": "CREDITS",
           "diego_intro": "DIEGO INTRO", "diego_win": "DIEGO WINS", "jack_intro": "JACK INTRO", "jack_win": "JACK WINS",
           "vera_intro": "VERA INTRO", "vera_win": "VERA WINS", "luna_intro": "LUNA INTRO", "luna_win": "LUNA WINS",
           "nalin_intro": "NALIN INTRO", "nalin_win": "NALIN WINS", "minjae_intro": "MIN-JAE INTRO", "minjae_win": "MIN-JAE WINS",
+          "bjorn_intro": "BJORN INTRO", "bjorn_win": "BJORN WINS",
           "perfect": "PERFECT", "final_round": "FINAL ROUND", "game_over": "GAME OVER"}
 
 # ------------------------------------------------------------------ what plays where

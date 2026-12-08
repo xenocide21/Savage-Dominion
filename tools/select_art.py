@@ -242,7 +242,7 @@ def main():
     for j, c in enumerate(back_pal(RAMP_BLUE)): cg[PAL_P2 * 16 + j] = c5(*c)
     cg[PAL_P1 * 16] = cg[PAL_P2 * 16] = 0
 
-    # --- cursors: OBJ tiles 192.. (rows 12-15 of the first name table), 32x32 at 192, 196, 200
+    # --- cursors: OBJ tiles 448.. (rows 12-15 of the second name table), 32x32 at 448, 452, 456
     obj = [bytes(32)] * 64
     for n, kind in enumerate(("1", "2", "C")):
         img = cursor(kind)

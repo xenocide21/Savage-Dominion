@@ -51,6 +51,7 @@ PH_END   = 2
 PH_MATCH = 3
 
 HPMAX   = 208
+RAGE_HP = HPMAX / 3     ; a berserker under this rages: hits harder, armor holds longer
 GRAV    = 80            ; 1/256 hu per tick^2 (launches, juggles, knockdowns)
 JGRAV   = 112           ; a fighter's own jump is quicker: about 34 ticks of air
 FWD     = PAD_RIGHT
@@ -147,6 +148,8 @@ newRound:
         stz     fBufT,x
         stz     fDownT,x
         stz     fGrab,x
+        stz     fRage,x
+        stz     fArmor,x
         stz     fVinO,x
         stz     fAir,x
         stz     fAirAtk,x
@@ -901,9 +904,126 @@ findMove:
 @no:    clc
         rts
 
+;  X = attacker, oi = defender (in ST_ATTACK) -> C set if the defender's move armors
+;  this blow.  Keeps the attacker's move pointer.
+armorCheck:
+        .a16
+        lda     mp
+        pha
+        lda     mp+2
+        pha
+        lda     tmp0
+        pha
+        phx
+        ldx     oi
+        jsr     setMovePtr
+        lda     3,s                     ; (setMovePtr uses tmp0: the damage)
+        sta     tmp0
+        ldy     #MR_FLAGS
+        lda     [mp],y
+        and     #MVF_ARMOR
+        beq     @no
+        ldy     #MR_A1                  ; through the end of its active window
+        lda     [mp],y
+        and     #$00FF
+        cmp     fFrame,x
+        bcc     @no
+        lda     #2                      ; hits it can take: 2, 3 in a rage
+        ldy     fRage,x
+        beq     :+
+        lda     #3
+:       cmp     fArmor,x
+        beq     @no
+        bcc     @no
+        lda     fHP,x                   ; (not the blow that would finish him)
+        cmp     tmp0
+        bcc     @no
+        beq     @no
+        plx
+        pla
+        sta     tmp0
+        pla
+        sta     mp+2
+        pla
+        sta     mp
+        sec
+        rts
+@no:    plx
+        pla
+        sta     tmp0
+        pla
+        sta     mp+2
+        pla
+        sta     mp
+        clc
+        rts
+
+; the armored blow: he takes the damage and keeps going.  X = attacker (on the stack: the
+; caller's X, as resolveHit's own exit)
+armorHit:
+        .a16
+        lda     #2
+        sta     fHitDone,x
+        phx
+        ldx     oi
+        lda     fHP,x
+        sec
+        sbc     tmp0
+        sta     fHP,x
+        inc     fArmor,x
+        jsr     rageCheck
+        lda     #6
+        sta     fFlash,x
+        lda     #5
+        sta     hitStop
+        lda     #1
+        sta     hudChg
+        lda     #SFX_HITHV
+        jsr     playSfx
+        plx
+        rts
+
+; X = a fighter who just lost HP: a berserker going under RAGE_HP flies into his rage
+rageCheck:
+        .a16
+        lda     fRage,x
+        bne     @r
+        lda     fHP,x
+        beq     @r
+        cmp     #RAGE_HP
+        bcs     @r
+        lda     fChar,x
+        and     #$00FF
+        tay
+        lda     rageTab,y
+        and     #$00FF
+        beq     @r
+        lda     #1
+        sta     fRage,x
+        lda     #12
+        sta     fFlash,x
+        lda     #SFX_ROAR
+        jsr     playSfx
+        phx
+        MA8                             ; BERSERK! on the combo line
+        ldx     #0
+:       lda     txtBerserk,x
+        sta     comboBuf,x
+        beq     :+
+        inx
+        bra     :-
+:       MA16
+        plx
+        lda     #120
+        sta     comboT
+        lda     #1
+        sta     hudChg
+@r:     rts
+
 ; A = move id
 startAttack:
         .a16
+        stz     fArmor,x                ; a fresh move: its armor holds again
         sta     fMove,x
         lda     fAir,x
         bne     :+
@@ -2596,6 +2716,8 @@ hitCheck:
         xba
         jsr     sext
         clc
+        adc     #JY_BIAS                ; (heights are stored JY_BIAS half-texels low)
+        clc
         adc     fY,x
         sta     tmp2
         sta     tmp3
@@ -3035,7 +3157,55 @@ resolveHit:
         bpl     :+
         lda     #1
 :       sta     tmp0
-@rpD:
+@rpD:   ; ---- the berserker: in a rage he hits 25% harder; his hide takes less (defTab)
+        lda     fChar,x
+        and     #$00FF
+        tay
+        lda     rageTab,y
+        and     #$00FF
+        beq     @nrg
+        lda     fHP,x
+        cmp     #RAGE_HP
+        bcs     @nrg
+        lda     tmp0
+        lsr     a
+        lsr     a
+        clc
+        adc     tmp0
+        sta     tmp0
+@nrg:   ldy     oi
+        lda     fChar,y
+        and     #$00FF
+        tay
+        lda     defTab,y
+        and     #$00FF
+        beq     @ndf                    ; 0 = takes it all
+        sta     tmp3
+        lda     #0
+        ldy     tmp0
+        beq     @ndf
+:       clc
+        adc     tmp3
+        dey
+        bne     :-
+        xba
+        and     #$00FF
+        bne     :+
+        lda     #1
+:       sta     tmp0
+@ndf:   ; ---- armor: a heavy move (MVF_ARMOR) takes blows up to the end of its active
+        ;      window without breaking (2 a move, 3 in a rage): the damage, not the reaction
+        lda     fLevel,x
+        cmp     #9
+        beq     @nar                    ; (throws still take him)
+        ldy     oi
+        lda     fState,y
+        cmp     #ST_ATTACK
+        bne     @nar
+        jsr     armorCheck
+        bcc     @nar
+        jmp     armorHit
+@nar:
         ldy     oi
         lda     fState,y
         cmp     #ST_ATTACK
@@ -3090,6 +3260,8 @@ resolveHit:
         bcs     :+
         lda     #0
 :       sta     fHP,x
+        jsr     rageCheck
+        lda     fHP,x
         bne     :+
         jsr     tryDizzy                ; match-deciding KO: FINISH THEM!
         bcc     :+
@@ -3982,6 +4154,7 @@ tpM2: .byte "> MOVE LIST <", 0
 tpF2: .byte "> FORFEIT <", 0
 tpE2: .byte "> EXIT PRACTICE <", 0
 txtHits:  .byte " HITS", 0
+txtBerserk: .byte "BERSERK!", 0
 txtFin:   .byte "FATALITY", 0
 txtFinish: .byte "FINISH THEM!", 0
 txtOver:  .byte "GAME OVER", 0

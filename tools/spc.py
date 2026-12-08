@@ -333,6 +333,7 @@ SFX = [
     ("SLASH", "hithv", 0x0B00, 120, 6),     # (no room for its own sample: the heavy hit, sharper)
     ("CLANG", "clang", 0x0800, 120, 7),
     ("DRAW", "blade", 0x0600, 80, 7),       # the sword leaving or entering the scabbard: a lower ring
+    ("ROAR", "growl", 0x0300, 127, 7, (0xDF, 0xB3)),  # a berserker's rage: the growl voice, down low, fading
 ]
 
 # ------------------------------------------------------------------ pitches
@@ -660,9 +661,12 @@ sfx:    asl a
         inc $F2                 ; SRCN
         mov a,!sfxtab+4+y
         mov $F3,a
-        inc $F2                 ; ADSR1 = 0 -> GAIN
-        mov $F3,#$00
-        inc $F2
+        inc $F2                 ; ADSR1 (0 -> GAIN: a one-shot sample at full)
+        mov a,!sfxtab+6+y
+        mov $F3,a
+        inc $F2                 ; ADSR2 (a looped voice fades out on its own)
+        mov a,!sfxtab+7+y
+        mov $F3,a
         inc $F2                 ; GAIN
         mov $F3,#$7F
         mov $F2,#$5C
@@ -1546,9 +1550,10 @@ def build():
     code, _ = assemble(src, ORG, dummy)
     # tables after the code
     sfx_bytes = bytearray()
-    for name, smp, p, vol, v in SFX:
+    for name, smp, p, vol, v, *env in SFX:
+        a1, a2 = env[0] if env else (0, 0)
         p = int(p * SR / 16000)                     # (the table's pitches are for 16 kHz)
-        sfx_bytes += bytes([v, vol, p & 0xFF, p >> 8, SIDX[smp], 1 << v, 0, 0])
+        sfx_bytes += bytes([v, vol, p & 0xFF, p >> 8, SIDX[smp], 1 << v, a1, a2])
     pitch_bytes = b"".join(struct.pack("<H", pitch_of(n)) for n in range(1, 97))
     inst_bytes = bytearray()
     assert len(music.INSTRUMENTS) <= 32
