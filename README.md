@@ -200,10 +200,14 @@ two of the extra joints and blends between the holster and her hand.
 
 **Each frame:**
 1. **The 65816** projects the joints and emits one display-list entry per part, sorted by depth, and picks a
-   sprite box per fighter (64×96 upright, 96×64 for knockdowns and sweeps).
-2. **The Super FX** fills the polygons with ink borders straight into sprite tiles, with a fast path for the
-   common boxes.
-3. **The NMI** uploads the finished tiles in vblank, double-buffered.
+   sprite box per fighter as tall as the pose needs: 64×96, 64×128 or 64×160 upright (a raised axe or chair),
+   96×64 for knockdowns and sweeps.
+2. **The Super FX** fills the polygons with ink borders straight into sprite tiles, each fighter in its own
+   64-pixel strip of its OBJ-mode screen, with a fast path for the common boxes.
+3. **The upload** goes to VRAM under a fixed letterbox: the last 24 lines of a fight are blanked (a V-IRQ at
+   line 200), which with vblank gives room for two tall fighters (up to 10 KB). Only the block rows each pose
+   reaches go up, and rows both fighters use go in one long DMA. The fighters fill all of OBJ name table 0 and
+   the top of table 1; blood, sparks, shadows and the select cursors share the rest.
 
 The 65816 builds frame N+1 while the Super FX draws frame N. Effects: blood sprays and splatter, blood pools,
 muzzle flashes, motion trails, hit flashes, KO slow motion.

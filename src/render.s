@@ -414,6 +414,8 @@ projectFighter:
         ora     #$FF00
 :       clc
         adc     yOff
+        clc
+        adc     #JY_BIAS            ; (heights are stored JY_BIAS half-texels low)
         sta     tmp4
         lda     #CAMH2
         sec
@@ -996,13 +998,32 @@ fighterBox:
         sta     boxW,x
         lda     #64
         sta     boxH,x
+        lda     #6
+        sta     boxNB,x
         bra     @org
-@tall:  lda     #2
+@tall:  ; 2 blocks wide, 3 to 5 tall (64x96 .. 64x160): as tall as the pose needs
+        lda     tmp3
+        sec
+        sbc     tmp2                ; height - 1
+        cmp     #96
+        bcs     :+
+        lda     #96
+        bra     @th
+:       cmp     #128
+        bcs     :+
+        lda     #128
+        bra     @th
+:       lda     #160
+@th:    sta     boxH,x
+        lsr     a
+        lsr     a
+        lsr     a
+        lsr     a
+        sta     boxNB,x             ; 2 blocks a row
+        lda     #2
         sta     boxBW,x
         lda     #64
         sta     boxW,x
-        lda     #96
-        sta     boxH,x
 @org:   lda     tmp0
         clc
         adc     tmp1
@@ -1029,7 +1050,43 @@ fighterBox:
         sec
         adc     tmp4
         sta     boxOY,x
-        rts
+        ; the strip's tile rows that go up to VRAM: whole block rows the pose reaches
+        ; (a block's rows past the pose would otherwise keep an older frame's pixels)
+        stz     boxR0,x
+        lda     #12
+        sta     boxR1,x
+        lda     boxBW,x
+        cmp     #3
+        beq     @rr                 ; 96x64: its third column sits in rows 64..95
+        lda     tmp2                ; top of the pose, box-local
+        sec
+        sbc     #BIAS
+        sec
+        sbc     boxOY,x
+        bpl     :+
+        lda     #0
+:       and     #$FFE0
+        lsr     a
+        lsr     a
+        lsr     a
+        sta     boxR0,x
+        lda     tmp3                ; bottom
+        sec
+        sbc     #BIAS
+        sec
+        sbc     boxOY,x
+        cmp     boxH,x
+        bcc     :+
+        lda     boxH,x
+        dec     a
+:       and     #$FFE0
+        clc
+        adc     #32
+        lsr     a
+        lsr     a
+        lsr     a
+        sta     boxR1,x
+@rr:    rts
 
 ; ---------------------------------------------------------------- OAM for the frame being rendered
 buildOAM:
@@ -1234,8 +1291,10 @@ fighterSprites:
         cmp     #224 + 32
         bcs     @skip
         ; tile: columns 0-1 map 1:1 (by*64 + bx*4); a third column sits in tile row 8
+        tya
+        asl     a
+        tay
         lda     bTile,y
-        and     #$00FF
         ldy     boxBW,x
         cpy     #3
         bne     :+
@@ -1246,8 +1305,7 @@ fighterSprites:
         cpx     #0
         beq     :+
         ora     #8
-:       ora     backSetBit
-        sta     tmp2
+:       sta     tmp2
         ; palette: always the fighter's own (the blood spray marks the hit; the
         ; old white flash would just paint the victim a solid colour)
         bra     :+
@@ -1267,12 +1325,15 @@ fighterSprites:
 @skip:  ldx     tmp5
         ldy     tmp6
         iny
-        cpy     #6
-        beq     :+
+        tya
+        cmp     boxNB,x
+        bcs     :+
         jmp     @b
 :       rts
 
-bTile:  .byte   0, 4, 64, 68, 128, 132
+; 2-wide boxes: block rows 0..3 in name table 0 (the strip's rows 0..127), row 4 in name
+; table 1's top rows (128..159: the Super FX screen's lower quadrant)
+bTile:  .word   0, 4, 64, 68, 128, 132, 192, 196, 256, 260
 bTile3: .byte   0, 4, 128, 64, 68, 132
 blk3x:  .byte   0, 1, 2, 0, 1, 2
 blk3y:  .byte   0, 0, 0, 1, 1, 1
@@ -1496,7 +1557,24 @@ gsuKick:
         stz     shapeDirty
         rep     #$20
         .a16
-:
+:       ; this frame's strips: which rows go up to VRAM, and how many bytes in all
+        lda     boxR0
+        sta     upR0
+        lda     boxR0+2
+        sta     upR0+2
+        lda     boxR1
+        sta     upR1
+        sec
+        sbc     boxR0
+        sta     tmp0
+        lda     boxR1+2
+        sta     upR1+2
+        sec
+        sbc     boxR0+2
+        clc
+        adc     tmp0
+        xba                         ; rows * 256 bytes
+        sta     upBytes
         lda     dlN                 ; 14 + 12 * N bytes each
         asl     a
         adc     dlN
@@ -1568,13 +1646,13 @@ gsuInit:
         ; program + circle table into Game Pak RAM
         ldx     #0
 :       lda     f:gsu_code,x
-        sta     f:$704000,x
+        sta     f:$705000,x
         inx
         cpx     #GSU_SIZE
         bne     :-
         ldx     #0
 :       lda     f:gsu_circ,x
-        sta     f:$702000,x
+        sta     f:$702800,x
         inx
         cpx     #512 + 1024
         bne     :-

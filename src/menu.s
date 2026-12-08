@@ -57,7 +57,7 @@ dispOn:
         lda     #1
         sta     tickN                   ; (and end this batch of ticks: the queue was emptied,
                                         ;  so further reads would replay old samples)
-        lda     #$81
+        lda     #NMI_ON
         sta     NMITIMEN
         MA16
         rts

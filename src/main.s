@@ -57,8 +57,12 @@ reset:
         sep     #$20
         jsr     setupHdma
         jsr     gameInit
-        lda     #$81
-        sta     NMITIMEN            ; NMI + auto joypad
+        lda     #LBOX_Y
+        sta     VTIMEL
+        stz     VTIMEH
+        lda     #NMI_ON
+        sta     NMITIMEN            ; NMI + V-IRQ (the letterbox) + auto joypad
+        cli
         lda     #$0F
         sta     INIDISP
 mainLoop:
@@ -101,7 +105,8 @@ waitFrame:
 
 ; -----------------------------------------------------------------------------
 nmi:
-        rep     #$30
+        jml     :+                  ; (from the FastROM mirror)
+:       rep     #$30
         pha
         phx
         phy
@@ -117,29 +122,52 @@ nmi:
         rep     #$20
         tcd
         sep     #$20
+        lda     irqBusy             ; the letterbox upload is still going: its work waits
+        beq     :+
+        sta     nmiLate
+        lda     RDNMI
+        bra     nmiOut
+:       jsr     nmiWork
+nmiOut: rep     #$30
+        pld
+        plb
+        ply
+        plx
+        pla
+        rti
+
+; the vblank work (A 8-bit, DB $80, D 0): from the NMI, or from the letterbox irq when
+; its upload ran into vblank
+nmiWork:
+        .a8
         lda     RDNMI
         lda     dispMode
         beq     :+
         jsr     menuNmi
         jmp     @done
 :       stz     ntmp2               ; (no fighter upload yet this vblank)
-        ; ---- Super FX frame upload: all fighter tiles + OAM + camera in one go.
-        ; 6 KB is a little more than vblank holds, so the screen stays blanked until
-        ; the DMA is done (a few lines of top overscan at most).
+        ; ---- Super FX frame: normally uploaded under the letterbox (irq, line LBOX_Y), with
+        ; room for two tall fighters.  If the Super FX finished too late for that, a frame
+        ; small enough for vblank alone goes up here; a bigger one waits for the next
+        ; letterbox.
         lda     upState
-        bne     :+
-        jmp     @common
-:       lda     GSU_SFR
+        beq     @scr
+        lda     GSU_SFR
         and     #$20
         beq     :+
         inc     dbgBusy
-        jmp     @common             ; still drawing
-:       lda     #$80
-        sta     INIDISP
-        sta     ntmp2
-        lda     #SCMR_CPU
-        sta     GSU_SCMR
-        ; this frame's stage scroll (before the long DMA, safely inside vblank)
+        bra     @scr                ; still drawing
+:       lda     scene
+        bne     :+                  ; (only fights have the letterbox)
+        rep     #$20
+        lda     upBytes
+        cmp     #6144 + 1
+        sep     #$20
+        bcs     @scr
+:       jsr     fxUpload
+@scr:   lda     scrPend             ; a new frame went up: its stage scroll, safely in vblank
+        beq     @common
+        stz     scrPend
         lda     panX
         sta     BG2HOFS
         lda     panX+1
@@ -154,47 +182,9 @@ nmi:
         beq     :+
         ldx     #.loword(scrTab + SCRLEN)
 :       stx     A1T1L
-        lda     #$80
-        sta     VMAIN
-        ldx     #$6000
-        lda     backSetBit+1
-        beq     :+
-        ldx     #$7000
-:       stx     VMADDL
-        ldx     #$1801
-        stx     DMAP0
-        ldx     #$0800
-        stx     A1T0L
-        lda     #$70
-        sta     A1B0
-        ldx     #6144
-        stx     DAS0L
-        lda     #$01
-        sta     MDMAEN
-        ; OAM
-        stz     OAMADDL
-        stz     OAMADDH
-        ldx     #$0400
-        stx     DMAP0               ; mode 0 -> $2104
-        ldx     #oamBuf
-        stx     A1T0L
-        lda     #$80
-        sta     A1B0
-        ldx     #544
-        stx     DAS0L
-        lda     #$01
-        sta     MDMAEN
-        lda     palPend             ; the palette that goes with this frame
-        beq     :+
-        stz     palPend
-        jsr     loadFighterPalettes
-:       lda     backSetBit+1        ; the next frame goes to the other tile set
+        lda     backSetBit+1        ; the next frame builds the other scroll table
         eor     #1
         sta     backSetBit+1
-        stz     upState
-        inc     dbgUp
-        lda     nmiFlag
-        sta     dbgUpN
 @common:
         lda     selDisp                 ; the arena's animated colours (not on the select screen)
         bne     :+
@@ -249,7 +239,50 @@ nmi:
         .a8
         jsr     samplePads
         inc     nmiFlag
-        rep     #$30
+        rts
+
+; the letterbox: the screen's last lines are blanked every fight frame (LBOX_Y on), so the
+; Super FX frame has those lines as well as vblank to go up in
+irq:
+        jml     :+                  ; (from the FastROM mirror)
+:       rep     #$30
+        pha
+        phx
+        phy
+        phb
+        phd
+        sep     #$20
+        lda     #$80
+        pha
+        plb
+        lda     #$00
+        xba
+        lda     #$00
+        rep     #$20
+        tcd
+        sep     #$20
+        lda     TIMEUP              ; (acknowledge)
+        lda     dispMode
+        bne     @out
+        lda     scene               ; (fights only: the title's logo band and the select
+        bne     @out                ;  screen's text run to the bottom)
+        lda     #$80
+        sta     INIDISP             ; the letterbox (the NMI turns the screen back on)
+        lda     upState
+        beq     @out
+        lda     GSU_SFR
+        and     #$20
+        bne     @out
+        lda     #1                  ; an NMI in the middle of this only notes itself (nmiLate)
+        sta     irqBusy
+        jsr     fxUpload
+        stz     irqBusy
+        lda     nmiLate
+        beq     @out
+        stz     nmiLate
+        rep     #$10
+        jsr     nmiWork             ; vblank began during the upload: its work, now
+@out:   rep     #$30
         pld
         plb
         ply
@@ -257,8 +290,199 @@ nmi:
         pla
         rti
 
-irq:
-        rti
+; the finished Super FX frame: each fighter's strip rows in use (upR0..upR1: rows 0..15 of
+; the Super FX screen to name table 0, rows 16..19, from its lower quadrant, to name
+; table 1), OAM and the palette.  Screen blanked; A 8-bit, X/Y 16-bit, DB $80, D 0.
+fxUpload:
+        .a8
+        .i16
+        lda     #$80
+        sta     INIDISP
+        lda     STAT78
+        lda     SLHV
+        lda     OPVCT
+        sta     dbgStartV
+        lda     OPVCT
+        and     #1
+        sta     dbgStartV+1
+        sta     ntmp2
+        lda     #SCMR_CPU
+        sta     GSU_SCMR
+        lda     #$80
+        sta     VMAIN
+        ldx     #$1801
+        stx     DMAP0
+        lda     #$70
+        sta     A1B0
+        rep     #$20
+        .a16
+        ; rows both strips use: whole 512-byte rows, contiguous, so one DMA a quadrant
+        lda     upR0
+        cmp     upR0+2
+        bcs     :+
+        lda     upR0+2
+:       sta     uC0                 ; max of the starts
+        lda     upR1
+        cmp     upR1+2
+        bcc     :+
+        lda     upR1+2
+:       sta     uC1                 ; min of the ends
+        cmp     uC0
+        bcc     @nofull
+        beq     @nofull
+        lda     uC0
+        sta     ntmp0
+        cmp     #16
+        bcs     @f2
+        lda     uC1                 ; rows uC0 .. min(uC1, 16) of the upper quadrant
+        cmp     #16
+        bcc     :+
+        lda     #16
+:       sta     ntmp1
+        sec
+        sbc     ntmp0
+        xba
+        asl     a
+        sta     DAS0L               ; rows * 512
+        lda     ntmp0
+        xba
+        sta     ntmp2               ; VRAM: row * 256 words
+        asl     a
+        adc     #$0800
+        sta     A1T0L
+        lda     ntmp2
+        clc
+        adc     #$6000
+        sta     VMADDL
+        sep     #$20
+        .a8
+        lda     #$01
+        sta     MDMAEN
+        rep     #$20
+        .a16
+        lda     ntmp1
+        sta     ntmp0
+@f2:    lda     ntmp0               ; rows 16 .. uC1: the lower quadrant, to name table 1
+        cmp     uC1
+        bcs     @nofull
+        lda     uC1
+        sec
+        sbc     ntmp0
+        xba
+        asl     a
+        sta     DAS0L
+        lda     ntmp0
+        sec
+        sbc     #16
+        xba
+        sta     ntmp2
+        asl     a
+        adc     #$4800
+        sta     A1T0L
+        lda     ntmp2
+        clc
+        adc     #$7000
+        sta     VMADDL
+        sep     #$20
+        .a8
+        lda     #$01
+        sta     MDMAEN
+        rep     #$20
+        .a16
+@nofull:
+        ; the rest: each strip's own rows outside that, half rows (256 bytes)
+        ldy     #0                  ; fighter slot (0 / 2)
+@fl:    lda     upR0,y
+        sta     ntmp0
+@rl:    lda     ntmp0
+        cmp     upR1,y
+        bcs     @fn
+        cmp     uC0
+        bcc     :+
+        cmp     uC1
+        bcs     :+
+        lda     uC1                 ; (already up)
+        sta     ntmp0
+        bra     @rl
+:       cmp     #16
+        bcs     @lo
+        xba                         ; row * 256 words
+        sta     ntmp1
+        asl     a                   ; row * 512 bytes
+        adc     #$0800
+        bra     @go
+@lo:    sbc     #16                 ; (C set)
+        xba
+        sta     ntmp1
+        asl     a
+        adc     #$4800              ; the Super FX screen's lower quadrant
+        pha
+        lda     ntmp1
+        adc     #$1000              ; ... into name table 1
+        sta     ntmp1
+        pla
+@go:    cpy     #0
+        beq     :+
+        clc
+        adc     #256                ; fighter 1: the right half of each row
+:       sta     A1T0L
+        lda     ntmp1
+        clc
+        adc     #$6000
+        cpy     #0
+        beq     :+
+        clc
+        adc     #128
+:       sta     VMADDL
+        lda     #256
+        sta     DAS0L
+        sep     #$20
+        .a8
+        lda     #$01
+        sta     MDMAEN
+        rep     #$20
+        .a16
+        inc     ntmp0
+        bra     @rl
+@fn:    iny
+        iny
+        cpy     #4
+        bne     @fl
+        sep     #$20
+        .a8
+        ; OAM
+        stz     OAMADDL
+        stz     OAMADDH
+        ldx     #$0400
+        stx     DMAP0               ; mode 0 -> $2104
+        ldx     #oamBuf
+        stx     A1T0L
+        lda     #$80
+        sta     A1B0
+        ldx     #544
+        stx     DAS0L
+        lda     #$01
+        sta     MDMAEN
+        lda     palPend             ; the palette that goes with this frame
+        beq     :+
+        stz     palPend
+        jsr     loadFighterPalettes
+:       lda     #1
+        sta     scrPend
+        stz     upState
+        inc     dbgUp
+        lda     nmiFlag
+        sta     dbgUpN
+        lda     STAT78
+        lda     SLHV                ; (where the upload ended, and who did it: debugging)
+        lda     OPVCT
+        sta     dbgEndV
+        lda     OPVCT
+        and     #1
+        sta     dbgEndV+1
+        lda     irqBusy
+        sta     dbgSrc
+        rts
 
 ; push this frame's controller state into the queue (called at the end of every NMI)
 samplePads:

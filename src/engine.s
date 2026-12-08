@@ -2716,6 +2716,8 @@ hitCheck:
         xba
         jsr     sext
         clc
+        adc     #JY_BIAS                ; (heights are stored JY_BIAS half-texels low)
+        clc
         adc     fY,x
         sta     tmp2
         sta     tmp3

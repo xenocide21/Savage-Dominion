@@ -23,7 +23,7 @@
 SEL_LIFT  = 97          ; hu: feet from FEET_Y (fight floor) up to SEL_FEET_Y
 SEL_X     = 82          ; hu either side of the centre: the panels' centres
 SEL_WAIT  = 45          ; ticks from both locked in to the next screen
-CUR_T1    = 192         ; OBJ tiles of the cursor frames (tools/select_art.py)
+CUR_T1    = 448         ; OBJ tiles of the cursor frames (tools/select_art.py)
 CUR_T2    = 196
 CUR_TC    = 200
 ATTR_W    = $2000       ; BG3 text: white
@@ -44,7 +44,7 @@ enterSelectDisplay:
         VDMA    sel_bg2_tiles, $1000, SEL_BG2_NT * 32
         VDMA    sel_bg1_map, $3000, 32 * 32 * 2      ; (all 32 rows: the scroll shows the last ones at the top)
         VDMA    sel_bg2_map, $3800, 32 * 28 * 2
-        VDMA    sel_obj, $6C00, 64 * 32
+        VDMA    sel_obj, $7C00, 64 * 32
         stz     CGADD                   ; text, portraits, backdrop
         ldx     #$2200
         stx     DMAP0

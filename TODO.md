@@ -21,8 +21,9 @@ Roadmap (in order; details in `docs/audio-and-presentation.md`):
   candidates); Vark and AEGIS-09's blades use the summoned-weapon mechanism.
 - The remaining five fighters, each to the Jack / Vera standard: sculpted
   model, full move set, signature weapon in the chains, Fatality and victory pose.
-- The Sovereign: larger than the 64×96 fighter box; needs a display experiment (a background-layer bitmap or a
-  second box).
+- The Sovereign: fighter boxes now go up to 64×160 (letterbox upload, `fxUpload`); a boss wider than 64 px
+  standing needs a 3-wide tall box: 96×160 is 240 tiles, so his strip takes the effects' rows and the
+  upload would need trimming (empty blocks skipped, or a deeper letterbox).
 - Combat milestone: authored chain lists per fighter (cancels only into specials), one special meter (enhanced
   specials, combo breaker), aerial follow-ups, grapple chains, true counters, one distinct mechanic per fighter.
 - Arenas: The Pit and The Caldera done; five more (industrial facility, ruined cathedral, futuristic

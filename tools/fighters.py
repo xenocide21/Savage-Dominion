@@ -1143,6 +1143,9 @@ def bake(ch, poses):
 SCALE = 0.6     # design units -> floor texels (fighters ~48 texels tall)
 def q(v):   # design units -> int8 half-texels
     return max(-127, min(127, int(round(v * 2 * SCALE))))
+JY_BIAS = 60    # a joint's height is stored this many half-texels low: -56 .. 155 design units
+def qy(v):  # (a raised axe or chair reaches ~136, past q's 105)
+    return max(-127, min(127, int(round(v * 2 * SCALE)) - JY_BIAS))
 
 # ------------------------------------------------------------------ preview
 def preview(ch, J, balls, cols, img, ox, oy, scale=2.2, yaw=25):
@@ -1466,7 +1469,7 @@ def main():
         def add_anim(J):
             atab.append((len(frames), len(J)))
             for fr in J:
-                for (x, y, z) in fr: frames.extend((q(x) & 0xFF, q(y) & 0xFF, q(z) & 0xFF))
+                for (x, y, z) in fr: frames.extend((q(x) & 0xFF, qy(y) & 0xFF, q(z) & 0xFF))
                 for b in hurt_boxes(ch, fr): frames.extend(v & 0xFF for v in b)
         an_ch = anims_for(ch)
         for an in base: add_anim(post_anim(ch, an, bake(ch, expand(ch, an_ch[an]))))
@@ -1606,6 +1609,7 @@ def main():
     open(os.path.join(OUT, "fighters.s"), "w").write("\n".join(asm) + "\n")
     open(os.path.join(OUT, "movelist.md"), "w").write("\n".join(legend) + "\n")
     with open(os.path.join(OUT, "fighters.inc"), "w") as f:
+        consts["JY_BIAS"] = JY_BIAS
         for k, v in consts.items(): f.write("%s = %d\n" % (k, v))
 
 if __name__ == "__main__":

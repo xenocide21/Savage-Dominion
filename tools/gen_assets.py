@@ -268,8 +268,10 @@ def place(w, imgtiles, key):
                 return
     raise Exception("OBJ VRAM full")
 
-# rows 0..11 of both name tables hold the Super FX-rendered fighters (double-buffered)
-for gy in list(range(0, 12)) + list(range(16, 28)):
+# the Super FX-rendered fighters: all of name table 0 (each fighter's 64-px strip, rows
+# 0..127) and the top 4 rows of name table 1 (rows 128..159); the select screen's cursors
+# go in table 1's last 4 rows (select.s)
+for gy in list(range(0, 20)) + list(range(28, 32)):
     for gx in range(16): grid[gy][gx] = b"RESERVED"
 # ground shadow: dark ellipse 32x16 (two 16x16 cells), palette 7 with colour math subtract
 sh = Image.new("P", (32, 16), 0); sp = sh.load()
@@ -335,7 +337,7 @@ def words(v): return b"".join(bytes([x & 0xFF, (x >> 8) & 0xFF]) for x in v)
 import sys as _sys
 _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsu as _gsu
-_code, _gsyms = _gsu.Asm(0x4000).assemble(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "fx.gsu")).read())
+_code, _gsyms = _gsu.Asm(0x5000).assemble(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "fx.gsu")).read())
 _hot = _gsyms["hotEnd"] - _gsyms["hot"]
 assert _gsyms["hot"] % 16 == 0 and _hot <= 560, "GSU hot code has outgrown the cache window: %d bytes" % _hot
 print("gsu: hot code %d bytes (512 cached)" % _hot)

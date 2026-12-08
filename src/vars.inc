@@ -199,6 +199,20 @@ boxY1:  .res 4
 boxBW:  .res 4
 boxW:   .res 4
 boxH:   .res 4
+boxNB:  .res 4          ; blocks in the box (6 .. 10)
+boxR0:  .res 4          ; tile rows of the fighter's strip in use: first, end (exclusive)
+boxR1:  .res 4
+upR0:   .res 4          ; ... as latched for the frame the Super FX is drawing / that waits to go up
+upR1:   .res 4
+upBytes: .res 2         ; its upload size
+scrPend: .res 1
+uC0:    .res 2          ; rows both strips use (fxUpload)
+uC1:    .res 2
+irqBusy: .res 1         ; the letterbox irq is uploading
+nmiLate: .res 1
+dbgEndV: .res 2
+dbgSrc: .res 1
+dbgStartV: .res 2         ; ... and vblank began meanwhile         ; a new frame went up: the NMI sets its stage scroll
 fFlash: .res 4
 backSetBit: .res 2
 upState: .res 1
