@@ -159,8 +159,8 @@ def build(F):
     s1 = leg(at(lean=14, py=-5, px=4), "f", 32, 4, bend=30)
     KD["stomp"] = keys((6, s0), (3, s1), (12, ST))
     # SHOULDER CHARGE: drops the shoulder and runs straight through them
-    c0 = guard(guard(at(py=-12, lean=34, twist=-22, nhp=-10, nkn=40, fhp=40, fkn=60), "f", 8, 56), "n", 4, 52)
-    c1 = guard(guard(at(py=-10, lean=38, twist=-32, px=12, fhp=40, fkn=30, nhp=-40, nkn=20, nan=40), "f", 14, 56), "n", 8, 52)
+    c0 = guard(guard(at(py=-12, lean=34, twist=-8, nhp=-10, nkn=40, fhp=40, fkn=60), "f", 8, 56), "n", 4, 52)
+    c1 = guard(guard(at(py=-10, lean=38, twist=-10, px=12, fhp=40, fkn=30, nhp=-40, nkn=20, nan=40), "f", 14, 56), "n", 8, 52)
     KD["charge"] = keys((6, c0), (5, c1), (4, c1), (12, ST))
     # ---- linkers
     # AXE FLURRY: three hacks, overhand, back-hand, overhand, the axe never stopping
