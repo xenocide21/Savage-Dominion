@@ -19,7 +19,7 @@
 .import bg_pal, font2, bar2, obj_tiles
 .import gsu_code, gsu_circ, sin8, cos8, recip, atan64, scale8
 .import palTab, ballListTab, moveTab, segTab, partTab, shapeTab, animTabLo, animTabBk
-.import inTab, aiTab, aiChTab, finTab, finNameTab, finLoTab, finHiTab, finSeqTab, radTab, grapPtr, summonTab
+.import inTab, aiTab, aiChTab, finTab, finNameTab, finLoTab, finHiTab, finSeqTab, radTab, grapPtr, summonTab, rageTab, defTab
 .import fighterNames, animLoop, ballCount, segCount
 .export frameCount
 

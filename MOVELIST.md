@@ -196,3 +196,33 @@ strikes a victory pose.  Any normal hit just knocks them out.
 | Big Splash | Air B / Air A | mid |  |
 | **FATALITY: Steel Chair Decapitation** | -> <- -> X | - | only on a dizzy opponent, close range |
 
+## BJORN - Viking Brawling
+
+| Move | Input | Hits | Notes |
+|---|---|---|---|
+| Heavy Jab | Y | high |  |
+| Axe Handle | X / after Heavy Jab: X | high |  |
+| Axe Chop | ->X / after Axe Handle: X | high | ender: knockdown (4+ hit combo) |
+| Low Axe Sweep | Down+X | low | knockdown |
+| Ragnarok | <-X | mid | ender: knockdown (4+ hit combo) |
+| Elbow Smash | ->Y | high |  |
+| Rising Elbow | Down+Y | high | ender: launcher (4+ hit combo) |
+| Headbutt | <-Y | high |  |
+| Viking Boot | B | mid |  |
+| Knee | ->B | mid |  |
+| Stomp | Down+B | low |  |
+| Shoulder Charge | A | mid |  |
+| Shoulder Toss | L | throw | throw (unblockable, close) |
+| Headbutt Clinch | ->L | throw | throw (unblockable, close) |
+| Axe Trip | <-L | throw | throw (unblockable, close) |
+| Backbreaker | Down+L | throw | throw (unblockable, close) |
+| Double Jab | Auto-double: Y | high | auto-double, 2 hits |
+| Double Axe Handle | Auto-double: X | high | auto-double, 2 hits |
+| Double Knee | Auto-double: B | mid | auto-double, 2 hits |
+| Double Stomp | Auto-double: A | low | auto-double, 2 hits |
+| Axe Flurry | ->A | mid | LINKER, 3 hits |
+| Elbow Barrage | <-B | high | LINKER, 3 hits |
+| Axe Drop | Air Y / Air X | mid |  |
+| Flying Knee | Air B / Air A | mid |  |
+| **FATALITY: Skull Splitter** | Down Down <- X | - | only on a dizzy opponent, close range |
+

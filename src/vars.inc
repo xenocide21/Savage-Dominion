@@ -139,7 +139,9 @@ fGrabZ: .res 4
 fGrabP: .res 4          ; ... long pointer to this (grapple, victim) table: address, bank
 fGrabB: .res 4
 fGrabF: .res 4          ; ... the last frame whose impact was played
-fWpn:   .res 4          ; a summoned weapon was drawn last frame (for its flash)
+fWpn:   .res 4
+fArmor: .res 4          ; blows this move's armor has taken
+fRage:  .res 4          ; a berserker in his rage          ; a summoned weapon was drawn last frame (for its flash)
 gTmp:   .res 2
 ; ---- the arena's palette animations (main.s loadStage / stgAnimTick / stgNmi)
 stgN2:  .res 2          ; channels * 2

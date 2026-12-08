@@ -22,8 +22,10 @@ manager in `src/sound.s` (see `docs/audio-and-presentation.md`). Every track can
 | 13 | Victory Ending | 120 → 150, E major | 58 s |
 | 14 | Defeat Ending | 90, E minor | 21 s |
 | 15 | Credits (medley) | each theme's own | 2 min |
+| 16 | The Caldera (arena) | 100, D harmonic minor | 77 s loop |
+| 17 | Bjorn Halvorsen | 136, A minor with the Dorian sixth | 56 s loop |
 
-Stingers: intro and victory for Diego, Jack, Vera, Luna, Nalin and Min-jae; perfect, final round, game over.
+Stingers: intro and victory for Diego, Jack, Vera, Luna, Nalin, Min-jae and Bjorn; perfect, final round, game over.
 Still to write: the themes and stingers of the six fighters not yet built (Bjorn, Akari, Kato, Vark, AEGIS-09,
 Malachi), and future arenas. The credits run about 2 minutes, not 3; they grow as more themes are written.
 
@@ -207,6 +209,12 @@ Used in 1v1 and practice.
 - Underground thrash: a fast street-fight riff, crowd-chant gang vocals implied by the choir, china-heavy
   drums.
 - The rawest track in the game.
+
+**Bjorn Halvorsen** · 136 BPM · A minor with the Dorian sixth (F#) · Viking melodic death metal.  A war
+horn (low brass, A up to E) over war drums; a galloping riff under orchestra "hey" hits; the hook, a battle
+hymn on lead guitar over i - VII - VI - VII; the shield wall, half time with the choir chanting over
+orchestra hits; the riff again with the horn over it.  Intro stinger: the horn call.  Victory: the hymn's
+opening phrase up to a held high E.
 
 **The Caldera** · 100 BPM · D harmonic minor
 - Cinematic doom over a lava sea: war drums and the choir's Dominion motif (D - Eb - A - G), a slow crushing

@@ -138,9 +138,13 @@ def gun_joints(ch, p, J):
         dx, dy = -nx * math.sin(a) - ux * math.cos(a), -ny * math.sin(a) - uy * math.cos(a)
         hend = (hd_[0] + dx * G["barrel"], hd_[1] + dy * G["barrel"], hd_[2])
         el, hn = J[5], J[6]
-        fd = unit(el, hn)
-        r = math.radians(G.get("rot", 0.0) + p.get("gunrot", 0.0))
-        fd = (fd[0] * math.cos(r) - fd[1] * math.sin(r), fd[0] * math.sin(r) + fd[1] * math.cos(r), fd[2])
+        if G.get("absolute"):              # the haft's angle in the side view: p["gunrot"] degrees from straight up, + forward
+            r = math.radians(p.get("gunrot", 0.0))
+            fd = (math.sin(r), math.cos(r), 0.0)
+        else:
+            fd = unit(el, hn)
+            r = math.radians(G.get("rot", 0.0) + p.get("gunrot", 0.0))
+            fd = (fd[0] * math.cos(r) - fd[1] * math.sin(r), fd[0] * math.sin(r) + fd[1] * math.cos(r), fd[2])
         ag = v_add(hn, v_mul(fd, G["grip"]))
         am = v_add(ag, v_mul(fd, G["barrel"]))
         g = max(0.0, min(1.0, p.get("gun", 0.0)))
@@ -420,7 +424,7 @@ fighter(name="DIEGO", music=dict(theme="diego", intro="diego_intro", win="diego_
 # bracers studded with iron, wool trousers wrapped at the shins, fur-topped boots.  His
 # bearded battle axe hangs from the back of his belt, head up, until he takes it in hand
 # (gun joints 18-19, gun_joints "belt").
-fighter(name="BJORN", music=dict(theme="pit", intro="final_round", win="perfect"),    # (his own theme comes with his moves)
+fighter(name="BJORN", music=dict(theme="bjorn", intro="bjorn_intro", win="bjorn_win"),
         info=dict(full="BJORN HALVORSEN", origin="BERGEN, NORWAY", style="VIKING BRAWLING", weapon="BEARDED AXE",
                   bio="THE BERSERKER. PAIN ONLY MAKES HIM WORSE."),
         caption="BERSERKER", styleName="Viking Brawling", mats=dict(top=0, hip=3, thigh=3, shin=3, feet=2, uarm=0, farm=2, hand=0), male=True,
@@ -434,11 +438,12 @@ fighter(name="BJORN", music=dict(theme="pit", intro="final_round", win="perfect"
              ((28, 24, 22), (60, 50, 44), (100, 88, 76)),             # ... dark leather
              ((96, 98, 108), (176, 180, 188), (236, 238, 244))],      # ... and a white wolf pelt
         extra=[(0, (0, 0, 0)), (0, (0, 0, 0)), (0, (0, 0, 0)), (0, (0, 0, 0))],
-        gun=dict(belt=(-13.0, 6.0, 8.0, 28.0), grip=-6.0, barrel=36.0, rot=90.0),
+        gun=dict(belt=(-13.0, 6.0, 8.0, 28.0), grip=-6.0, barrel=36.0, absolute=True),
         style=dict(hair="none", acc="none"),
         radius=27,
-        stance=pose(py=-7, spin=-40, twist=-6, lean=16, head=-6, fsh=58, fsr=40, fel=46, nsh=36, nsr=32, nel=60,
-                    nhp=-16, nkn=16, fhp=26, fkn=36, nan=6),
+        stance=pose(py=-7, spin=-40, twist=-6, lean=16, head=-6, fsh=56, fsr=85, fel=24, nsh=24, nsr=51, nel=82,
+                    nhp=-16, nkn=16, fhp=26, fkn=36, nan=6),   # fists up, chin down, ready to walk through anything
+        rage=True, hide=212,                  # rages under a third of his HP; takes 83% damage
         speed=0.88, power=1.2, weight=1.4)    # slow, hits very hard, the hardest to move
 
 # ---------------------------------------------------------------- character select
@@ -853,6 +858,16 @@ VICTIM["v_decap"] = [(0, "knees", dict(V_KNEEL, **V_HANG, lean=12, head=28)),
                      (26, "body", dict(V_KNEEL, nsh=72, nsr=10, nel=20, fsh=52, fsr=10, fel=30, lean=-92, head=28,
                                        nhp=46, nkn=112, fhp=40, fkn=118, rise=1))]
 
+# SKULL SPLITTER (Bjorn): kneeling, the axe comes down through the crown.  The body drops
+# an inch under the blow, stays up a long moment with the axe in it, then topples forward
+# onto its face.  The head is crushed into the shoulders (CRUSHED).
+VICTIM["v_cleave"] = [(0, "knees", dict(V_KNEEL, **V_HANG, lean=12, head=28)),
+                      (2, "knees", dict(V_KNEEL, **dict(V_HANG, nsh=-20, fsh=-26), lean=18, head=40, rise=-3)),
+                      (16, "knees", dict(V_KNEEL, **dict(V_HANG, nsh=-14, fsh=-18), lean=16, head=36, rise=-3)),
+                      (8, "knees", dict(V_KNEEL, **dict(V_HANG, nsh=-40, fsh=-46), lean=50, head=30)),
+                      (6, "body", dict(V_PRONE, lean=86, head=10)),
+                      (30, "body", dict(V_PRONE, lean=88, head=8))]
+
 def victim_keys(ch, name):
     """-> keyframes (dur, delta) for a Fatality victim anim, fitted to this fighter"""
     st = ch["stance"]; floor = min(j[1] for j in fk(ch, st)); out = []
@@ -866,7 +881,7 @@ def victim_keys(ch, name):
 
 # Fatality victims whose head is destroyed: the head (and hair) joints are pulled
 # down onto the neck in the baked frames, so the head draws as a crushed ruin
-CRUSHED = {"v_dead"}
+CRUSHED = {"v_dead", "v_cleave"}
 
 DECAP = {"v_decap"}
 
@@ -956,6 +971,14 @@ def _grab_victim(ch, gname):
                 low = min(Jq[i][1] for i in (0, 1, 2, 3, 4, 5, 7, 8))
                 q["py"] -= low - floor - 1.5
         qs.append(q); ancs.append(anc)
+    # whole turns: each key's angles taken nearest the key before it (a body landing at
+    # lean 266 and lying at -94 is the same body: don't spin it round again)
+    prevq = st
+    for q in qs:
+        for k in ("lean", "nhp", "fhp", "nsh", "fsh"):
+            while q[k] - prevq[k] > 180: q[k] -= 360
+            while q[k] - prevq[k] < -180: q[k] += 360
+        prevq = q
     d_start = (att.get("radius", 18) + ch.get("radius", 18)) / (2 * SCALE)
     def ev(anc, f, JV):
         if anc[0] == "start": return d_start, 0.0
@@ -1224,6 +1247,7 @@ MVF_SHOT = 2         # move flag: a sidearm shot (muzzle flash and bang when it 
 MVF_BLADE = 4        # move flag: a sword cut (steel whoosh, a slash sound when it bites)
 MVF_PARRY = 8        # move flag: a sword counter: parries any strike that reaches it before its cut
 MVF_STEEL = 16       # move flag: a steel weapon blow (a clang when it lands)
+MVF_ARMOR = 32       # move flag: heavy armor: takes blows (damage, no reaction) up to the end of its active window
 
 def move_table(ch):
     """-> list of (button, dir, from-move or 255, move) input entries; chains first"""
@@ -1289,6 +1313,8 @@ def roster_tables():
     table("finSeqTab", [".byte %d, %d, %d, %d" % (hi >> 8, hi & 255, lo >> 8, lo & 255) for lo, hi in seqs])
     table("styleTab", [".word .loword(%s_caption)" % c for c in labels])
     table("radTab", [".byte %d" % ch.get("radius", 18) for ch in ROSTER])
+    table("rageTab", [".byte %d" % (1 if ch.get("rage") else 0) for ch in ROSTER])      # berserker: rages under 1/3 HP
+    table("defTab", [".byte %d" % ch.get("hide", 0) for ch in ROSTER])                  # damage taken * n / 256 (0 = all)
     table("summonTab", [".byte %d" % (1 if ch.get("gun", {}).get("summon") else 0) for ch in ROSTER])   # weapon appears from nowhere   # body radius: how close two fighters stand
     for c, ch in zip(labels, ROSTER):
         out.append('%s_caption: .byte "%s", 0' % (c, ch["caption"]))
@@ -1367,7 +1393,17 @@ for _i in range(len(ROSTER), int(os.environ.get("ROSTER_PAD", "0"))):
 # the neck: the head flies off and rolls away across the floor, the neck fountains straight
 # up, the body sags back and goes over.  The chair drops from his hand and is gone; he
 # stands over them with both arms raised.
-FINISHERS["BJORN"] = dict(FINISHERS["JACK"])     # placeholder until his own (model phase)
+# FATALITY: SKULL SPLITTER.  A boot drops them to their knees.  The axe comes off his
+# belt; both hands, high over his head, a roar; then Ragnarok, straight down through the
+# crown of the skull: the head is split into the shoulders, blood fountains, the body
+# stays up a long moment, then topples onto its face.  He wrenches the axe free and
+# lifts it over the body.
+FINISHERS["BJORN"] = dict(title="SKULL SPLITTER", seq="D D B X", steps=[("name",), ("dim", 7, 60),
+                     ("vhit", "v_kneel"), ("anim", "fat_kick", 50, 9), ("wait", 14),
+                     ("pose", "fat_draw", 40), ("pose", "fat_raise", 50),
+                     ("vdeath", "v_cleave"), ("vjoint", 2), ("freeze", 16), ("spray", 2), ("song", 0),
+                     ("fanim", "fat_chop", 40, 4), ("wait", 24),
+                     ("dim", 4, 90), ("pose", "fat_win", 140), ("ko",)])
 FINISHERS["DIEGO"] = dict(title="STEEL CHAIR DECAPITATION", seq="F B F X", steps=[("name",), ("dim", 7, 60),
                      ("pose", "fat_grab", 34), ("vhit", "v_kneel"), ("anim", "fat_butt", 48, 6), ("wait", 16),
                      ("pose", "fat_summon", 46), ("pose", "fat_raise", 40),
@@ -1383,7 +1419,7 @@ def main():
     assert 2 <= len(ROSTER) <= 32
     names_ = [c["name"] for c in ROSTER]
     consts = {"DEF_P1": names_.index("JACK"), "DEF_P2": names_.index("NALIN"), "SEL_N": len(SELECT_GRID), "SEL_COLS": 6, "NJOINT": NJ, "JBASE": NJ * 2, "NFIGHTER": len(ROSTER), "LADDER_LEN": min(5, len(ROSTER) - 1), "NBASEANIM": len(base),
-              "MAXMOVES": MAXMOVES, "MVF_CANCEL": MVF_CANCEL, "MVF_SHOT": MVF_SHOT, "MVF_BLADE": MVF_BLADE, "MVF_PARRY": MVF_PARRY, "MVF_STEEL": MVF_STEEL,
+              "MAXMOVES": MAXMOVES, "MVF_CANCEL": MVF_CANCEL, "MVF_SHOT": MVF_SHOT, "MVF_BLADE": MVF_BLADE, "MVF_PARRY": MVF_PARRY, "MVF_STEEL": MVF_STEEL, "MVF_ARMOR": MVF_ARMOR,
               "FRAMESZ": FRAMESZ}
     for i, n in enumerate(base): consts["AN_" + n.upper()] = i
     banks = Packer()
@@ -1446,7 +1482,7 @@ def main():
                         1 if air else 0, mv["adv"] & 0xFF, mv["step"], mv["hj"] * 3, total,
                     (MVF_CANCEL if mv["lvl"] != 9 and not air else 0) | (MVF_SHOT if mv.get("shot") else 0)
                     | (MVF_BLADE if mv.get("blade") else 0) | (MVF_PARRY if mv.get("parry") else 0)
-                    | (MVF_STEEL if mv.get("steel") else 0))
+                    | (MVF_STEEL if mv.get("steel") else 0) | (MVF_ARMOR if mv.get("armor") else 0))
                        + tuple(v & 0xFF for v in hit_box(mv, J, a0s, a1s, air))
                        + tuple(v for w in (wins + [(0, 0)] * (3 - len(wins))) for v in w)
                        + (len(wins), mv.get("kind", 0))
