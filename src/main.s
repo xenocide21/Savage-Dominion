@@ -943,6 +943,7 @@ setupHdma:
 .include "sound.s"
 .include "menu.s"
 .include "select.s"
+.include "inter.s"
 
 ; -----------------------------------------------------------------------------
 .segment "HEADER"

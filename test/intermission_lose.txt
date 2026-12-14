@@ -1,0 +1,10 @@
+# Tournament: Akari loses -> the intermission with RETRY / FORFEIT (timeout = game over)
+220 222 S
+280 280 S
+320 320 S
+330 332 R
+340 342 R
+350 352 R
+362 364 a
+poke 560 fWins+2 1
+poke 600 fHP 1

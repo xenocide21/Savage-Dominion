@@ -24,8 +24,8 @@ SEL_LIFT  = 97          ; hu: feet from FEET_Y (fight floor) up to SEL_FEET_Y
 SEL_X     = 82          ; hu either side of the centre: the panels' centres
 SEL_WAIT  = 45          ; ticks from both locked in to the next screen
 CUR_T1    = 448         ; OBJ tiles of the cursor frames (tools/select_art.py)
-CUR_T2    = 196
-CUR_TC    = 200
+CUR_T2    = 452
+CUR_TC    = 456
 ATTR_W    = $2000       ; BG3 text: white
 ATTR_P1   = $2400       ;           player 1 red
 ATTR_P2   = $2800       ;           player 2 blue
@@ -95,7 +95,11 @@ enterSelectDisplay:
         lda     #1
         sta     selDisp
         jsr     scrClear
-        jsr     dispOn
+        lda     selPhase
+        cmp     #2
+        bne     :+
+        jsl     interVram               ; the tournament intermission's art
+:       jsr     dispOn
         rts
 
 ; NMI (fight display, select screen): cursor colours, then the text layer, but only
@@ -234,9 +238,13 @@ selPlace:
 selectTick:
         .a16
         lda     selPhase
-        beq     :+
+        beq     @sel
+        cmp     #2
+        bcs     :+
         jmp     arenaTick
-:       lda     selDone
+:       jsl     interTick               ; (the tournament intermission)
+        rts
+@sel:   lda     selDone
         beq     @p1
         lda     selDone+2
         beq     @p1
@@ -563,7 +571,12 @@ selPulse:
 ; ---------------------------------------------------------------- cursor sprites
 selSprites:
         .a16
-        ldx     #0
+        lda     selPhase
+        cmp     #2
+        bne     :+
+        jsl     interSprites
+        rts
+:       ldx     #0
 @c:     phx
         lda     selCur,x
         ldy     #0
