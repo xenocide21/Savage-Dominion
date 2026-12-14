@@ -480,6 +480,69 @@ def lab():
 
 _lab = lab()
 
+# ================================================================== THE FOUNDRY (arena)
+# ~110 BPM, C# minor (with the flat second): mechanical industrial metal.  A machine rhythm of
+# toms and kicks hammering like a press, anvil clangs (the bell, low) on the off-beats, a
+# grinding half-time riff, the lead hot and wide over i - bII - VI - V; a breakdown where only the
+# press and the clangs keep time under the choir; the riff again over double kick.
+def foundry():
+    D["press"] = "k:2 t4:1 t4:1 s:2 t3:2 k:2 k:2 s:2 t4:2"
+    D["press2"] = "k:2 t4:1 t4:1 s:2 t3:1 t3:1 k:1 k:1 k:2 s:2 t2:1 t1:1"
+    pats = {
+        "ra": "@i:power C#2:4 @i:chug C#2:1 C#2 r:2 @i:power D2:4 @i:chug C#2:1 C#2 C#2 C#2",
+        "rb": "@i:power C#2:4 @i:chug C#2:1 C#2 r:2 @i:power A1:4 G#1:4",
+        "ba": "C#1:4 C#1:1 C#1 r:2 D1:4 C#1:1 C#1 C#1 C#1",
+        "bb": "C#1:4 C#1:1 C#1 r:2 A1:4 G#1:4",
+    }
+    riff_g = "[ra] [rb] [ra] [rb]"
+    riff_b = "[ba] [bb] [ba] [bb]"
+    run = lambda *n: " ".join("%s:1" % t for t in n)
+    anvil = lambda n: x("r:2 C#5:2 r:4 r:2 G#4:2 r:4", n)
+    # intro (4 bars): the press starts up alone, then the anvils, then a roll into the riff
+    i_d = J("@i:kit", drums("press", "press", "press"), D["roll"])
+    i_b = "C#1:48 D1:16"
+    i_g = "r:64"
+    i_l = J("@i:bell", anvil(4))
+    i_c = "@i:choir @v:96 C#3:32 D3:32"
+    # main riff (8 bars): grinding, the anvils clanging over it
+    m_d = drums("press", "press", "press", "fill", "press2", "press2", "press2", "fill")
+    m_g, m_b = J(riff_g, riff_g), J(riff_b, riff_b)
+    m_l = J("@i:bell", anvil(8))
+    m_c = "@i:pad C#3:32 D3:32 A2:32 G#2:32"
+    # theme (8 bars): i - bII - VI - V, the lead hot and wide
+    chord = lambda r: "@i:power %s:8 @i:chug %s:1 %s %s %s @i:power %s:4" % (r, r, r, r, r, r)
+    t_g = J(*[chord(r) for r in "C#2 C#2 D2 D2 A1 A1 G#1 G#1".split()])
+    t_b = eighths("C#1 C#1 D1 D1 A1 A1 G#1 G#1")
+    t_d = drums("crashk", "press", "press", "press", "crashk", "press", "press2", "fill")
+    t_l = J("@i:lead @vib:14,14,18", "G#4:8 C#5:4 E5:4", "D5:12 C#5:4", "C#5:4 E5:4 A5:8", "G#5:12 F#5:2 E5:2",
+            "E5:4 G#5:4 C#6:8", "D6:8 C#6:4 A5:4", "B5:4 A5:4 G#5:4 E5:4", "G#5:16")
+    t_c = "@i:choir @v:110 C#4:32 D4:32 C#4:32 B#3:32".replace("B#3", "C4")
+    # breakdown (8 bars): the press and the anvils under the choir
+    b_d = J("@i:kit", x("k:4 t4:4 k:4 t3:4", 6), D["roll"], D["fill"])
+    b_g = "r:96 @i:power C#2:16 D2:16"
+    b_b = "C#1:64 D1:32 C#1:32"
+    b_l = J("@i:bell", x("C#4:2 r:6 C#4:2 r:6", 4), anvil(4))
+    b_c = "@i:choir @v:104 C#4:32 E4:32 D4:32 C#4:32"
+    # return (8 bars): the riff over double kick, the lead climbing through the scale
+    r_d = drums("dbl", "dbl", "dbl", "dbl2", "dbl", "dbl", "blast", "fill")
+    r_g, r_b = J(riff_g, riff_g), J(riff_b, riff_b)
+    r_l = J("@i:lead @vib:16,16,10", run("C#5", "D5", "E5", "F#5", "G#5", "A5", "G#5", "E5"), "D5:8",
+            "C#5:4 D5:4 E5:8", run("A5", "G#5", "F#5", "E5", "D5", "E5", "F#5", "G#5"), "A5:8",
+            "B5:4 A5:4 G#5:8", run("E5", "G#5", "A5", "C#6", "D6", "C#6", "A5", "G#5"), "E5:8",
+            "F#5:4 G#5:4 A5:4 B#5:4".replace("B#5", "C6"), "C#6:4 G#5:4 E5:4 D5:4", "C#5:16")
+    r_c = "@i:pad C#3:32 D3:32 A2:32 G#2:32"
+    ch = [
+        (J(i_d, "@loop", m_d, t_d, b_d, r_d), 0),
+        (J("@i:bass", i_b, "@loop", m_b, t_b, b_b, r_b), 0),
+        (J(i_g, "@loop", m_g, t_g, b_g, r_g), 1),
+        (J("@e:1", i_l, "@loop", m_l, t_l, b_l, r_l), 2),
+        (J("@e:1", i_c, "@loop", m_c, t_c, b_c, r_c), 3),
+    ]
+    PARTS["foundry"] = (27, [t_d, t_b, t_g, t_l, t_c], pats, "lead")
+    return song(27, ch, pats, echo=26)
+
+_foundry = foundry()
+
 # ================================================================== KATO (fighter theme)
 # 150 BPM, A in-scale (A Bb D E F): ninja industrial.  A shakuhachi-like reed bends over a
 # low drone and ticking hats; a skittering palm-muted riff, the koto pluck answering; the
@@ -1200,7 +1263,7 @@ add("end_lose", end_lose())
 # a medley at each theme's own tempo: the main menu's hook, The Pit, Jack, Luna, Nalin, Vera,
 # Diego, Min-jae; then the motif resolved in E major with the full band.
 def credits():
-    order = ["menu", "pit", "caldera", "cathedral", "lab", "jack", "luna", "nalin", "vera", "diego", "minjae", "bjorn", "akari", "kato", "vark"]
+    order = ["menu", "pit", "caldera", "cathedral", "lab", "foundry", "jack", "luna", "nalin", "vera", "diego", "minjae", "bjorn", "akari", "kato", "vark"]
     import re as _re
     pats, chans = {}, [[] for _ in range(5)]
     for k in order:
@@ -1228,6 +1291,7 @@ add("cathedral", _cathedral)
 add("kato", _kato)
 add("vark", _vark)
 add("lab", _lab)
+add("foundry", _foundry)
 
 # ================================================================== STINGERS (3 voices, over the ducked song)
 # a fighter's intro: the first phrase of their theme on its signature sound; their victory: the
@@ -1258,7 +1322,7 @@ STINGERS["final_round"] = sting(20, ["@i:orch E3:4 F3:4 r:8", "@i:power E2:4 F2:
 STINGERS["game_over"] = sting(30, ["@e:1 @i:choir @vib:6,10,20 A4:8 B4:8 F4:8 E4:16", "@i:pad A3:8 B3:8 F3:8 E3:16", "@i:power r:24 E2:16"])
 
 # ------------------------------------------------------------------ sound test names (OPTIONS)
-TITLES = {"menu": "MAIN MENU", "select": "SELECT", "pit": "THE PIT", "caldera": "THE CALDERA", "cathedral": "THE CATHEDRAL", "lab": "THE LABORATORY", "diego": "DIEGO SANTOS", "jack": "JACK MERCER",
+TITLES = {"menu": "MAIN MENU", "select": "SELECT", "pit": "THE PIT", "caldera": "THE CALDERA", "cathedral": "THE CATHEDRAL", "lab": "THE LABORATORY", "foundry": "THE FOUNDRY", "diego": "DIEGO SANTOS", "jack": "JACK MERCER",
           "vera": "VERA VOLKOVA", "luna": "LUNA REYES", "nalin": "NALIN SORAYA", "minjae": "MIN-JAE PARK", "bjorn": "BJORN HALVORSEN", "akari": "AKARI KENJI", "kato": "KATO", "vark": "VARK",
           "boss": "THE SOVEREIGN", "tourn_intro": "TOURNAMENT", "results": "RESULTS", "end_win": "VICTORY",
           "end_lose": "DEFEAT", "credits": "CREDITS",
@@ -1274,5 +1338,5 @@ TITLES = {"menu": "MAIN MENU", "select": "SELECT", "pit": "THE PIT", "caldera": 
 # ------------------------------------------------------------------ what plays where
 CONTEXT_SONG = {"MENU": "menu", "SELECT": "select", "TOURN_INTRO": "tourn_intro", "RESULTS": "results", "BOSS": "boss",
                 "END_WIN": "end_win", "END_LOSE": "end_lose", "CREDITS": "credits"}
-ARENA_THEME = ["pit", "caldera", "cathedral", "lab"]
+ARENA_THEME = ["pit", "caldera", "cathedral", "lab", "foundry"]
 DEFAULT_MUSIC = dict(theme="pit", intro="final_round", win="perfect")
