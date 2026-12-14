@@ -92,6 +92,7 @@ enterMenuDisplay:
         VDMA    line_map, $7000, 2048
         VDMA    scen_map, $7400, 2048
         VDMA    menu_obj, $6000, 1024
+        VDMA    logo2, $5000 + LOGO_T0 * 8, LOGO_NT * 16   ; (the select screen's text tiles overwrite it)
         lda     #$09                    ; mode 1, BG3 priority
         sta     BGMODE
         lda     #$70
