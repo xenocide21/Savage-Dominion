@@ -42,7 +42,8 @@ POSE_KEYS = ["py", "px", "pz", "lean", "twist", "head",
              "nsh", "nsr", "nel", "fsh", "fsr", "fel",
              "nhp", "nhr", "nkn", "fhp", "fhr", "fkn", "spin",
              "nan", "fan",      # ankle: extra toe-down angle on top of the automatic rule
-             "gun", "gunrot"]           # sidearm: 0 in the thigh holster .. 1 in the near (rear) hand
+             "gun", "gunrot",           # sidearm: 0 in the thigh holster .. 1 in the near (rear) hand
+             "gunrot2"]                 # twin weapons: the far hand's grip (gunrot is the near hand's)
 def pose(**kw):
     p = {k: 0.0 for k in POSE_KEYS}
     p.update(kw)
@@ -109,6 +110,22 @@ def gun_joints(ch, p, J):
     def unit(a, b):
         d = v_add(b, v_mul(a, -1.0)); L = math.sqrt(sum(c * c for c in d)) or 1.0
         return v_mul(d, 1.0 / L)
+    if G.get("twin"):
+        # a weapon in each fist (Akari's sai): 18 is the near one's tip, 19 the far one's,
+        # their bones running from the hand (6, 9).  Each leaves the fist at p["gunrot"] /
+        # p["gunrot2"] degrees from its forearm in the side view (+ clockwise facing +x):
+        # 0 held forward, out past the knuckles; 180 reversed, lying back along the forearm.
+        # The tips sit toward the camera of the arm, so the blade is drawn over it.
+        out = []
+        for el, hn, key in ((J[5], J[6], "gunrot"), (J[8], J[9], "gunrot2")):
+            fx, fy = hn[0] - el[0], hn[1] - el[1]; fl = math.hypot(fx, fy)
+            if fl < 1e-6: fx, fy, fl = 1.0, 0.0, 1.0
+            fx, fy = fx / fl, fy / fl
+            r = math.radians(p.get(key, 0.0))
+            dx, dy = fx * math.cos(r) + fy * math.sin(r), fy * math.cos(r) - fx * math.sin(r)
+            L = G["barrel"]
+            out.append((hn[0] + dx * L, hn[1] + dy * L, max(hn[2], el[2]) + 3.0))
+        return out[0], out[1]
     if G.get("summon"):
         # a weapon summoned out of thin air: in the near hand while p["gun"] > 0, along the
         # forearm (rotated by p["gunrot"] degrees in the side view); otherwise both joints
@@ -453,13 +470,37 @@ fighter(name="BJORN", music=dict(theme="bjorn", intro="bjorn_intro", win="bjorn_
         rage=True, hide=212,                  # rages under a third of his HP; takes 83% damage
         speed=0.88, power=1.2, weight=1.4)    # slow, hits very hard, the hardest to move
 
+# AKARI KENJI - THE IRON LOTUS: traditional karate with the sai (kobudo).  Upright and
+# exact: a black gi, its jacket crossed in a V, the red belt knotted at the front with its
+# tails, hair drawn back into a high knot, bare feet, and a sai in each fist (gun_joints
+# "twin": joint 18 the near sai's tip, 19 the far one's)
+fighter(name="AKARI", music=dict(theme="pit", intro="final_round", win="perfect"),     # (her own theme comes with her moves)
+        info=dict(full="AKARI KENJI", origin="OSAKA, JAPAN", style="KARATE", weapon="TWIN SAI",
+                  bio="THE IRON LOTUS. ONE OPENING IS ALL SHE NEEDS."),
+        caption="KARATE", styleName="Karate", mats=dict(top=2, hip=2, thigh=2, shin=2, feet=0, uarm=2, farm=2, hand=0), male=False,
+        body=dict(leg=23.0, ankle=2.6, footl=7.2, torso=22.4, neck=4.6, headr=7.0, shw=9.8, hipw=6.4, uarm=13.9, farm=12.6, chestr=9.2, headsz=7.2, hipr=8.4, waist=5.8),
+        colors=[((146, 94, 70), (212, 164, 128), (242, 204, 170)),     # skin: light warm
+                ((10, 8, 12), (30, 26, 32), (208, 168, 72)),           # hair: black (the light shade is the gold of the stitching)
+                ((12, 12, 16), (40, 40, 50), (136, 138, 152)),         # gi: black; the light shade is its sheen and the sai's steel
+                ((104, 12, 18), (184, 28, 36), (242, 96, 88))],        # the belt, the sai grips: red
+        alt=[((146, 94, 70), (212, 164, 128), (242, 204, 170)),
+             ((10, 8, 12), (30, 26, 32), (180, 184, 200)),             # mirror match: silver stitching
+             ((150, 150, 164), (222, 222, 230), (255, 255, 255)),      # ... a white gi
+             ((104, 12, 18), (184, 28, 36), (242, 96, 88))],
+        extra=[],
+        gun=dict(twin=True, barrel=15.5),
+        style=dict(hair="none", acc="none"),
+        radius=19,
+        stance=pose(py=-5, spin=-34, twist=-8, lean=2, head=-4, fsh=74, fel=48, fsr=6, nsh=22, nel=112, nsr=36,
+                    nhp=-14, nkn=12, fhp=18, fkn=20, nan=0, fan=10,
+                    gunrot=170, gunrot2=-12),     # rear sai reversed along the forearm, the lead one pointing at you
+        speed=1.05, power=1.0, weight=0.9)
+
 # ---------------------------------------------------------------- character select
 # The twelve-fighter select grid, in screen order (two rows of six).  Finished fighters
 # carry their select-screen text in fighter(info=...); the ones still to be built keep
 # theirs here until they get a fighter() entry, and show as locked "coming soon" slots.
 PLANNED = {
-    "AKARI": dict(full="AKARI KENJI", origin="OSAKA, JAPAN", style="KARATE", weapon="TWIN SAI",
-                  bio="PATIENT. EXACT. ONE OPENING IS ALL SHE NEEDS."),
     "KATO": dict(full="KATO", origin="IGA, JAPAN", style="NINJUTSU", weapon="KUSARIGAMA",
                  bio="A SHADOW FOR HIRE. THE CHAIN STRIKES FIRST."),
     "VARK": dict(full="VARK", origin="UNKNOWN WORLD", style="PREDATOR", weapon="BONE BLADES",
@@ -1344,6 +1385,12 @@ ANIMS_BY["MIN-JAE"], MOVESETS["MIN-JAE"], _ = anim_minjae.build(sys.modules[__na
 import anim_diego, anim_bjorn
 ANIMS_BY["DIEGO"], MOVESETS["DIEGO"], _ = anim_diego.build(sys.modules[__name__])
 ANIMS_BY["BJORN"], MOVESETS["BJORN"], _ = anim_bjorn.build(sys.modules[__name__])
+# AKARI: Nalin's animations stand in for the model review (her own moves come next),
+# the sai held as in her stance
+def _akari_sai(keys):
+    return [(d, dict(q, gunrot=170.0, gunrot2=-12.0)) for d, q in keys]
+ANIMS_BY["AKARI"] = {k: _akari_sai(v) for k, v in ANIMS_BY["NALIN"].items()}
+MOVESETS["AKARI"] = [dict(m, keys=_akari_sai(m["keys"])) for m in MOVESETS["NALIN"]]
 for _c in ROSTER:
     for _m in MOVESETS.get(key(_c), []):
         if "grab" in _m: GRABS["g_" + _m["name"]] = (_c["name"], _m["name"])
@@ -1420,6 +1467,7 @@ FINISHERS["DIEGO"] = dict(title="STEEL CHAIR DECAPITATION", seq="F B F X", steps
                      ("vdeath", "v_decap"), ("vjoint", 2), ("freeze", 16), ("spray", 2), ("song", 0),
                      ("fanim", "fat_swing", 44, 5), ("wait", 30),
                      ("dim", 4, 90), ("pose", "fat_win", 150), ("ko",)])
+FINISHERS["AKARI"] = FINISHERS["NALIN"]     # (a stand-in for the model review: her own comes with her moves)
 
 def main():
     os.makedirs(OUT, exist_ok=True); os.makedirs(PREV, exist_ok=True)
