@@ -48,6 +48,7 @@ fastPad: .res 1
 fast:   .res 1          ; joint fast path: 0 general, 1 / $FF side-on
 sc:     .res 1
 mp:     .res 3          ; long pointer: current move record
+inP:    .res 4          ; long pointer: a fighter's input table (BANK3)
 oi:     .res 2
 tickN:  .res 1
 npt:    .res 3          ; NMI-only long pointer
@@ -141,6 +142,11 @@ fGrabB: .res 4
 fGrabF: .res 4          ; ... the last frame whose impact was played
 fWpn:   .res 4
 fArmor: .res 4          ; blows this move's armor has taken
+fAmbT:  .res 4          ; Hunter's Ambush: ticks to go (0: none)
+fAmbC:  .res 4          ; its cooldown
+fHid:   .res 4          ; out of sight (ambush)
+fHold:  .res 4          ; ticks the facing is held (ambushed)
+rearHit: .res 2         ; the blow being resolved landed from behind
 fRage:  .res 4          ; a berserker in his rage          ; a summoned weapon was drawn last frame (for its flash)
 gTmp:   .res 2
 ; ---- the arena's palette animations (main.s loadStage / stgAnimTick / stgNmi)

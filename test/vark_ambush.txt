@@ -1,0 +1,14 @@
+# Vark: Hunter's Ambush vs a CPU Jack (bA at 600): leaves, drops in behind, the opener lands from behind
+220 222 S
+280 280 S
+320 320 S
+340 342 D
+350 352 R
+358 360 R
+370 372 a
+540 556 R
+poke 560 gmode 1
+poke 541 p2Human 1
+poke 560 p2Human 1
+600 604 L
+602 604 a

@@ -1350,7 +1350,10 @@ blk3y:  .byte   0, 0, 0, 1, 1, 1
 ; X = pelvis joint index (0 / 40): two 16x16 halves of the ground shadow
 shadowOne:
         .a16
-        lda     jSX,x
+        jsl     shadowHide              ; (an ambusher out of sight: inter.s)
+        bcc     :+
+        rts
+:       lda     jSX,x
         sta     tmp7
         lda     jFW,x
         lsr     a

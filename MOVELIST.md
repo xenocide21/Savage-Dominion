@@ -289,5 +289,37 @@ strikes a victory pose.  Any normal hit just knocks them out.
 | Falling Kama | Air Y / Air X | mid |  |
 | Flying Knee | Air B | mid |  |
 | Falling Weight | Air A | mid |  |
-| **FATALITY: Phantom'S Last Dance** | <- -> <- Y | - | only on a dizzy opponent, close range |
+| **FATALITY: Phantom's Last Dance** | <- -> <- Y | - | only on a dizzy opponent, close range |
+
+## VARK - Primal Combat
+
+| Move | Input | Hits | Notes |
+|---|---|---|---|
+| Claw Swipe | Y | high |  |
+| Cross Slash | X / after Claw Swipe: X | high |  |
+| Double Blade Strike | after Cross Slash: Y | mid | ender: knockdown (4+ hit combo) |
+| Raking Talon | B / after Cross Slash: B | mid |  |
+| Tail Lash | A / after Double Blade Strike: A | high |  |
+| Double Blade Lunge | ->X / after Low Claw Rake: X | mid |  |
+| Lunging Bite | ->Y | high |  |
+| Pounce | ->B | mid |  |
+| Feral Flurry | ->A | high | LINKER, 3 hits |
+| Snap Bite | <-Y | high |  |
+| Sky Rake | <-X | high | ender: launcher (4+ hit combo) |
+| Rend | <-B | mid | LINKER, 3 hits |
+| Hunter's Ambush | <-A | high | vanish; drop in behind (Ambush Rake) |
+| Low Claw Rake | Down+Y | low |  |
+| Gut Rip | Down+X | mid |  |
+| Tail Sweep | Down+B | low | knockdown |
+| Crawling Lunge | Down+A | low | ender: launcher (4+ hit combo) |
+| Savage Hurl | L | throw | throw (unblockable, close) |
+| Predator's Feast | ->L | throw | throw (unblockable, close) |
+| Double Swipe | Auto-double: Y | high | auto-double, 2 hits |
+| Double Cross | Auto-double: X | high | auto-double, 2 hits |
+| Double Talon | Auto-double: B | mid | auto-double, 2 hits |
+| Double Lash | Auto-double: A | high | auto-double, 2 hits |
+| Aerial Claw | Air Y | mid |  |
+| Jumping Bite | Air X | mid |  |
+| Diving Blades | Air B / Air A | mid |  |
+| **FATALITY: Predator's Dominion** | Down -> Down Y | - | only on a dizzy opponent, close range |
 

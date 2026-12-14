@@ -416,6 +416,70 @@ def cathedral():
 
 _cathedral = cathedral()
 
+# ================================================================== THE LABORATORY (arena)
+# ~130 BPM, D minor: electronic industrial.  A machine pulse of sixteenth-note bass, a plucked
+# synth arpeggio cycling like a sequencer, four-on-the-floor kicks under a stop-start chug riff;
+# the lead cold and high over i - VI - iv - V; a breakdown where the power dies (only the
+# heartbeat kick, the bell like a monitor's ping and the choir), then everything slams back.
+def lab():
+    D["four"] = "k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2"
+    D["fourx"] = "k:2 h:1 h:1 s:2 h:2 k:2 h:1 k:1 s:2 h:1 h:1"
+    pats = {
+        "ra": "@i:chug D2:1 D2 r:2 D2:1 D2 r:2 @i:power F2:2 @i:chug D2:1 D2 @i:power C2:2 A#1:2",
+        "rb": "@i:chug D2:1 D2 r:2 D2:1 D2 r:2 @i:power G2:2 F2:2 @i:power A1:4",
+        "ba": "D1:1 D1 D2 D1 D1 D1 D2 D1 D1 D1 D2 D1 C1 C1 A#0 A#0".replace("A#0", "A#1"),
+        "bb": "D1:1 D1 D2 D1 D1 D1 D2 D1 G1 G1 F1 F1 A1 A1 A1 A1",
+    }
+    riff_g = "[ra] [rb] [ra] [rb]"
+    riff_b = "[ba] [bb] [ba] [bb]"
+    run = lambda *n: " ".join("%s:1" % t for t in n)
+    seq = lambda a, b, c, d: run(a, b, c, d, b, c, d, c) + " " + run(a, b, c, d, b, c, d, c)
+    # intro (4 bars): the sequencer alone, then the pulse
+    i_d = J("@i:kit r:32", x("k:4", 4), D["roll"])
+    i_b = "r:32 " + x("D1:1", 32)
+    i_g = "r:64"
+    i_l = J("@i:pluck", *[seq("D4", "F4", "A4", "D5")] * 4)
+    i_c = "@i:pad D3:32 A#2:32"
+    # main (8 bars): the riff, the sequencer cycling over it
+    m_d = drums("four", "four", "four", "fill", "fourx", "fourx", "fourx", "fill")
+    m_g, m_b = J(riff_g, riff_g), J(riff_b, riff_b)
+    cyc = [seq("D5", "F5", "A5", "D6"), seq("A#4", "D5", "F5", "A#5"), seq("G4", "A#4", "D5", "G5"), seq("A4", "C#5", "E5", "A5")]
+    m_l = J("@i:pluck", *[c for c in cyc for _ in (0, 1)])
+    m_c = "@i:pad D3:32 A#2:32 G2:32 A2:32"
+    # theme (8 bars): i - VI - iv - V, the lead cold and high
+    chord = lambda r: "@i:power %s:4 @i:chug %s:1 %s %s %s @i:power %s:8" % (r, r, r, r, r, r)
+    t_g = J(*[chord(r) for r in "D2 D2 A#1 A#1 G1 G1 A1 A1".split()])
+    t_b = " ".join(x("%s:1" % r, 16) for r in "D1 D1 A#1 A#1 G1 G1 A1 A1".split())
+    t_d = drums("crashk", "four", "four", "four", "crashk", "four", "fourx", "fill")
+    t_l = J("@i:lead @vib:10,10,20", "A5:8 D6:4 C6:4", "A#5:6 A5:2 F5:8", "D5:4 F5:4 A#5:8", "A5:6 G5:2 F5:8",
+            "G5:4 A#5:4 D6:8", "C6:6 A#5:2 G5:8", "E5:4 G5:4 A#5:4 C#6:4", "D6:16")
+    t_c = "@i:choir @v:104 D4:32 D4:32 A#3:32 A3:32"
+    # power down (8 bars): the heartbeat, a monitor's ping, the choir in the dark
+    b_d = J("@i:kit", x("k:2 k:2 r:12", 6), D["roll"], D["fill"])
+    b_g = "r:112 @i:power D2:8 A1:8"
+    b_b = "D1:64 r:48 A1:16"
+    b_l = J("@i:bell", x("D6:2 r:14", 6), x("A5:2 r:6", 4))
+    b_c = "@i:choir @v:96 D3:32 C#3:32 D3:32 E3:32"
+    # power up (8 bars): double kick, the sequencer and the lead together
+    r_d = drums("dbl", "dbl", "dbl", "dbl2", "dbl", "dbl", "blast", "fill")
+    r_g, r_b = J(riff_g, riff_g), J(riff_b, riff_b)
+    r_l = J("@i:lead @vib:12,12,12", run("D5", "F5", "A5", "D6", "A5", "F5", "D5", "F5"), "A5:8",
+            "A#5:4 A5:4 F5:8", run("A#5", "A5", "G5", "F5", "E5", "F5", "G5", "A5"), "A#5:8",
+            "C6:4 A#5:4 A5:8", run("G5", "A5", "A#5", "C6", "D6", "C6", "A#5", "A5"), "G5:8",
+            "E5:4 G5:4 A#5:4 C#6:4", "D6:4 C#6:4 A5:4 E5:4", "D5:16")
+    r_c = J("@i:pluck", *[c for c in cyc for _ in (0, 1)])
+    ch = [
+        (J(i_d, "@loop", m_d, t_d, b_d, r_d), 0),
+        (J("@i:bass", i_b, "@loop", m_b, t_b, b_b, r_b), 0),
+        (J(i_g, "@loop", m_g, t_g, b_g, r_g), 1),
+        (J("@e:1", i_l, "@loop", m_l, t_l, b_l, r_l), 2),
+        (J("@e:1", i_c, "@loop", m_c, t_c, b_c, r_c), 3),
+    ]
+    PARTS["lab"] = (23, [t_d, t_b, t_g, t_l, t_c], pats, "lead")
+    return song(23, ch, pats, echo=24)
+
+_lab = lab()
+
 # ================================================================== KATO (fighter theme)
 # 150 BPM, A in-scale (A Bb D E F): ninja industrial.  A shakuhachi-like reed bends over a
 # low drone and ticking hats; a skittering palm-muted riff, the koto pluck answering; the
@@ -477,6 +541,64 @@ def kato():
     return song(20, ch, pats, echo=22)
 
 _kato = kato()
+
+def vark():
+    """VARK: alien industrial.  E phrygian dominant (E F G# A B C D), about 158 BPM: a machine
+    pulse of chugs and toms, a dissonant tritone stab, the choir as something vast and
+    inhuman; the lead a bent, snarling line"""
+    pats = {
+        "ra": "@i:chug E1:1 E1 r E1 E1 r E1 E1 @i:power F1:2 @i:chug E1:1 E1 @i:power A#1:4",
+        "rb": "@i:chug E1:1 E1 r E1 E1 r E1 E1 @i:power G#1:2 A1:2 @i:power F1:4",
+        "ba": "E1:1 E1 r E1 E1 r E1 E1 F1:2 E1:1 E1 A#1:4",
+        "bb": "E1:1 E1 r E1 E1 r E1 E1 G#1:2 A1:2 F1:4",
+    }
+    riff_g = "[ra] [rb] [ra] [rb]"
+    riff_b = "[ba] [bb] [ba] [bb]"
+    # intro (4 bars): a pulse in the dark, toms, a far choir
+    i_d = J("@i:kit", x("k:4 t4:2 t4:2 k:4 t3:4", 3), D["roll"])
+    i_b = "E1:2 r:2 E1:2 r:2 E1:2 r:2 E1:2 r:2 E1:2 r:2 E1:2 r:2 E1:2 r:2 F1:4 E1:32"
+    i_g = "r:48 @i:power A#1:16"
+    i_l = "@i:reed @vib:20,24,6 E4:8 -:4 F4:4 E4:16 B4:8 A#4:8 E4:16"
+    i_c = "@i:choir @v:96 E3:32 F3:32"
+    # machine (8 bars): the riff, the bell clanking on the offbeats
+    m_d = drums("beat", "beat", "beat", "fill", "dbl", "dbl", "dbl", "fill")
+    m_g, m_b = J(riff_g, riff_g), J(riff_b, riff_b)
+    m_l = J("@i:bell", x("r:2 E5:2 r:2 E5:2 r:2 F5:2 r:2 A#4:2", 8))
+    m_c = "@i:pad E2:32 F2:32 E2:32 A#2:32"
+    # hunt (8 bars): E - F - G# - F, the lead snarling over it
+    chord = lambda r: "@i:power %s:4 @i:chug %s:1 %s %s %s @i:power %s:8" % (r, r, r, r, r, r)
+    t_g = J(*[chord(r) for r in "E1 E1 F1 F1 G#1 G#1 F1 F1".split()])
+    t_b = eighths("E1 E1 F1 F1 G#1 G#1 F1 F1")
+    t_d = drums("crashk", "beat", "beat", "beat", "crashk", "beat", "beat", "fill")
+    t_l = J("@i:lead @vib:18,20,10", "E5:4 F5:4 G#5:8", "F5:6 E5:2 B4:8", "C5:4 B4:4 A#4:8", "B4:6 C5:2 E5:8",
+            "G#5:4 A5:4 B5:8", "C6:6 B5:2 G#5:8", "A5:4 G#5:4 F5:4 E5:4", "F5:16")
+    t_c = "@i:choir @v:108 E3:32 F3:32 G#3:32 F3:32"
+    # breakdown (8 bars): breath, the pulse, the tell before the drop
+    b_d = J("@i:kit", x("k:8 t4:4 t3:4", 6), x("t4:2 t3 t2 t1", 4))
+    b_g = "r:96 @i:power A#1:8 F1:8 E1:16"
+    b_b = "E1:64 F1:64"
+    b_l = "@i:reed @vib:20,24,6 E4:16 -:8 F4:8 B4:16 A#4:16 E4:32 r:32"
+    b_c = J("@i:bell", x("E5:4 r:12 A#4:4 r:12", 4))
+    # frenzy (8 bars): blast beats, the lead tearing up and down the scale
+    run = lambda *n: " ".join("%s:1" % t for t in n)
+    r_d = drums("blast", "blast", "dbl", "dbl2", "blast", "blast", "dbl", "fill")
+    r_g, r_b = J(riff_g, riff_g), J(riff_b, riff_b)
+    r_l = J("@i:lead @vib:18,20,8", run("E5", "F5", "G#5", "A5", "B5", "C6", "B5", "G#5"), "A5:8",
+            "G#5:4 F5:4 E5:8", run("B5", "A5", "G#5", "F5", "E5", "F5", "G#5", "A5"), "B5:8",
+            "C6:4 B5:4 G#5:8", run("E5", "G#5", "B5", "C6", "D6", "C6", "B5", "G#5"), "A5:8",
+            "G#5:4 A5:4 B5:4 C6:4", "B5:4 G#5:4 F5:4 C5:4", "E5:16")
+    r_c = "@i:pad E2:32 F2:32 E2:32 A#2:32"
+    ch = [
+        (J(i_d, "@loop", m_d, t_d, b_d, r_d), 0),
+        (J("@i:bass", i_b, "@loop", m_b, t_b, b_b, r_b), 0),
+        (J(i_g, "@loop", m_g, t_g, b_g, r_g), 1),
+        (J("@e:1", i_l, "@loop", m_l, t_l, b_l, r_l), 2),
+        (J("@e:1", i_c, "@loop", m_c, t_c, b_c, r_c), 3),
+    ]
+    PARTS["vark"] = (19, [t_d, t_b, t_g, t_l, t_c], pats, "lead")
+    return song(19, ch, pats, echo=26)
+
+_vark = vark()
 
 # ================================================================== BJORN HALVORSEN
 # 136 BPM, A minor with the Dorian sixth (F#): Viking melodic death metal.  Signature: a war
@@ -1078,7 +1200,7 @@ add("end_lose", end_lose())
 # a medley at each theme's own tempo: the main menu's hook, The Pit, Jack, Luna, Nalin, Vera,
 # Diego, Min-jae; then the motif resolved in E major with the full band.
 def credits():
-    order = ["menu", "pit", "caldera", "cathedral", "jack", "luna", "nalin", "vera", "diego", "minjae", "bjorn", "akari", "kato"]
+    order = ["menu", "pit", "caldera", "cathedral", "lab", "jack", "luna", "nalin", "vera", "diego", "minjae", "bjorn", "akari", "kato", "vark"]
     import re as _re
     pats, chans = {}, [[] for _ in range(5)]
     for k in order:
@@ -1104,6 +1226,8 @@ add("bjorn", _bjorn)
 add("akari", _akari)
 add("cathedral", _cathedral)
 add("kato", _kato)
+add("vark", _vark)
+add("lab", _lab)
 
 # ================================================================== STINGERS (3 voices, over the ducked song)
 # a fighter's intro: the first phrase of their theme on its signature sound; their victory: the
@@ -1127,13 +1251,15 @@ STINGERS["akari_intro"] = sting(21, ["@e:1 @i:reed @vib:8,8,16 D5:6 -:2 D#5:4 D5
 STINGERS["akari_win"] = sting(21, ["@e:1 @i:lead @vib:12,12,16 A5:2 A#5:2 D6:4 A5:2 G5:2 D6:16", "@i:power D2:12 D2:16", "@i:kit k:2 k:2 s:4 k:2 s:2 c:16"])
 STINGERS["kato_intro"] = sting(20, ["@e:1 @i:reed @vib:10,18,12 A4:6 -:2 A#4:4 A4:12", "@i:pluck A4:1 A#4 D5 E5 F5 E5 D5 A#4 A4:16", "@i:kit h:2 h h h t2:2 t3 t4 c:10"])
 STINGERS["kato_win"] = sting(20, ["@e:1 @i:lead @vib:12,12,16 E5:2 F5:2 A5:4 A#5:2 A5:2 E6:16", "@i:power A1:12 A1:16", "@i:kit k:2 k:2 s:4 k:2 s:2 c:16"])
+STINGERS["vark_intro"] = sting(19, ["@e:1 @i:reed @vib:20,24,6 E4:6 -:2 F4:4 E4:12", "@i:chug E1:1 E1 r E1 E1 r @i:power A#1:18", "@i:kit k:2 t4:2 k:2 t3:2 t2:2 t1:2 c:12"])
+STINGERS["vark_win"] = sting(19, ["@e:1 @i:lead @vib:18,20,10 E5:2 F5:2 G#5:4 F5:2 E5:2 B5:16", "@i:power E1:12 F1:4 E1:12", "@i:kit k:2 k:2 s:4 k:2 s:2 c:16"])
 STINGERS["perfect"] = sting(18, ["@e:1 @i:lead @vib:12,12,12 E5:2 F#5:2 B5:2 A5:2 E6:16", "@i:power E2:8 E2:16", "@i:kit k:2 k s:4 c:16"])
 STINGERS["final_round"] = sting(20, ["@i:orch E3:4 F3:4 r:8", "@i:power E2:4 F2:4 r:8", "@i:kit s:1 s s s s s s s c:8"])
 STINGERS["game_over"] = sting(30, ["@e:1 @i:choir @vib:6,10,20 A4:8 B4:8 F4:8 E4:16", "@i:pad A3:8 B3:8 F3:8 E3:16", "@i:power r:24 E2:16"])
 
 # ------------------------------------------------------------------ sound test names (OPTIONS)
-TITLES = {"menu": "MAIN MENU", "select": "SELECT", "pit": "THE PIT", "caldera": "THE CALDERA", "cathedral": "THE CATHEDRAL", "diego": "DIEGO SANTOS", "jack": "JACK MERCER",
-          "vera": "VERA VOLKOVA", "luna": "LUNA REYES", "nalin": "NALIN SORAYA", "minjae": "MIN-JAE PARK", "bjorn": "BJORN HALVORSEN", "akari": "AKARI KENJI", "kato": "KATO",
+TITLES = {"menu": "MAIN MENU", "select": "SELECT", "pit": "THE PIT", "caldera": "THE CALDERA", "cathedral": "THE CATHEDRAL", "lab": "THE LABORATORY", "diego": "DIEGO SANTOS", "jack": "JACK MERCER",
+          "vera": "VERA VOLKOVA", "luna": "LUNA REYES", "nalin": "NALIN SORAYA", "minjae": "MIN-JAE PARK", "bjorn": "BJORN HALVORSEN", "akari": "AKARI KENJI", "kato": "KATO", "vark": "VARK",
           "boss": "THE SOVEREIGN", "tourn_intro": "TOURNAMENT", "results": "RESULTS", "end_win": "VICTORY",
           "end_lose": "DEFEAT", "credits": "CREDITS",
           "diego_intro": "DIEGO INTRO", "diego_win": "DIEGO WINS", "jack_intro": "JACK INTRO", "jack_win": "JACK WINS",
@@ -1142,10 +1268,11 @@ TITLES = {"menu": "MAIN MENU", "select": "SELECT", "pit": "THE PIT", "caldera": 
           "bjorn_intro": "BJORN INTRO", "bjorn_win": "BJORN WINS",
           "akari_intro": "AKARI INTRO", "akari_win": "AKARI WINS",
           "kato_intro": "KATO INTRO", "kato_win": "KATO WINS",
+          "vark_intro": "VARK INTRO", "vark_win": "VARK WINS",
           "perfect": "PERFECT", "final_round": "FINAL ROUND", "game_over": "GAME OVER"}
 
 # ------------------------------------------------------------------ what plays where
 CONTEXT_SONG = {"MENU": "menu", "SELECT": "select", "TOURN_INTRO": "tourn_intro", "RESULTS": "results", "BOSS": "boss",
                 "END_WIN": "end_win", "END_LOSE": "end_lose", "CREDITS": "credits"}
-ARENA_THEME = ["pit", "caldera", "cathedral"]
+ARENA_THEME = ["pit", "caldera", "cathedral", "lab"]
 DEFAULT_MUSIC = dict(theme="pit", intro="final_round", win="perfect")

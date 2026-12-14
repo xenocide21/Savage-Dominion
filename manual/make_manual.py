@@ -136,6 +136,7 @@ ROSTER = parse_moves()
 BLURB = {
  "AKARI": "Akari Kenji, The Iron Lotus. Karate with a sai in each fist: exact, patient and hard to break. Chambered punches and kicks at every height, the Iron Lotus Counter that catches a blow on crossed sai and answers down the line, and a precision that punishes any opening: her blows land harder into an opponent still recovering.",
  "KATO": "Kato, The Phantom. Ninjutsu and the kusarigama: the fastest fighter and the most fragile. The kama cuts up close; the chain and its iron weight reach a step out or two arms' length, to stop a charge, sweep the legs or knock jumpers down. His dashes are Shadow Steps that slip attacks for an instant.",
+ "VARK": "Vark, The Apex Predator. An alien hunter: forearm bone blades, claws, teeth and a tail. His Ambush drops him in behind you; blows from behind do a quarter more.",
  "BJORN": "Bjorn Halvorsen, The Berserker. The biggest man in the tournament: slow, deliberate and brutal. Elbows, headbutts and a boot, grapples that toss, trip and break you, and a bearded axe off his belt for handle strikes, chops, a low sweep and the overhead Ragnarok. His heavy moves shrug off hits, and below a third of his health he goes berserk.",
  "DIEGO": "Diego Santos, the heavyweight champion. Slow and enormous: heavy jabs, haymakers, a clothesline and a big boot, and grapples that lift you, turn you over and slam you down. His steel chair is never in his hands until he needs it.",
  "JACK": "Jack Mercer, a dirty boxer with weighted brass knuckles. Fast hands, strings that flow jab, cross, hook, uppercut, and elbows and knees when the referee isn't looking.",
@@ -146,7 +147,7 @@ BLURB = {
 }
 ROSTER12 = [("Jack Mercer", "Brass knuckles", "Done"), ("Vera Volkova", "SIG P226-style pistol", "Done"), ("Luna Reyes", "Navalha", "Done"),
             ("Bjorn Halvorsen", "Bearded battle axe", "Done"), ("Akari Kenji", "Twin sai", "Done"), ("Diego Santos", "Steel folding chair", "Done"),
-            ("Nalin Soraya", "Muay Thai forearm guards", "Done"), ("Kato", "Kusarigama", "Done"), ("Vark", "Bone blades", "Coming"),
+            ("Nalin Soraya", "Muay Thai forearm guards", "Done"), ("Kato", "Kusarigama", "Done"), ("Vark", "Bone blades", "Done"),
             ("AEGIS-09", "Plasma blade", "Coming"), ("Min-jae Park", "Hwando (Korean sword)", "Done"), ("Malachi", "Executioner's flail", "Coming"),
             ("The Sovereign (boss)", "Dominion Greatblade", "Coming")]
 
@@ -277,20 +278,20 @@ def finish(c, n):
              P("<b>Ten Count:</b> Jack drops them to their knees and beats the face in with the brass knuckles; one last overhand caves the skull.", body),
              P("<b>Execution:</b> Vera spins them round, stamps them down to their knees and empties the magazine into the back of the head.", body),
              P("<b>Skull Splitter:</b> Bjorn boots them to their knees, raises the axe high and brings it down through the skull.", body),
-             P("<b>Steel Chair Decapitation:</b> Diego headbutts them to their knees, the chair appears in his hand, and one swing takes the head off.", body),
              P("Any normal hit just knocks the dizzy fighter out, and if nobody acts in 5 seconds they drop on their own. Arrows are relative to your opponent. In Practice mode, press SELECT to make the dummy dizzy and practise.", small)])
 
 @page("The roster")
 def roster(c, n):
     rows = [[th("Fighter"), th("Weapon"), th("In this build")]] + [[P("<b>%s</b>" % a, cell), P(b, cell), P(st, cell)] for a, b, st in ROSTER12]
-    flow(c, [P("Twelve fighters and The Sovereign. This build has eight finished fighters; the rest are on the way.", body),
+    flow(c, [P("Twelve fighters and The Sovereign. This build has ten finished fighters; the rest are on the way.", body),
              tbl(rows, [1.35 * inch, 1.6 * inch, W - 2.95 * inch])])
 
 def fighter_page(i):
     nm, style, rows, fin = ROSTER[i]
     def fn(c, n):
-        big = len(rows) > 18; huge = len(rows) > 22
-        fc = ParagraphStyle("fc", parent=cell, fontSize=5.9 if huge else 6.3 if big else 7.1, leading=6.7 if huge else 7.3 if big else 8.6)
+        big = len(rows) > 18; huge = len(rows) > 22; giant = len(rows) > 27
+        fc = ParagraphStyle("fc", parent=cell, fontSize=5.4 if giant else 5.9 if huge else 6.3 if big else 7.1,
+                            leading=6.1 if giant else 6.7 if huge else 7.3 if big else 8.6)
         data = [[th("Move"), th("Input"), th("Hit"), th("Note")]]
         for mv, inp, lvl, note in rows:
             data.append([P(mv, fc), Paragraph(arrows(inp, 6.8 if huge else 8.5), fc), P(lvl, fc), P(note, fc)])
