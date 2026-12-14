@@ -18,8 +18,13 @@ Roadmap (in order; details in `docs/audio-and-presentation.md`):
    stingers.  Every fighter now has a synthesized voice (voiceTab, spc.VOICES).  Left: listen to the
    theme and the voices; tune the punish bonus (3/8) and the CPU's counter rates from play.
 4. Endings (victory, defeat) and credits.
-5. Match statistics recorded during the fight.
-6. Tournament results screen (last fight's stats, next opponent's model, CONTINUE, progress).
+5. Match statistics recorded during the fight: done (time, rounds, combos, best combo, damage both ways,
+   perfect rounds; `statReset` / `statCombo` / `statRound`).
+6. Tournament results screen: done (the intermission, `src/inter.s`: stats, both models, the ladder pole,
+   countdown, CONTINUE / RETRY / FORFEIT).  Difficulty in OPTIONS: done (1-6 stars, `aiParam`).
+   The ladder is every playable fighter (mirror match last).  Left: tune the star levels from play; show
+   the difficulty on the records table; past 8 fighters (and with the boss) the pole needs a scrolling
+   window (BG1 VOFS plus rewriting rows as it moves); add the boss as the last stage.
 
 - Grapples for the other fighters on the held-grapple system (Vera's hip throw and ankle lock are the first
   candidates); Vark and AEGIS-09's blades use the summoned-weapon mechanism.

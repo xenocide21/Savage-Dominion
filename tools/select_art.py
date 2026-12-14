@@ -50,7 +50,15 @@ def dith(v, x, y):
     i = int(v); f = v - i
     return i + (1 if f * 16 > BAYER[y & 3][x & 3] + 0.5 else 0)
 
-def backdrop():
+# the tournament intermission (same tile set): a stone pole down the middle holding the
+# ladder's portraits (BG1, cells INT_COL.. at rows INT_ROW0 - 3k, shifted INT_DX px
+# right), and the bottom band plain (the countdown and the choice go there)
+LADDER = len(F.ROSTER)                  # every playable fighter, the mirror match last
+INT_COL, INT_ROW0, INT_DX = 14, 24, 4
+assert LADDER <= 8, "the pole holds 8 portraits (rows 3-26)"
+def pole_x0(): return INT_COL * 8 + INT_DX - 3        # 3 px of pole either side of a cell
+
+def backdrop(inter=False):
     W, H = 128, 224
     img = Image.new("P", (W, H), 1)
     px = img.load()
@@ -83,6 +91,20 @@ def backdrop():
                 elif y < GRID_Y or y >= GRID_Y + 2 * CELL: v = ("n", 0)
                 else:
                     v = ("n", 2 if (y - GRID_Y) % CELL < 12 else 1)
+            if inter and y >= 168:                                  # plain band, both halves
+                v = ("t", max(0, min(2, dith(1.4 - (y - 168) / 60, x, y))))
+                if y == 168: v = ("t", 5)
+            if inter:                                               # the pole (neutral colours:
+                top = (INT_ROW0 - 3 * (LADDER - 1)) * 8 - 6         #  the same in both halves)
+                bot = (INT_ROW0 + 3) * 8 + 2
+                if x >= pole_x0() and top <= y < bot:
+                    yy = y - top
+                    edge = x == pole_x0()
+                    if y < top + 4 or y >= bot - 3: v = ("n", 4 if y in (top, bot - 1) else 3)
+                    elif edge: v = ("n", 4)
+                    elif x == pole_x0() + 1: v = ("n", 0)
+                    else: v = ("n", 2 if (x + yy // 3) % 5 else 1)
+                    if bot <= y: v = ("n", 0)
             kind, lvl = v
             px[x, y] = (1 + lvl) if kind == "n" else (T0 + lvl)
     return img
@@ -125,7 +147,7 @@ def locked():
     for i in range(N): px[i, 0] = px[0, i] = 1
     return img
 
-def pack_palettes(ports):
+def pack_palettes(ports, limit=15):
     """fighters' portrait colours -> as few 15-colour palettes as possible (first fit; a
     portrait that fits nowhere has its closest colours merged until it does)"""
     pals, where, remap = [], [], []
@@ -134,11 +156,11 @@ def pack_palettes(ports):
         cols = {i: words[i] for i in used}
         while True:
             for pi, pal in enumerate(pals):
-                if len(set(pal) | set(cols.values())) <= 15: break
+                if len(set(pal) | set(cols.values())) <= limit: break
             else:
                 if len(pals) < len(PORT_PALS): pals.append([]); pi = len(pals) - 1
                 else: pi = None
-            if pi is not None and len(set(pals[pi]) | set(cols.values())) <= 15: break
+            if pi is not None and len(set(pals[pi]) | set(cols.values())) <= limit: break
             # merge the two closest colours of this portrait
             ks = list(cols)
             best = min(((a, b) for a in ks for b in ks if a < b and cols[a] != cols[b]),
@@ -196,15 +218,19 @@ def hflip_tile(t):
 
 def main():
     # --- backdrop: left half tiles, right half = mirrored + palette 7
-    half = backdrop()
-    tiles, index, bg2map = [], {}, [0] * (32 * 32)
-    for ty in range(28):
-        for tx in range(16):
-            t = tile4(half, tx * 8, ty * 8)
-            if t not in index: index[t] = len(tiles); tiles.append(t)
-            n = index[t]
-            bg2map[ty * 32 + tx] = n | (PAL_P1 << 10)
-            bg2map[ty * 32 + 31 - tx] = n | (PAL_P2 << 10) | 0x4000
+    tiles, index = [], {}
+    def back_map(half):
+        mp = [0] * (32 * 32)
+        for ty in range(28):
+            for tx in range(16):
+                t = tile4(half, tx * 8, ty * 8)
+                if t not in index: index[t] = len(tiles); tiles.append(t)
+                n = index[t]
+                mp[ty * 32 + tx] = n | (PAL_P1 << 10)
+                mp[ty * 32 + 31 - tx] = n | (PAL_P2 << 10) | 0x4000
+        return mp
+    bg2map = back_map(backdrop())
+    intmap = back_map(backdrop(inter=True))
     assert len(tiles) <= 512, "backdrop: %d tiles" % len(tiles)
     bg2tiles = tiles
 
@@ -217,6 +243,7 @@ def main():
     for (i, ch), pi, rm in zip(built, where, remap): pal_of[i], remap_of[i] = PORT_PALS[pi], rm
     t1, idx1, bg1map = [bytes(32)], {bytes(32): 0}, [0] * (32 * 32)
     lock = locked()
+    portmap = {}
     for s, (k, i, inf) in enumerate(info):
         if i is None: img, pal = lock, PAL_P1
         else:
@@ -231,7 +258,37 @@ def main():
                 t = tile4(img, tx * 8, ty * 8)
                 if t not in idx1: idx1[t] = len(t1); t1.append(t)
                 bg1map[(cy + ty) * 32 + cx + tx] = idx1[t] | (pal << 10)
+                if i is not None: portmap.setdefault(i, []).append(idx1[t] | (pal << 10))
+    # beaten: the same portrait shaded (every other pixel its darkest colour), for the pole
+    for i in sorted(portmap):
+        rm, pal = remap_of[i], pal_of[i]
+        ink = rm.get(M.INK) or min(rm.values(), key=lambda v: sum(rgb(pals[PORT_PALS.index(pal)][v - 1])))
+        img = ports[i].copy(); px = img.load()
+        for y in range(CELL):
+            for x in range(CELL):
+                if px[x, y]: px[x, y] = ink if (x + y) & 1 or x == 0 or y == 0 else rm[px[x, y]]
+        for ty in range(3):
+            for tx in range(3):
+                t = tile4(img, tx * 8, ty * 8)
+                if t not in idx1: idx1[t] = len(t1); t1.append(t)
+                portmap[i].append(idx1[t] | (pal << 10))
     assert len(t1) <= 256
+    # per roster fighter: its portrait's 9 BG1 map words (the intermission's pole), and an
+    # OBJ copy in its own palette (the player's marker): 9 tiles + 16 colours
+    port_words, thumbs = [], b""
+    for i, ch in enumerate(F.ROSTER):
+        port_words += portmap.get(i, [0] * 18)
+        if i in ports:
+            # its own palette, plus an opaque well behind it (it stands on the bright panel)
+            [pal], _, [rm] = pack_palettes([(F.palettes(ch)[0], ports[i])], limit=14)
+            img = ports[i].copy(); px = img.load()
+            for y in range(CELL):
+                for x in range(CELL):
+                    px[x, y] = rm[px[x, y]] if px[x, y] else len(pal) + 1
+            words = [0] + pal + [c5(44, 44, 58)]; words += [0] * (16 - len(words))
+            thumbs += b"".join(tile4(img, tx * 8, ty * 8) for ty in range(3) for tx in range(3))
+            thumbs += b"".join(bytes([w & 255, w >> 8]) for w in words)
+        else: thumbs += bytes(320)
 
     # --- CGRAM 0..127
     cg = [0] * 128
@@ -265,6 +322,7 @@ def main():
                   c5(*mix((24, 60, 140), (70, 150, 255), t)), c5(*mix((80, 130, 210), (200, 235, 255), t))]
     def words(v): return b"".join(bytes([w & 255, w >> 8]) for w in v)
     blobs = [("sel_bg2_tiles", b"".join(bg2tiles)), ("sel_bg2_map", words(bg2map[:32 * 28])),
+             ("int_bg2_map", words(intmap[:32 * 28])), ("sel_portmap", words(port_words)), ("sel_thumb", thumbs),
              ("sel_bg1_tiles", b"".join(t1)), ("sel_bg1_map", words(bg1map)),
              ("sel_pal", words(cg)), ("sel_obj", b"".join(obj)), ("sel_objpal", words(objpal)), ("sel_pulse", words(pulse)), ("sel_vwf", vwf_strips(info))]
     asm = ["; generated by tools/select_art.py", '.segment "BANK17"']
@@ -277,6 +335,7 @@ def main():
         f.write("SEL_BG2_NT = %d\nSEL_BG1_NT = %d\nSEL_FEET_Y = %d\n" % (len(bg2tiles), len(t1), FEET_Y))
         f.write("SEL_GRID_X = %d\nSEL_GRID_Y = %d\nSEL_CELL = %d\n" % (GRID_X, GRID_Y, CELL))
         f.write("SEL_BG1_DY = %d\nSEL_VWF_LINES = %d\nSEL_VWF_ROW = %d\n" % (GRID_Y % 8, VWF_LINES, VWF_ROW))
+        f.write("INT_COL = %d\nINT_ROW0 = %d\nINT_DX = %d\n" % (INT_COL, INT_ROW0, INT_DX))
     print("select art: backdrop %d tiles, portraits %d tiles, %d portrait palettes" % (len(bg2tiles), len(t1), len(pals)))
 
     # --- preview of the static layers
@@ -294,6 +353,7 @@ def main():
     a = show(bg2map, bg2tiles, cg); b = show(bg1map, t1, cg)
     a.paste(b, (0, 0), b.convert("L").point(lambda v: 255 if v else 0))
     a.resize((768, 672), Image.NEAREST).save(os.path.join(PREV, "select_art.png"))
+    show(intmap, bg2tiles, cg).save("/tmp/int_bg2.png")
 
 if __name__ == "__main__":
     main()

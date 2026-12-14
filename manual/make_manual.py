@@ -215,10 +215,10 @@ def controls(c, n):
 
 @page("Game modes")
 def modes(c, n):
-    flow(c, [P("<b>TOURNAMENT</b> - pick a fighter and beat the others in a row to become champion. The CPU starts slow and patient and gets faster, more aggressive and better at combos (and breakers) with each opponent. Your total fighting time and the number of combos (3+ hits) you land are recorded.", body),
+    flow(c, [P("<b>TOURNAMENT</b> - pick a fighter and fight every playable character in turn, ending with a mirror match against yourself, to become champion. The CPU gets tougher with each opponent. Your total fighting time and the number of combos (3+ hits) you land are recorded. Between fights the <b>intermission</b> shows the last fight's stats and the ladder, with your portrait climbing beside it; it counts down to the next fight (<b>A</b> skips) or you can FORFEIT. Lose and you can RETRY the same opponent before the count runs out.", body),
              P("<b>PRACTICE</b> - pick your fighter, then a sparring dummy. The dummy never fights back, heals between combos and there's no clock. Press <b>SELECT</b> to leave the dummy dizzy so you can practise your Fatality.", body),
              P("<b>2 PLAYER</b> - both players choose a fighter. The move list is locked out in the pause menu: fight from memory.", body),
-             P("<b>OPTIONS</b> - music and sound effects volume, 0 to 10, and a <b>SOUND TEST</b>: left / right picks any song or stinger, <b>A</b> plays it. (Options are not saved.)", body),
+             P("<b>OPTIONS</b> - music and sound effects volume, 0 to 10; <b>DIFFICULTY</b>, 1 to 6 stars in half stars (EASY to IMPOSSIBLE, 3 stars to start, saved); and a <b>SOUND TEST</b>: left / right picks any song or stinger, <b>A</b> plays it.", body),
              P("Character select", H2),
              P("Each player moves their own cursor over the portrait grid; their panel shows the fighter, full name, origin, style, weapon and story. <b>A</b> locks in, <b>B</b> takes it back until both players are in (or goes back to the menu). Locked slots are fighters still to come. In 2 player and practice you then choose the arena with left / right and <b>A</b>; the tournament picks it for you.", body),
              P("<b>RECORDS</b> - the five fastest tournament clears with time, combos and fighter.", body),
@@ -316,7 +316,7 @@ def tips(c, n):
 @page("Records and help")
 def records(c, n):
     flow(c, [P("Saving", H2),
-             P("This is an arcade game: the only thing saved is the <b>records table</b> (fastest tournament times and the combos landed), in the cartridge's battery-backed RAM with a checksum. Options are not saved. If the table is ever damaged, it starts over empty.", body),
+             P("This is an arcade game: the only thing saved is the <b>records table</b> (fastest tournament times and the combos landed), in the cartridge's battery-backed RAM with a checksum. The difficulty is saved with it; the volumes are not. If the table is ever damaged, it starts over empty.", body),
              P("Troubleshooting", H2),
              B("<b>Black screen or crash:</b> the ROM needs <b>Super FX (GSU-2)</b> support. Use an emulator or flash cart that supports it."),
              B("<b>No records after reopening the emulator:</b> make sure your emulator saves cartridge (battery) RAM."),

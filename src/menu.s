@@ -776,6 +776,20 @@ loadRecords:
         lda     f:$700000 + REC_ADDR + 34
         cmp     tmp0
         beq     @ok
+        bra     @fresh
+@ok:    lda     #4                      ; difficulty: 3 stars unless one was saved
+        sta     diffLv
+        lda     f:$700000 + REC_ADDR + 36
+        tax
+        and     #$FF00
+        cmp     #$D100
+        bne     :+
+        txa
+        and     #$00FF
+        cmp     #11
+        bcs     :+
+        sta     diffLv
+:       rts
 @fresh: ldx     #0
 :       lda     #$FFFF                  ; empty slot: time $FFFF
         sta     recs,x
@@ -787,7 +801,9 @@ loadRecords:
         tax
         cpx     #30
         bne     :-
-@ok:    rts
+        lda     #4
+        sta     diffLv
+        rts
 
 saveRecords:
         .a16
@@ -812,6 +828,9 @@ saveRecords:
         bne     :-
         lda     tmp0
         sta     f:$700000 + REC_ADDR + 34
+        lda     diffLv
+        ora     #$D100
+        sta     f:$700000 + REC_ADDR + 36
         rts
 
 ; tournament won: insert (tTime, tCombos, fChar) by time -> recNew = slot (or $FF)
@@ -855,6 +874,10 @@ addRecord:
         sta     recs+2,x
         lda     fChar
         and     #$00FF
+        sta     tmp0
+        lda     diffLv                  ; (the difficulty it was won on, in the pad byte)
+        xba
+        ora     tmp0
         sta     recs+4,x
         rts
 
@@ -1257,15 +1280,16 @@ drawOpts:
         ldx     sfxLv
         lda     #15
         jsr     optLine2
+        jsr     optDiff
         ; sound test: every song and stinger by number and name
         lda     #$2000
         ldx     mSel
-        cpx     #4
+        cpx     #6
         bne     :+
         lda     #$2000 | (3 << 10)
 :       sta     scrAttr
         ldy     #.loword(txtSndT)
-        lda     #17 * 32 + 4
+        lda     #19 * 32 + 4
         jsr     scrStr
         lda     sndTest
         asl     a
@@ -1277,17 +1301,17 @@ drawOpts:
         clc
         adc     #.loword(sndNames)
         tay
-        lda     #17 * 32 + 15
+        lda     #19 * 32 + 15
         jsr     scrStr
         ; back
         lda     #$2000
         ldx     mSel
-        cpx     #6
+        cpx     #8
         bne     :+
         lda     #$2000 | (3 << 10)
 :       sta     scrAttr
         ldy     #.loword(txtBack)
-        lda     #19 * 32 + 13
+        lda     #21 * 32 + 13
         jsr     scrStr
         lda     #$2000
         sta     scrAttr
@@ -1347,9 +1371,61 @@ optL:   stx     tmp5
         ldy     #.loword(nameBuf)
         jmp     scrStr
 
+; the difficulty row (item 2, row 17): 1 to 6 stars by halves, and a word for it
+; ('$' full star, '%' half, '&' empty: font glyphs)
+optDiff:
+        .a16
+        lda     #$2000
+        ldx     mSel
+        cpx     #4
+        bne     :+
+        lda     #$2000 | (3 << 10)
+:       sta     scrAttr
+        ldy     #.loword(txtDiff)
+        lda     #17 * 32 + 4
+        jsr     scrStr
+        lda     diffLv                  ; stars = 1 + diffLv / 2
+        clc
+        adc     #2                      ; half-stars lit = diffLv + 2
+        sta     tmp5
+        MA8
+        ldx     #0
+@s:     txa
+        asl     a                       ; this star's half-stars: 2x+1, 2x+2
+        inc     a
+        inc     a
+        cmp     tmp5
+        beq     @f
+        bcc     @f
+        dec     a
+        cmp     tmp5
+        beq     @h
+        lda     #'&'
+        bra     :+
+@f:     lda     #'$'
+        bra     :+
+@h:     lda     #'%'
+:       sta     nameBuf,x
+        inx
+        cpx     #6
+        bne     @s
+        stz     nameBuf,x
+        MA16
+        ldy     #.loword(nameBuf)
+        lda     #17 * 32 + 15
+        jsr     scrStr
+        lda     diffLv
+        asl     a
+        tax
+        ldy     diffWord,x
+        lda     #17 * 32 + 22
+        jmp     scrStr
+diffWord: .word .loword(txtDw0), .loword(txtDw0), .loword(txtDw0), .loword(txtDw1), .loword(txtDw1), .loword(txtDw1)
+          .word .loword(txtDw2), .loword(txtDw2), .loword(txtDw3), .loword(txtDw3), .loword(txtDw4)
+
 optTick:
         .a16
-        lda     #8                      ; items: music, effects, sound test, back
+        lda     #10                     ; items: music, effects, difficulty, sound test, back
         jsr     menuNav
         bcc     :+
         jsr     drawOpts
@@ -1357,10 +1433,13 @@ optTick:
         and     #PAD_B
         bne     @back
         lda     mSel
-        cmp     #4
+        cmp     #6
         bne     :+
         jmp     sndTestTick
-:       cmp     #6
+:       cmp     #4
+        bne     :+
+        jmp     diffTick
+:       cmp     #8
         bne     @adj
         lda     padP
         and     #(PAD_A | PAD_START)
@@ -1373,6 +1452,7 @@ optTick:
         sta     mSel
         lda     #CTX_MENU               ; (the sound test may have changed the song)
         jsr     audioContext
+        jsr     saveRecords             ; (the difficulty is kept with the records)
         jmp     menuBack
 @adj:   ; left / right change the level
         ldx     #musLv
@@ -1400,6 +1480,28 @@ optTick:
         lda     #SFX_HIT
         jsr     playSfx
         jsr     drawOpts
+@r:     rts
+
+; difficulty row: left / right, 0 .. 10 (no wrap)
+diffTick:
+        .a16
+        lda     padP
+        and     #PAD_RIGHT
+        beq     :+
+        lda     diffLv
+        cmp     #10
+        bcs     @r
+        inc     diffLv
+        bra     @chg
+:       lda     padP
+        and     #PAD_LEFT
+        beq     @r
+        lda     diffLv
+        beq     @r
+        dec     diffLv
+@chg:   lda     #SFX_HIT
+        jsr     playSfx
+        jmp     drawOpts
 @r:     rts
 
 ; sound test row: left / right choose, A plays (a song, or a stinger over the menu song)
@@ -1722,6 +1824,12 @@ txtMus:      .byte "MUSIC", 0
 txtSfx:      .byte "EFFECTS", 0
 txtBack:     .byte "BACK", 0
 txtSndT:     .byte "SOUND TEST", 0
+txtDiff:     .byte "DIFFICULTY", 0
+txtDw0:      .byte "EASY      ", 0
+txtDw1:      .byte "NORMAL    ", 0
+txtDw2:      .byte "HARD      ", 0
+txtDw3:      .byte "BRUTAL    ", 0
+txtDw4:      .byte "IMPOSSIBLE", 0
 txtOptHelp:  .byte "L/R: CHANGE  A: PLAY  B: BACK", 0
 txtRecT:     .byte "TOURNAMENT RECORDS", 0
 txtRecH:     .byte "#   TIME    COMBOS FIGHTER", 0

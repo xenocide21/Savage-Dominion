@@ -267,6 +267,20 @@ fUses:  .res 2 * MAXMOVES ; times each move has landed in the current combo (byt
 fBreak: .res 4          ; combo breakers left this round
 comboBuf: .res 32
 aiLv:   .res 2
+aiPrm:  .res 36        ; this think's row of aiParam (the CPU difficulty)
+diffLv: .res 2         ; OPTIONS difficulty 0..10: 1 to 6 stars by halves (saved)
+interMode: .res 2      ; tournament intermission: 1 after a win, 2 after a defeat
+iT:     .res 2          ; its ticks
+iSel:   .res 2          ; 0 continue / retry, 1 forfeit
+iCount: .res 2          ; countdown ticks
+iY:     .res 2          ; the player's marker, screen y
+isTime: .res 2          ; this fight's stats: time, combos, best combo, damage dealt / taken,
+isCombos: .res 2        ;   perfect rounds, rounds won (player, CPU)
+isBest: .res 2
+isDmg:  .res 2
+isTaken: .res 2
+isPerf: .res 2
+isWins: .res 4
 ; ---- dizzy / finishers
 fHist:  .res 4          ; last 4 input tokens (newest in the low byte of fHist)
 fHist2: .res 4

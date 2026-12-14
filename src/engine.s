@@ -44,6 +44,27 @@ SIDEV      = 600
 SC_FIGHT  = 0
 SC_TITLE  = 1
 SC_SELECT = 2
+; CPU difficulty rows (aiParam)
+AI_LEVELS = 16
+AP_REACT  = 0           ; reaction: base ticks
+AP_RMASK  = 2           ;           + (rng & mask)
+AP_ATK    = 4           ; attack chance up close /256
+AP_BREATH = 6           ; ticks to wait after attacking
+AP_COMBO  = 8           ; strings stop at this many hits
+AP_BRK    = 10          ; combo breaker chance /32 a tick when caught
+AP_PARRY  = 12          ; aiTactic chances /256
+AP_PUNISH = 14
+AP_AA     = 16
+AP_GUARD  = 18          ; under attack: roll < GUARD guards, < BACK backs off, else jabs
+AP_BACK   = 20
+AP_FIN    = 22          ; finisher on a dizzy opponent: /8
+AP_DMG    = 24          ; the CPU's damage in the tournament, /16
+AP_JUMP   = 26          ; jump-in chance at range /256
+AP_HOLD   = 28          ; ticks a guard is held
+AP_ALERT  = 30          ; an attack coming: chance /256 a tick to react at once
+AP_DEF    = 32          ; the damage the CPU takes in the tournament, /16
+AP_REFILL = 34          ; 1: the CPU's combo breaker never runs out
+AP_SIZE   = 36          ; (rows are 64 bytes)
 
 PH_INTRO = 0
 PH_FIGHT = 1
@@ -123,6 +144,7 @@ newMatch:
         MA16
         stz     fWins
         stz     fWins+2
+        jsl     statReset
         lda     #1
         sta     roundNum
         MA8
@@ -3327,7 +3349,34 @@ resolveHit:
         bne     :+
         lda     #1
 :       sta     tmp0
-@ndf:   ; ---- armor: a heavy move (MVF_ARMOR) takes blows up to the end of its active
+@ndf:   ; ---- difficulty: in the tournament the CPU's blows scale by AP_DMG / 16, the
+        ;      player's by AP_DEF / 16
+        lda     scene
+        ora     gmode
+        ora     p2Human
+        bne     @ndm
+        lda     aiPrm+AP_DMG
+        cpx     #2
+        beq     :+
+        lda     aiPrm+AP_DEF
+:       cmp     #16
+        beq     @ndm
+        sta     tmp3
+        lda     #0
+        ldy     tmp0
+        beq     @ndm
+:       clc
+        adc     tmp3
+        dey
+        bne     :-
+        lsr     a
+        lsr     a
+        lsr     a
+        lsr     a
+        bne     :+
+        lda     #1
+:       sta     tmp0
+@ndm:   ; ---- armor: a heavy move (MVF_ARMOR) takes blows up to the end of its active
         ;      window without breaking (2 a move, 3 in a rage): the damage, not the reaction
         lda     fLevel,x
         cmp     #9
@@ -3683,6 +3732,7 @@ phFight:
 @prr:   rts
 :       lda     gmode
         bne     :+
+        inc     isTime                  ; (this fight's)
         inc     tTime                   ; tournament time (fighting only)
         bne     :+
         dec     tTime
@@ -3773,6 +3823,7 @@ phEnd:
         lda     phaseT
         cmp     #100
         bne     @t2
+        jsl     statRound
         ldx     winner
         cpx     #4
         bcs     :+
@@ -3854,21 +3905,7 @@ phMatch:
 :       lda     gmode
         beq     :+
         jmp     toSelect                ; versus: back to the select screen
-:       lda     fWins                   ; tournament
-        cmp     #2
-        bcs     :+
-        stz     mSel
-        jmp     toMenu                  ; lost: game over
-:       inc     ladder
-        lda     ladder
-        cmp     #LADDER_LEN
-        bcc     :+
-        jmp     champion                ; won the tournament!
-:       jsr     oppChar
-        sta     fChar+2
-        MA8
-        jsr     newMatch
-        MA16
+:       jsl     interEnter              ; tournament: the intermission (or the records)
         rts
 
 ; tournament cleared: record time + combos, show the table
@@ -4154,7 +4191,7 @@ comboEnd:
         bne     :+
         lda     scene
         bne     :+
-        inc     tCombos                 ; tournament: combos of 3+ hits
+        jsl     statCombo               ; tournament: combos of 3+ hits
 :       pla
         ; "<n> HIT <RANK> COMBO"
         pha
@@ -4294,7 +4331,7 @@ txtBerserk: .byte "BERSERK!", 0
 txtPunish: .byte "PUNISH!", 0
 txtFin:   .byte "FATALITY", 0
 txtFinish: .byte "FINISH THEM!", 0
-txtOver:  .byte "GAME OVER", 0
+txtOver:  .byte "DEFEATED", 0
 txtChamp: .byte "CHAMPION!", 0
 txtTitle: .byte "SAVAGE DOMINION", 0
 txtStart: .byte "PRESS START", 0
@@ -4565,6 +4602,23 @@ aiThink:
         tay                             ; Y = opponent
         jsr     aiLevel
         sta     aiLv
+        phx                             ; this level's row of aiParam -> aiPrm
+        phy
+        xba
+        lsr     a
+        lsr     a                       ; * 64
+        tax
+        ldy     #0
+:       lda     f:aiParam,x
+        sta     aiPrm,y
+        inx
+        inx
+        iny
+        iny
+        cpy     #AP_SIZE
+        bne     :-
+        ply
+        plx
         ; opponent dizzy: go for the finisher (more often at higher levels)
         lda     fState,y
         cmp     #ST_DIZZY
@@ -4575,9 +4629,7 @@ aiThink:
         bne     @fgo
         lda     #2
         sta     aiFinGo,x
-        lda     aiLv
-        clc
-        adc     #3
+        lda     aiPrm+AP_FIN
         sta     tmp0
         lda     rng
         and     #$0007
@@ -4635,7 +4687,7 @@ aiThink:
         sta     aiSeqT,x
         brl     @out
 @nfin:
-        ; combo breaker attempts (level 1+) when caught in a combo
+        ; combo breaker attempts when caught in a combo
         lda     fState,x
         cmp     #ST_HIT
         bne     @nbrk
@@ -4644,9 +4696,12 @@ aiThink:
         bcc     @nbrk
         lda     rng
         and     #$001F
-        cmp     aiLv
+        cmp     aiPrm+AP_BRK
         bcs     @nbrk
-        lda     #PAD_L
+        lda     aiPrm+AP_REFILL
+        beq     :+
+        sta     fBreak,x
+:       lda     #PAD_L
         sta     aiPress,x
         brl     @out
 @nbrk:  ; combos: after a connecting hit, press a follow-up (longer combos at higher levels)
@@ -4656,9 +4711,7 @@ aiThink:
         lda     fHitDone,x
         cmp     #2
         bne     @nstr
-        lda     aiLv
-        asl     a
-        adc     #2
+        lda     aiPrm+AP_COMBO
         cmp     fCombo,x
         bcc     @nstr                   ; long enough for this level
         beq     @nstr
@@ -4714,20 +4767,15 @@ aiThink:
         brl     @out
 @nair:  lda     aiT,x
         beq     :+
+        jsl     aiAlert                 ; (high levels: an attack coming cuts the wait)
+        bcs     :+
         dec     aiT,x
         brl     @out
 :       stz     aiHold,x
-        lda     aiLv                    ; reaction time: 34..49 ticks (level 0)
-        asl     a                       ; down to 16..31 (level 3)
-        adc     aiLv
-        asl     a
-        sta     tmp0
-        lda     rng
-        and     #$000F
+        lda     rng                     ; reaction time: base + random
+        and     aiPrm+AP_RMASK
         clc
-        adc     #34
-        sec
-        sbc     tmp0
+        adc     aiPrm+AP_REACT
         sta     aiT,x
         lda     fState,x
         cmp     #ST_ATTACK
@@ -4746,7 +4794,7 @@ aiThink:
         brl     @press
 :       ; defend
         lda     tmp0
-        cmp     #120
+        cmp     aiPrm+AP_GUARD
         bcs     @d2
         lda     #BACK
         pha
@@ -4766,10 +4814,10 @@ aiThink:
         pha
 :       pla
         sta     aiHold,x
-        lda     #10
+        lda     aiPrm+AP_HOLD
         sta     aiT,x
         bra     @out
-@d2:    cmp     #165
+@d2:    cmp     aiPrm+AP_BACK
         bcs     :+
         lda     #BACK                   ; back away and guard
         sta     aiHold,x
@@ -4803,7 +4851,7 @@ aiThink:
         lda     #FWD
         sta     aiHold,x
         lda     tmp0
-        cmp     #14
+        cmp     aiPrm+AP_JUMP
         bcs     @out
         lda     dist
         cmp     #150
@@ -4813,17 +4861,7 @@ aiThink:
 @wait:  lda     #10
         sta     aiT,x
         bra     @out
-@close: lda     aiLv                    ; attack chance 45/256 .. 150/256
-        asl     a
-        asl     a
-        asl     a
-        asl     a
-        asl     a
-        clc
-        adc     aiLv
-        adc     aiLv
-        adc     aiLv
-        adc     #45
+@close: lda     aiPrm+AP_ATK            ; attack chance /256
         sta     tmp1
         phy                             ; a pressing fighter smells blood: +64 under RAGE_HP
         lda     fChar,x
@@ -4847,16 +4885,8 @@ aiThink:
         cmp     tmp1
         bcs     @c2
         ; attack: pick one of this fighter's ground moves; then a breather
-        ;         (24 ticks at level 0 .. none at level 3)
-        lda     #3
-        sec
-        sbc     aiLv
-        asl     a
-        asl     a
-        asl     a
-        sta     tmp1
-        asl     a
-        adc     tmp1
+        lda     aiPrm+AP_BREATH
+        clc
         adc     aiT,x
         sta     aiT,x
         lda     fChar,x
@@ -4904,10 +4934,10 @@ aiThink:
         brl     @out
 
 ; a counter-fighter's tactics (aiTacTab), X = CPU, Y = opponent -> C set and A = the pad
-; bits to press.  Chances grow with aiLv (0..3):
-;   the opponent's attack just starting, in reach: the parry      (48 + 48 * lv)/256
-;   the opponent's attack past its active window: the punisher    (96 + 48 * lv)/256
-;   the opponent in the air coming in: the anti-air               (64 + 56 * lv)/256
+; bits to press.  Chances (/256) come from the difficulty row (aiPrm):
+;   the opponent's attack just starting, in reach: the parry      AP_PARRY
+;   the opponent's attack past its active window: the punisher    AP_PUNISH
+;   the opponent in the air coming in: the anti-air               AP_AA
 aiTactic:
         .a16
         lda     tmp0                    ; (setMovePtr below uses tmp0; the caller's random roll)
@@ -4949,15 +4979,7 @@ aiTactic:
         lda     dist
         cmp     #70
         bcs     @no
-        lda     aiLv
-        inc     a
-        asl     a
-        asl     a
-        asl     a
-        asl     a
-        sta     tmp3
-        asl     a
-        adc     tmp3                    ; 48 * (lv + 1)
+        lda     aiPrm+AP_PARRY
         cmp     tmp1
         bcc     @no
         ldy     tmp2
@@ -4966,16 +4988,7 @@ aiTactic:
 @pun:   lda     dist
         cmp     #80
         bcs     @no
-        lda     aiLv
-        inc     a
-        inc     a
-        asl     a
-        asl     a
-        asl     a
-        asl     a
-        sta     tmp3
-        asl     a
-        adc     tmp3                    ; 48 * (lv + 2)
+        lda     aiPrm+AP_PUNISH
         cmp     tmp1
         bcc     @no
         ldy     tmp2
@@ -4984,18 +4997,7 @@ aiTactic:
 @aa:    lda     dist
         cmp     #72
         bcs     @no
-        lda     aiLv
-        asl     a
-        asl     a
-        asl     a
-        sta     tmp3
-        asl     a
-        asl     a
-        sec
-        sbc     tmp3                    ; 24 * lv
-        asl     a                       ; 48 * lv
-        adc     tmp3                    ; 56 * lv
-        adc     #64
+        lda     aiPrm+AP_AA
         cmp     tmp1
         bcc     @no
         ldy     tmp2
@@ -5022,16 +5024,26 @@ aiTactic:
         clc
         rts
 
-; CPU difficulty 0..3: arcade ladder position; attract demo plays at 3
+; CPU level 0..15, the row of aiParam: the OPTIONS difficulty (diffLv 0..10, 1 to 6
+; stars by halves) plus half the tournament ladder position, rounded up (8 fights:
+; +0 .. +4); the attract demo plays at 7
 aiLevel:
         .a16
         lda     scene
-        bne     @hi
-        lda     gmode
-        bne     @hi
-        lda     ladder
-        cmp     #4
+        beq     :+
+        lda     #7
+        rts
+:       lda     gmode
+        beq     :+
+        lda     #3                      ; (outside the tournament: no ladder)
+        bra     :++
+:       lda     ladder
+        inc     a
+        lsr     a
+:       clc
+        adc     diffLv
+        cmp     #AI_LEVELS
         bcc     :+
-@hi:    lda     #3
+        lda     #AI_LEVELS - 1
 :       rts
 
