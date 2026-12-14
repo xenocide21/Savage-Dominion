@@ -257,3 +257,37 @@ strikes a victory pose.  Any normal hit just knocks them out.
 | Tobi Mawashi | Air A | high |  |
 | **FATALITY: Final Judgment** | -> <- -> X | - | only on a dizzy opponent, close range |
 
+## KATO - Ninjutsu
+
+| Move | Input | Hits | Notes |
+|---|---|---|---|
+| Kama Slash | Y | high |  |
+| Reverse Cut | X / after Kama Slash: X | high |  |
+| Palm Strike | after Reverse Cut: Y | high |  |
+| Hook Cut | after Palm Strike: X | high | ender: knockdown (4+ hit combo) |
+| Snap Kick | B / after Reverse Cut: B | mid |  |
+| Chain Swing | A / after Palm Strike: A | high |  |
+| Fundo Snap | after Reverse Cut: A | mid |  |
+| Shadow Elbow | <-B | high |  |
+| Phantom Reaper | ->X | high |  |
+| Iron Rain | <-X | mid | ender: knockdown (4+ hit combo) |
+| Sky Hook | <-A | high | ender: launcher (4+ hit combo) |
+| Shadow Snare | ->B | low | knockdown |
+| Descending Moon | after Hook Cut: Y | mid | ender: knockdown (4+ hit combo) |
+| Ground Cut | Down+Y | low |  |
+| Rising Crescent | Down+X | high | ender: launcher (4+ hit combo) |
+| Low Shadow Kick | Down+B | low |  |
+| Phantom Sweep | Down+A / after Low Shadow Kick: A | low | knockdown |
+| Chain Strangle | L | throw | throw (unblockable, close) |
+| Double Slash | Auto-double: Y | high | auto-double, 2 hits |
+| Double Reverse | Auto-double: X | high | auto-double, 2 hits |
+| Double Snap Kick | Auto-double: B | mid | auto-double, 2 hits |
+| Double Swing | Auto-double: A | high | auto-double, 2 hits |
+| Thousand Cuts | ->Y | high | LINKER, 3 hits |
+| Crescent Execution | <-Y | high | LINKER, 3 hits |
+| Reaper's Return | ->A | mid | ender: launcher (4+ hit combo) |
+| Falling Kama | Air Y / Air X | mid |  |
+| Flying Knee | Air B | mid |  |
+| Falling Weight | Air A | mid |  |
+| **FATALITY: Phantom'S Last Dance** | <- -> <- Y | - | only on a dizzy opponent, close range |
+

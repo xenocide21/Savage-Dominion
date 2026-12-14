@@ -53,9 +53,8 @@ def dith(v, x, y):
 # the tournament intermission (same tile set): a stone pole down the middle holding the
 # ladder's portraits (BG1, cells INT_COL.. at rows INT_ROW0 - 3k, shifted INT_DX px
 # right), and the bottom band plain (the countdown and the choice go there)
-LADDER = len(F.ROSTER)                  # every playable fighter, the mirror match last
-INT_COL, INT_ROW0, INT_DX = 14, 24, 4
-assert LADDER <= 8, "the pole holds 8 portraits (rows 3-26)"
+LADDER = min(8, len(F.ROSTER))          # the pole's cells: a window on the ladder (every playable fighter,
+INT_COL, INT_ROW0, INT_DX = 14, 24, 4  # the mirror match last) that moves up it past 8
 def pole_x0(): return INT_COL * 8 + INT_DX - 3        # 3 px of pole either side of a cell
 
 def backdrop(inter=False):
@@ -335,7 +334,7 @@ def main():
         f.write("SEL_BG2_NT = %d\nSEL_BG1_NT = %d\nSEL_FEET_Y = %d\n" % (len(bg2tiles), len(t1), FEET_Y))
         f.write("SEL_GRID_X = %d\nSEL_GRID_Y = %d\nSEL_CELL = %d\n" % (GRID_X, GRID_Y, CELL))
         f.write("SEL_BG1_DY = %d\nSEL_VWF_LINES = %d\nSEL_VWF_ROW = %d\n" % (GRID_Y % 8, VWF_LINES, VWF_ROW))
-        f.write("INT_COL = %d\nINT_ROW0 = %d\nINT_DX = %d\n" % (INT_COL, INT_ROW0, INT_DX))
+        f.write("INT_COL = %d\nINT_ROW0 = %d\nINT_DX = %d\nINT_CELLS = %d\n" % (INT_COL, INT_ROW0, INT_DX, LADDER))
     print("select art: backdrop %d tiles, portraits %d tiles, %d portrait palettes" % (len(bg2tiles), len(t1), len(pals)))
 
     # --- preview of the static layers

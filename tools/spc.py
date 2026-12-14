@@ -327,6 +327,7 @@ VOICES = {   # name: f0 (Hz), rise, fall, vowel from -> to ((F1, F2, F3)), breat
     "vminjae": dict(f0=160, rise=40, fall=45, va=(300, 2200, 2900), vb=(720, 1200, 2500), breath=0.12, hiss=0.0, rasp=0.12, dur=0.22),  # "HYAH!"
     "vdiego": dict(f0=104, rise=14, fall=20, va=(700, 1100, 2400), vb=(720, 1120, 2420), breath=0.22, hiss=0.0, rasp=0.50, dur=0.27),  # "RAAH!"
     "vbjorn": dict(f0=90, rise=12, fall=18, va=(700, 1100, 2400), vb=(520, 860, 2300), breath=0.28, hiss=0.0, rasp=0.70, dur=0.30),   # "HRAAGH"
+    "vkato": dict(f0=132, rise=8, fall=30, va=(560, 1040, 2400), vb=(420, 900, 2300), breath=0.46, hiss=0.05, rasp=0.12, dur=0.15),   # "TSSH-hm": restrained
 }
 
 def voice(v):
@@ -411,6 +412,7 @@ SFX = [
     ("VMINJAE", "vminjae", 0x0880, 100, 5), ("VMINJAEHV", "vminjae", 0x0740, 120, 5), ("VMINJAEKO", "vminjae", 0x0600, 108, 5),
     ("VDIEGO", "vdiego", 0x0880, 108, 5), ("VDIEGOHV", "vdiego", 0x0760, 124, 5), ("VDIEGOKO", "vdiego", 0x0600, 112, 5),
     ("VBJORN", "vbjorn", 0x0880, 108, 5), ("VBJORNHV", "vbjorn", 0x0760, 124, 5), ("VBJORNKO", "vbjorn", 0x0600, 112, 5),
+    ("VKATO", "vkato", 0x0880, 84, 5), ("VKATOHV", "vkato", 0x0700, 104, 5), ("VKATOKO", "vkato", 0x0580, 100, 5),
 ]
 
 # ------------------------------------------------------------------ pitches

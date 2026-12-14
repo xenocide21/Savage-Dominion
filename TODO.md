@@ -17,6 +17,14 @@ Roadmap (in order; details in `docs/audio-and-presentation.md`):
    Counter (MVF_PARRY), punish bonus (punishTab), CPU tactics (aiTacTab), Final Judgment, theme and
    stingers.  Every fighter now has a synthesized voice (voiceTab, spc.VOICES).  Left: listen to the
    theme and the voices; tune the punish bonus (3/8) and the CPU's counter rates from play.
+   Kato done: model with the kama in the fist and the chain to the weight (gun_joints "kusari", joints 18-19,
+   pose key "chain"), 27 moves across the three ranges, Shadow Step (evadeTab: dashes slip attacks early,
+   +25% speed, a flicker), fragile (fragTab 19/16), Chain Strangle, Phantom's Last Dance, voice, theme and
+   stingers.  The intermission pole is a window of 8 on the ladder.  The move list squeezes its header and
+   footers for long lists.  Left: listen to his theme and voice; tune the Shadow Step window (evade 5) and his
+   fragility from play.  The chain keeps one fixed bow (no free swing); the kama keeps one grip.
+   Bank 0 is nearly full again (about 600 bytes): each new fighter adds ~250 bytes of tables there (chN_inputs,
+   chN_fin); move those to a bank (read long) before the next fighter or two.
 4. Endings (victory, defeat) and credits.
 5. Match statistics recorded during the fight: done (time, rounds, combos, best combo, damage both ways,
    perfect rounds; `statReset` / `statCombo` / `statRound`).

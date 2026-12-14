@@ -2215,7 +2215,8 @@ startDash:
         lda     #11
         sta     fTimer,x
         lda     #AN_DASHB
-@go:    pha
+@go:    jsl     dashMod                 ; (a phantom's dash is faster: inter.s)
+        pha
         lda     #ST_DASH
         sta     fState,x
         stz     fCrouch,x
@@ -2799,7 +2800,10 @@ hitCheck:
         lda     fCrouch,y
         beq     @geo
         rts
-@geo:   ; how far in front of the attacker the opponent stands (negative: behind)
+@geo:   jsl     evadeCheck              ; (a Shadow Step slips it: inter.s)
+        bcc     :+
+        rts
+:       ; how far in front of the attacker the opponent stands (negative: behind)
         lda     fX,y
         sec
         sbc     fX,x
@@ -3349,33 +3353,7 @@ resolveHit:
         bne     :+
         lda     #1
 :       sta     tmp0
-@ndf:   ; ---- difficulty: in the tournament the CPU's blows scale by AP_DMG / 16, the
-        ;      player's by AP_DEF / 16
-        lda     scene
-        ora     gmode
-        ora     p2Human
-        bne     @ndm
-        lda     aiPrm+AP_DMG
-        cpx     #2
-        beq     :+
-        lda     aiPrm+AP_DEF
-:       cmp     #16
-        beq     @ndm
-        sta     tmp3
-        lda     #0
-        ldy     tmp0
-        beq     @ndm
-:       clc
-        adc     tmp3
-        dey
-        bne     :-
-        lsr     a
-        lsr     a
-        lsr     a
-        lsr     a
-        bne     :+
-        lda     #1
-:       sta     tmp0
+@ndf:   jsl     dmgScale                ; ---- difficulty, a fragile defender (inter.s)
 @ndm:   ; ---- armor: a heavy move (MVF_ARMOR) takes blows up to the end of its active
         ;      window without breaking (2 a move, 3 in a rage): the damage, not the reaction
         lda     fLevel,x

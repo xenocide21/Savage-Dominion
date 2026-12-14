@@ -1,0 +1,19 @@
+# Kato's Fatality (PHANTOM'S LAST DANCE) vs Jack: P1 picks KATO at the tournament select, then
+# versus mode with P1 a round up and P2 at 3 HP; a slash decides it, then <- -> <- Y
+220 222 S
+280 280 S
+320 320 S
+340 342 D
+362 364 a
+540 556 R
+poke 560 gmode 1
+poke 541 p2Human 1
+poke 560 fWins 1
+poke 560 fHP+2 3
+562 564 y
+572 574 y
+582 584 y
+630 633 L
+637 640 R
+644 647 L
+651 654 y

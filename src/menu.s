@@ -301,8 +301,10 @@ fadeApply:
         rts
 @ch:    clc
         adc     tmp1
-        tay
-        lda     fadeTab,y
+        phx
+        tax
+        lda     f:fadeTab,x
+        plx
         and     #$00FF
         rts
 grpStart: .word 1, 5, 9, 13, 17, 33, 49, 65, 81, 97, 113, 129

@@ -140,6 +140,121 @@ aiAlert:
 @no:    clc
         rtl
 
+; ---------------------------------------------------------------- damage and evasion
+; X = attacker, oi = defender, tmp0 = damage: the difficulty (in the tournament the CPU's
+; blows scale by AP_DMG / 16, the player's by AP_DEF / 16), then a fragile defender
+; (fragTab, /16: Kato takes more)
+dmgScale:
+        .a16
+        lda     scene
+        ora     gmode
+        ora     p2Human
+        bne     @frag
+        lda     aiPrm+AP_DMG
+        cpx     #2
+        beq     :+
+        lda     aiPrm+AP_DEF
+:       jsr     @mul
+@frag:  phx
+        ldx     oi
+        lda     fChar,x
+        and     #$00FF
+        tax
+        lda     f:fragTab,x
+        plx
+        and     #$00FF
+        beq     @r
+        jsr     @mul
+@r:     rtl
+@mul:   cmp     #16                     ; tmp0 = tmp0 * A / 16, at least 1
+        beq     @mr
+        sta     tmp3
+        lda     #0
+        ldy     tmp0
+        beq     @mr
+:       clc
+        adc     tmp3
+        dey
+        bne     :-
+        lsr     a
+        lsr     a
+        lsr     a
+        lsr     a
+        bne     :+
+        lda     #1
+:       sta     tmp0
+@mr:    rts
+
+; X = attacker, Y = defender: C set when the defender is in a Shadow Step's slip (a dash
+; with its timer still above their evadeTab: the first part of it only)
+evadeCheck:
+        .a16
+        lda     fState,y
+        cmp     #ST_DASH
+        bne     @no
+        phx
+        lda     fChar,y
+        and     #$00FF
+        tax
+        lda     f:evadeTab,x
+        plx
+        and     #$00FF
+        beq     @no
+        cmp     fTimer,y
+        bcs     @no
+        sec
+        rtl
+@no:    clc
+        rtl
+
+; X = fighter, a dash just set up: a phantom (evadeTab) dashes a quarter faster
+dashMod:
+        .a16
+        pha
+        phx
+        lda     fChar,x
+        and     #$00FF
+        tax
+        lda     f:evadeTab,x
+        plx
+        and     #$00FF
+        beq     :+
+        lda     fDashV,x
+        cmp     #$8000
+        ror     a
+        cmp     #$8000
+        ror     a                       ; / 4, signed
+        clc
+        adc     fDashV,x
+        sta     fDashV,x
+:       pla
+        rtl
+
+; X = fighter about to be drawn: C set to skip it this frame (a Shadow Step's slip
+; flickers: drawn every other frame)
+phantomHide:
+        .a16
+        lda     scene
+        bne     @no
+        lda     fState,x
+        cmp     #ST_DASH
+        bne     @no
+        phx
+        lda     fChar,x
+        and     #$00FF
+        tax
+        lda     f:evadeTab,x
+        plx
+        and     #$00FF
+        beq     @no
+        cmp     fTimer,x
+        bcs     @no
+        lda     frameCount
+        lsr     a
+        rtl                             ; (C = odd frame)
+@no:    clc
+        rtl
+
 ; ---------------------------------------------------------------- fight stats
 ; a new match: clear this fight's tallies
 statReset:
@@ -213,7 +328,16 @@ interEnter:
         sta     interMode
         jsl     oppCharL
         sta     fChar+2
-@show:  lda     #SC_SELECT
+@show:  lda     ladder                  ; the pole's window (INT_CELLS of the ladder): the next
+        sec                             ; opponent no higher than its fifth cell
+        sbc     #4
+        bpl     :+
+        lda     #0
+:       cmp     #LADDER_LEN - INT_CELLS + 1
+        bcc     :+
+        lda     #LADDER_LEN - INT_CELLS
+:       sta     iWs
+        lda     #SC_SELECT
         sta     scene
         lda     #2
         sta     selPhase
@@ -267,7 +391,9 @@ interEnter:
 ; A = ladder slot -> A = its portrait's top line on screen
 cellY:
         .a16
-        sta     tmp0                    ; row INT_ROW0 - 3 * slot
+        sec
+        sbc     iWs                     ; (its cell in the pole's window)
+        sta     tmp0                    ; row INT_ROW0 - 3 * cell
         asl     a
         adc     tmp0
         eor     #$FFFF
@@ -305,7 +431,8 @@ interVram:
 :       stz     VMDATAL
         dex
         bne     :-
-        stz     tmp5                    ; slot
+        lda     iWs                     ; slot: the window's INT_CELLS
+        sta     tmp5
 @slot:  lda     tmp5
         jsr     slotChar
         sta     tmp0                    ; * 36: its 9 map words, then 9 shaded (beaten)
@@ -325,6 +452,8 @@ interVram:
         tax
 :
         lda     tmp5
+        sec
+        sbc     iWs
         sta     tmp0
         asl     a
         adc     tmp0
@@ -360,7 +489,9 @@ interVram:
         bne     @row
         inc     tmp5
         lda     tmp5
-        cmp     #LADDER_LEN
+        sec
+        sbc     iWs
+        cmp     #INT_CELLS
         bcc     @slot
         ; BG2: the backdrop with the pole
         ldx     #$3800
