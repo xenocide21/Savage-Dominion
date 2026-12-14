@@ -53,8 +53,9 @@ def dith(v, x, y):
 # the tournament intermission (same tile set): a stone pole down the middle holding the
 # ladder's portraits (BG1, cells INT_COL.. at rows INT_ROW0 - 3k, shifted INT_DX px
 # right), and the bottom band plain (the countdown and the choice go there)
-LADDER = min(5, len(F.ROSTER) - 1)
-INT_COL, INT_ROW0, INT_DX = 14, 18, 4
+LADDER = len(F.ROSTER)                  # every playable fighter, the mirror match last
+INT_COL, INT_ROW0, INT_DX = 14, 24, 4
+assert LADDER <= 8, "the pole holds 8 portraits (rows 3-26)"
 def pole_x0(): return INT_COL * 8 + INT_DX - 3        # 3 px of pole either side of a cell
 
 def backdrop(inter=False):

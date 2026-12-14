@@ -5025,7 +5025,8 @@ aiTactic:
         rts
 
 ; CPU level 0..15, the row of aiParam: the OPTIONS difficulty (diffLv 0..10, 1 to 6
-; stars by halves) plus the tournament ladder position; the attract demo plays at 7
+; stars by halves) plus half the tournament ladder position, rounded up (8 fights:
+; +0 .. +4); the attract demo plays at 7
 aiLevel:
         .a16
         lda     scene
@@ -5037,6 +5038,8 @@ aiLevel:
         lda     #3                      ; (outside the tournament: no ladder)
         bra     :++
 :       lda     ladder
+        inc     a
+        lsr     a
 :       clc
         adc     diffLv
         cmp     #AI_LEVELS

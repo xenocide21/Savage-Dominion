@@ -1510,7 +1510,7 @@ def main():
     base = list(ANIMS.keys()) + list(VICTIM.keys()) + grab_names()
     assert 2 <= len(ROSTER) <= 32
     names_ = [c["name"] for c in ROSTER]
-    consts = {"DEF_P1": names_.index("JACK"), "DEF_P2": names_.index("NALIN"), "SEL_N": len(SELECT_GRID), "SEL_COLS": 6, "NJOINT": NJ, "JBASE": NJ * 2, "NFIGHTER": len(ROSTER), "LADDER_LEN": min(5, len(ROSTER) - 1), "NBASEANIM": len(base),
+    consts = {"DEF_P1": names_.index("JACK"), "DEF_P2": names_.index("NALIN"), "SEL_N": len(SELECT_GRID), "SEL_COLS": 6, "NJOINT": NJ, "JBASE": NJ * 2, "NFIGHTER": len(ROSTER), "LADDER_LEN": len(ROSTER), "NBASEANIM": len(base),
               "MAXMOVES": MAXMOVES, "MVF_CANCEL": MVF_CANCEL, "MVF_SHOT": MVF_SHOT, "MVF_BLADE": MVF_BLADE, "MVF_PARRY": MVF_PARRY, "MVF_STEEL": MVF_STEEL, "MVF_ARMOR": MVF_ARMOR,
               "FRAMESZ": FRAMESZ}
     for i, n in enumerate(base): consts["AN_" + n.upper()] = i

@@ -10,7 +10,7 @@
 ; it climbs one place.  Beaten opponents are shaded.
 ;
 ; Under the panels: the last fight's stats (time, rounds, combos, best combo,
-; damage dealt and taken) and a countdown.  Won: NEXT FIGHT IN 10, CONTINUE (the
+; damage dealt and taken) and a countdown.  Won: FIGHT IN 10, CONTINUE (the
 ; default, A skips the wait) or FORFEIT.  Lost: CONTINUE? 10, RETRY (the same
 ; opponent again) or FORFEIT; the countdown running out is a forfeit (game over).
 ;
@@ -827,7 +827,8 @@ interDraw:
         lda     #20 * 32 + 21
         jsr     iStr
 :
-@cnt:   ; the countdown (won: once the marker has climbed)
+@cnt:   ; the bottom band, either side of the pole: the countdown on the left (clear of
+        ; the marker, columns 10-13), the choice on the right
         lda     #ATT_W
         sta     scrAttr
         ldx     #.loword(itCont)
@@ -836,9 +837,9 @@ interDraw:
         bne     :+
         lda     iT
         cmp     #INT_HOLD + INT_SLIDE
-        bcc     @menu
+        bcc     @menu                   ; (won, still climbing: no count yet)
         ldx     #.loword(itNextIn)
-:       lda     #22 * 32 + 8
+:       lda     #22 * 32 + 1
         jsr     iStr
         lda     iCount                  ; seconds left, rounded up
         clc
@@ -860,9 +861,9 @@ interDraw:
         jsl     numStrL
         lda     #ATT_G
         sta     scrAttr
-        lda     #22 * 32 + 23
+        lda     #24 * 32 + 5
         jsr     iNumR
-@menu:  ; the choice: CONTINUE / RETRY, FORFEIT
+@menu:  ; the choice: CONTINUE / RETRY over FORFEIT
         ldx     #.loword(itGo)
         lda     interMode
         cmp     #IM_WON
@@ -873,7 +874,7 @@ interDraw:
         bne     :+
         lda     #ATT_G
 :       sta     scrAttr
-        lda     #24 * 32 + 7
+        lda     #22 * 32 + 21
         jsr     iStr
         lda     #ATT_W
         ldy     iSel
@@ -881,20 +882,20 @@ interDraw:
         lda     #ATT_G
 :       sta     scrAttr
         ldx     #.loword(itQuit)
-        lda     #24 * 32 + 19
+        lda     #24 * 32 + 21
         jsr     iStr
         lda     #ATT_G                  ; the cursor
         sta     scrAttr
         ldx     #.loword(itCur)
-        lda     #24 * 32 + 5
+        lda     #22 * 32 + 19
         ldy     iSel
         beq     :+
-        lda     #24 * 32 + 17
+        lda     #24 * 32 + 19
 :       jsr     iStr
         lda     #ATT_W
         sta     scrAttr
         ldx     #.loword(itHelp)
-        lda     #26 * 32 + 4
+        lda     #26 * 32 + 19
         jsr     iStr
         stz     selBusy
         lda     #1
@@ -907,13 +908,13 @@ itNext:    .byte "NEXT FIGHTER", 0
 itBeat:    .byte "DEFEATED BY", 0
 itStage:   .byte "STAGE  /", 0
 itPerf:    .byte "PERFECT!", 0
-itNextIn:  .byte "NEXT FIGHT IN", 0
+itNextIn:  .byte "FIGHT IN", 0
 itCont:    .byte "CONTINUE?", 0
 itGo:      .byte "CONTINUE", 0
 itRetry:   .byte "RETRY", 0
 itQuit:    .byte "FORFEIT", 0
 itCur:     .byte ">", 0
-itHelp:    .byte "L/R: CHOOSE      A: OK", 0
+itHelp:    .byte "A: OK", 0
 isLTime:   .byte "TIME", 0
 isLRnd:    .byte "ROUND", 0
 isLCmb:    .byte "COMBO", 0

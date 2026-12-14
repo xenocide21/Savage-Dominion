@@ -24,7 +24,8 @@ Use an emulator with Super FX support (snes9x, bsnes / ares, Mesen-S, or RetroAr
 and PRESS START opens the main menu.
 
 **Main menu:**
-- **TOURNAMENT:** pick a fighter and beat the others in a row. Your time and combo count are recorded.
+- **TOURNAMENT:** pick a fighter and fight every playable character in turn (8 fights now, the last a
+  mirror match against yourself; the boss joins at the end once he's built). Your time and combo count are recorded.
   Between fights an **intermission** shows the last fight's stats and the ladder (below).
 - **PRACTICE:** pick a fighter, then a sparring dummy. The dummy never fights back and there's no clock.
   SELECT leaves it dizzy so you can practise your Fatality.
@@ -33,7 +34,7 @@ and PRESS START opens the main menu.
   BRUTAL, IMPOSSIBLE; default 3 stars, saved with the records), and a **SOUND TEST** (every song and
   stinger). **RECORDS:** the five fastest tournament clears.
 
-**Difficulty.** The stars set where the CPU starts and each tournament opponent adds a step (16 CPU levels,
+**Difficulty.** The stars set where the CPU starts and each tournament opponent adds a half step, rounded up (16 CPU levels,
 `aiParam` in `src/inter.s`). 1 star is slow and passive: long reactions, few attacks, no parries or combo
 breakers, and its blows do 3/4 damage. 3 stars is the old ladder. 6 stars reacts almost at once to an
 attack coming, guards nearly everything, parries and punishes every opening, strings long combos, never
@@ -43,7 +44,7 @@ runs out of combo breakers, hits 25-100% harder and takes 25-50% less.
 blue one, and between them a stone pole stacked with the ladder's portraits (first opponent at the bottom,
 beaten ones shaded). Your portrait stands beside the pole and climbs level with your next opponent. Under
 the panels: the last fight's time, rounds, combos, best combo, damage dealt and taken (and PERFECT! for a
-flawless round). NEXT FIGHT IN 10 counts down; CONTINUE (A skips the wait) or FORFEIT. After a defeat it is
+flawless round). FIGHT IN 10 counts down; CONTINUE (A skips the wait) or FORFEIT. After a defeat it is
 CONTINUE? 10 with RETRY (the same opponent again) or FORFEIT; when the count runs out it's game over.
 
 ![Intermission](preview/intermission_win.png)

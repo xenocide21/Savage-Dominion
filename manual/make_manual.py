@@ -215,7 +215,7 @@ def controls(c, n):
 
 @page("Game modes")
 def modes(c, n):
-    flow(c, [P("<b>TOURNAMENT</b> - pick a fighter and beat the others in a row to become champion. The CPU gets tougher with each opponent. Your total fighting time and the number of combos (3+ hits) you land are recorded. Between fights the <b>intermission</b> shows the last fight's stats and the ladder, with your portrait climbing beside it; it counts down to the next fight (<b>A</b> skips) or you can FORFEIT. Lose and you can RETRY the same opponent before the count runs out.", body),
+    flow(c, [P("<b>TOURNAMENT</b> - pick a fighter and fight every playable character in turn, ending with a mirror match against yourself, to become champion. The CPU gets tougher with each opponent. Your total fighting time and the number of combos (3+ hits) you land are recorded. Between fights the <b>intermission</b> shows the last fight's stats and the ladder, with your portrait climbing beside it; it counts down to the next fight (<b>A</b> skips) or you can FORFEIT. Lose and you can RETRY the same opponent before the count runs out.", body),
              P("<b>PRACTICE</b> - pick your fighter, then a sparring dummy. The dummy never fights back, heals between combos and there's no clock. Press <b>SELECT</b> to leave the dummy dizzy so you can practise your Fatality.", body),
              P("<b>2 PLAYER</b> - both players choose a fighter. The move list is locked out in the pause menu: fight from memory.", body),
              P("<b>OPTIONS</b> - music and sound effects volume, 0 to 10; <b>DIFFICULTY</b>, 1 to 6 stars in half stars (EASY to IMPOSSIBLE, 3 stars to start, saved); and a <b>SOUND TEST</b>: left / right picks any song or stinger, <b>A</b> plays it.", body),
