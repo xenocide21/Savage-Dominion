@@ -30,6 +30,7 @@ manager in `src/sound.s` (see `docs/audio-and-presentation.md`). Every track can
 | 21 | Vark | 158, E phrygian dominant | 49 s loop |
 | 22 | The Laboratory (arena) | 130, D minor | 59 s loop |
 | 23 | The Foundry (arena) | 111, C# minor (flat second) | 69 s loop |
+| 24 | The Rooftop (arena) | 143, F minor | 54 s loop |
 
 Stingers: intro and victory for Diego, Jack, Vera, Luna, Nalin, Min-jae, Bjorn, Akari, Kato and Vark; perfect, final round, game over.
 Still to write: the themes and stingers of the six fighters not yet built (Bjorn, Akari, Kato, Vark, AEGIS-09,
@@ -259,6 +260,11 @@ opening phrase up to a held high E.
 - Mechanical industrial metal in a steelworks: toms and kicks hammering like a press, anvil clangs (the bell,
   low) on the off-beats, a grinding half-time riff; the lead hot and wide over i - bII - VI - V; a breakdown
   where only the press and the anvils keep time under the choir; the riff again over double kick.
+
+**The Rooftop** · 143 BPM · F minor
+- Synthwave metal over a neon city: a bright plucked arpeggio and a pad, a driving eighth-note bass, the riff
+  palm-muted on the off-beats; the lead soaring over i - VI - III - VII; a breakdown of only the arpeggio, a
+  heartbeat and the bell; the riff over double kick with the lead an octave up.
 
 Future arenas get the same brief format when they are designed.
 

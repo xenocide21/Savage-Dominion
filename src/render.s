@@ -1447,6 +1447,7 @@ poolSpr:
         bcc     @st
         ldy     #24
 @st:    sty     tmp7                    ; stage * 8: offset into poolTiles
+        jsl     poolWide                ; (the Rooftop's drop: a far bigger pool, inter.s)
         ldy     #0
 @cell:  phy
         tya

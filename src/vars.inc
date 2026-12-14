@@ -147,6 +147,15 @@ fAmbC:  .res 4          ; its cooldown
 fHid:   .res 4          ; out of sight (ambush)
 fHold:  .res 4          ; ticks the facing is held (ambushed)
 rearHit: .res 2         ; the blow being resolved landed from behind
+roofT:  .res 2          ; the Rooftop's drop: ticks (0 = not happening)
+roofV:  .res 2          ; ... the fighter going off the edge
+roofPh: .res 2          ; ... its phase
+roofT2: .res 2
+roofVY: .res 2
+roofDir: .res 2
+roofHid: .res 2         ; ... slots out of sight (bit 0: fighter 0, bit 1: fighter 2)
+bigPool: .res 2
+roofDbg: .res 2         ; (test hook: the drop without the ULTRA COMBO)
 fRage:  .res 4          ; a berserker in his rage          ; a summoned weapon was drawn last frame (for its flash)
 gTmp:   .res 2
 ; ---- the arena's palette animations (main.s loadStage / stgAnimTick / stgNmi)

@@ -6,7 +6,7 @@
 
 ![menu, fight and Fatality](preview/screens.png)
 
-- **In development.** Ten of the twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park, Diego Santos, Bjorn Halvorsen, Akari Kenji, Kato and Vark). Five arenas so far, **The Pit**, **The Caldera**, **The Cathedral**, **The Laboratory** and **The Foundry**.
+- **In development.** Ten of the twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park, Diego Santos, Bjorn Halvorsen, Akari Kenji, Kato and Vark). Six arenas so far, **The Pit**, **The Caldera**, **The Cathedral**, **The Laboratory**, **The Foundry** and **The Rooftop**.
 - **Mature content:** every hit draws blood, and matches end in on-screen Fatalities.
 - Concept and direction by Xenocide21. Code, art, sound and documents written with
   [Claude](https://claude.ai), an AI model made by Anthropic.
@@ -275,6 +275,7 @@ hit just knocks them out.
 | **The Cathedral** | The roofless nave of a ruined gothic cathedral at night in a storm: clustered pillars broken off where the roof fell, iron candle stands, lancet windows and a rose window of stained glass, a cracked checkered marble floor with rain puddles | The rain falls through the broken roof and windows, lightning flashes over the whole nave (a double strike every five seconds) and catches the puddles, the candles flicker | Gothic metal, 120 BPM: organ and choir, a galloping riff with an organ toccata, tolling bells in the breakdown |
 | **The Laboratory** | A sealed sublevel research lab: steel wall panels, glass specimen tanks of glowing green fluid (one holds a dark clawed shape, one is smashed open and empty), monitor banks, hazard-striped columns with warning beacons, a diamond-plate floor with a coolant spill | Bubbles rise in the tanks and the fluid pulses, the monitors and status lights blink, the beacons turn, the spill glows; once every five seconds the power browns out and flickers back | Electronic industrial, 130 BPM: a sequencer arpeggio, a sixteenth-note bass pulse, four-on-the-floor kicks, a power-down breakdown |
 | **The Foundry** | A steelworks casting hall on the night shift: a blast furnace's glowing tapping hole and runner, a ladle on a gantry crane pouring molten steel into a mould, a conveyor of glowing ingots, smokestacks through the roof trusses, riveted I-beams with chains and hooks, a steam pipe, soot-black deck plates with a rail | The pour flows and throws sparks, the ingots roll along the conveyor, the furnace and the walls' warm light breathe, the steam pipe's joint glows, the heat flickers across the floor; every five seconds the furnace surges | Mechanical industrial metal, 110 BPM: toms and kicks hammering like a press, anvil clangs, a grinding half-time riff |
+| **The Rooftop** | The roof of a skyscraper in a neon city at night: towers with lit windows, a magenta chevron and a cyan ring sign, an elevated highway, lattice antenna masts with aircraft lights, an AC unit, a tar roof with a helipad stripe and rain-wet patches.  The roof ends: its two edges are drops, and from the middle of the stage neither edge is in view | Traffic streams along the highway, the neon buzzes (one sign stutters out and back), windows twinkle, the aircraft lights blink, the fan turns, the wet patches shimmer | Synthwave metal, 143 BPM: a bright arpeggio, a driving bass, a soaring lead |
 
 ![The Caldera](preview/stage_caldera.png)
 
@@ -284,9 +285,18 @@ hit just knocks them out.
 
 ![The Foundry](preview/foundry.gif)
 
+![The Rooftop's drop](preview/rooftop_drop.gif)
+
 Each arena is a generator in `tools/stage_*.py` (procedural, original art) listed in `tools/gen_assets.py`
 `STAGES`; the build exports its tiles, maps, palette and palette animations, and the game loads the chosen one
-(`loadStage`, `src/main.s`).  Two more are planned, plus the boss arena.
+(`loadStage`, `src/main.s`).  One more is planned, plus the boss arena.
+
+**The Rooftop's drop (a stage Fatality):** on the Rooftop, if the match-deciding KO lands on an opponent in
+the air during an ULTRA COMBO (21 hits or more), they don't go dizzy: they are knocked clean off the building.
+They fly out over the nearer edge and drop out of sight; the view cuts to the street at the tower's foot
+(a hidden arena, THE DROP), they fall the height of the screen into the road and a wide pool of blood spreads
+under them: FATALITY.  Then back on the roof for the winner's pose.  Any other match-deciding KO there is the
+usual FINISH THEM!.  (`roofCheck` / `roofTick` in `src/inter.s`; `tools/stage_rooffall.py`.)
 
 ## The roster
 

@@ -39,6 +39,17 @@ playSfxL:       jsr     playSfx
                 rtl
 startAttackL:   jsr     startAttack
                 rtl
+dispOffL:       jsr     dispOff
+                rtl
+dispOnL:        jsr     dispOn
+                rtl
+loadStageL:     sep     #$20
+                jsr     loadStage
+                jsr     setupHdma
+                rep     #$20
+                rtl
+setMsgL:        jsr     setMsg
+                rtl
 setAnimL:       jsr     setAnim
                 rtl
 oppCharL:       jsr     oppChar
@@ -249,6 +260,9 @@ phantomHide:
         beq     :+
         sec
         rtl
+:       jsl     roofHide                ; (the Rooftop's drop)
+        bcc     :+
+        rtl
 :       lda     scene
         bne     @no
         lda     fState,x
@@ -304,7 +318,10 @@ ambStart:
 ; X = fighter, every tick before its state runs
 ambTick:
         .a16
-        lda     fHold,x
+        cpx     #0
+        bne     :+
+        jsl     roofTick                ; (the Rooftop's drop)
+:       lda     fHold,x
         beq     :+
         dec     fHold,x
 :       lda     fAmbC,x
@@ -423,12 +440,19 @@ hitFace:
 ; X = a shadow's pelvis joint index (0: fighter 0, else fighter 2): C set to skip it
 shadowHide:
         .a16
+        phx
+        cpx     #0
+        beq     :+
+        ldx     #2
+:       jsl     roofHide
+        plx
+        bcs     @r
         lda     fHid
         cpx     #0
         beq     :+
         lda     fHid+2
 :       cmp     #1
-        rtl
+@r:     rtl
 
 ; X = fighter turning to face the opponent: C set to keep the way they face
 ambTurn:
@@ -439,6 +463,366 @@ ambTurn:
         rtl
 :       clc
         rtl
+
+; ---------------------------------------------------------------- THE ROOFTOP: the drop
+; The Rooftop's stage Fatality.  When the match-deciding KO lands on an airborne opponent
+; in an ULTRA COMBO (ULTRA_HITS hits or more) on the Rooftop, they don't go dizzy: they are
+; knocked clean off the building.  Phase 1: they fly out over the nearer edge (the walls
+; are off: bounds) and drop out of sight.  Phase 2: the view cuts to THE DROP (the street
+; at the tower's foot, a hidden arena): they fall the height of the screen and hit the
+; road; a wide pool of blood spreads under them; FATALITY.  Phase 3: back to the roof,
+; where the round ends as a ring-out with FATALITY and the winner's pose.
+; finPhase 4 holds the clock and the round's KO / ring-out checks while it plays.
+ULTRA_HITS = 21                ; the ULTRA COMBO rank (engine.s rankTab)
+ROOF_EDGE  = 320                ; the roof's edges, hu from the centre (tools/stage_rooftop.py EDGE)
+ROOF_FLYV  = 11                 ; hu a tick out over the edge
+DROP_X     = 12                 ; where they fall past the tower's corner in THE DROP
+DROP_Y     = 230                ; from how high (above the top of the view)
+
+; X = the fighter about to go dizzy, Y = the attacker -> C set when the drop takes over
+roofCheck:
+        .a16
+        lda     gmode
+        cmp     #GM_PRACT
+        beq     @no
+        lda     arena
+        cmp     #ARENA_ROOF
+        bne     @no
+        lda     roofDbg                 ; (test hook: any combo will do)
+        bne     :+
+        lda     fCombo,y
+        cmp     #ULTRA_HITS - 1         ; (the blow being resolved counts too)
+        bcc     @no
+:
+        lda     fY,x
+        beq     @no
+        bmi     @no
+        stx     roofV
+        lda     #1
+        sta     roofT
+        stz     roofHid
+        lda     #4
+        sta     finPhase
+        stz     fHP,x
+        lda     #1
+        sta     hudChg
+        lda     #ST_WIN                 ; (a state that does nothing: the drop moves them)
+        sta     fState,x
+        lda     #AN_LAUNCHED
+        jsl     setAnimL
+        stz     fPush,x
+        lda     #0
+        sta     fPush,y
+        lda     #56                     ; up and away: 1/16 hu a tick
+        sta     roofVY
+        lda     fX,x                    ; out over the edge on their side of the attacker
+        sec
+        sbc     fX,y
+        bne     :+
+        lda     fFace,y
+        and     #$0080
+        beq     :+
+        lda     #$FFFF
+:       sta     roofDir
+        lda     #12
+        sta     hitStop
+        jsr     roofScream
+        sec
+        rtl
+@no:    clc
+        rtl
+
+; the victim's death cry (their voice's third sound), else the heavy hit
+roofScream:
+        phx
+        ldx     roofV
+        lda     fChar,x
+        and     #$00FF
+        tax
+        lda     voiceTab,x
+        and     #$00FF
+        beq     :+
+        inc     a
+        inc     a
+        bra     :++
+:       lda     #SFX_HITHV
+:       jsl     playSfxL
+        plx
+        rts
+
+; every tick (from ambTick, fighter 0's): run the drop
+roofTick:
+        .a16
+        lda     roofT
+        bne     :+
+        lda     roofHid                 ; after it: the fallen fighter stays hidden until
+        beq     @r                      ; the next round puts them back on their feet
+        ldy     roofV
+        lda     fState,y
+        cmp     #ST_RINGOUT
+        beq     @r
+        stz     roofHid
+@r:     rtl
+:       inc     roofT
+        phx
+        ldx     roofV
+        lda     roofPh
+        bne     :+
+        jsr     roofFly
+        bra     @x
+:       cmp     #1
+        bne     :+
+        jsr     roofFall
+        bra     @x
+:       jsr     roofEnd
+@x:     plx
+        rtl
+
+; phase 0: out over the edge and down out of sight.  X = victim
+roofFly:
+        lda     roofDir                 ; across the roof
+        bmi     :+
+        lda     fX,x
+        clc
+        adc     #ROOF_FLYV
+        bra     :++
+:       lda     fX,x
+        sec
+        sbc     #ROOF_FLYV
+:       sta     fX,x
+        bpl     :+                      ; past the edge yet?
+        eor     #$FFFF
+        inc     a
+:       cmp     #ROOF_EDGE + 8
+        lda     roofVY
+        bcs     @over
+        sec                             ; over the roof: a long, flat arc
+        sbc     #2
+        sta     roofVY
+        jsr     @mv
+        lda     fY,x
+        cmp     #24
+        bpl     @rts                    ; (signed: still clear of the roof)
+        lda     #24
+        sta     fY,x
+@rts:   rts
+@over:  sec                             ; nothing under them: down
+        sbc     #7
+        sta     roofVY
+        jsr     @mv
+        lda     fY,x
+        bpl     @rts
+        cmp     #.loword(-260)
+        bcs     @rts
+        ; out of sight below the roof: cut to the street
+        phx
+        jsl     dispOffL
+        lda     #ARENA_FALL
+        sta     arena
+        jsl     loadStageL
+        jsl     dispOnL
+        plx
+        lda     #DROP_X
+        sta     fX,x
+        txa
+        eor     #2
+        tay
+        lda     #DROP_X                 ; the attacker waits out of sight overhead (and out of the way)
+        sta     fX,y
+        lda     #100
+        sta     fY,y
+        lda     #ST_WIN
+        sta     fState,y
+        tya
+        jsr     roofBit
+        sta     roofHid
+        lda     #DROP_Y
+        sta     fY,x
+        stz     fVY,x
+        lda     #1
+        sta     fAir,x
+        lda     #ST_FINISHED            ; (it falls them and lands them: thud, down)
+        sta     fState,x
+        lda     #AN_LAUNCHED
+        jsl     setAnimL
+        lda     #1
+        sta     roofPh
+        stz     roofT2
+        rts
+@mv:    lda     roofVY                  ; fY += roofVY / 16 (signed)
+        cmp     #$8000
+        ror     a
+        cmp     #$8000
+        ror     a
+        cmp     #$8000
+        ror     a
+        cmp     #$8000
+        ror     a
+        clc
+        adc     fY,x
+        sta     fY,x
+        rts
+
+; A = slot (0 / 2) -> its bit in roofHid (1 / 2)
+roofBit:
+        lsr     a
+        inc     a
+        rts
+
+; phase 1: the fall in THE DROP, the impact, the pool.  X = victim
+roofFall:
+        lda     roofT2
+        bne     @after
+        lda     fAir,x
+        beq     :+
+        rts
+:       ; they hit the road
+        lda     #SFX_HITHV
+        jsl     playSfxL
+        lda     #20
+        sta     hitStop
+        lda     #8
+        sta     fFlash,x
+        txa
+        beq     :+
+        lda     #JBASE
+:       clc
+        adc     #8                      ; their head joint (+2): the pool spreads from it
+        sta     goreJ
+        lda     #1
+        sta     poolT
+        sta     bigPool
+        sta     roofT2
+        rts
+@after: inc     roofT2
+        lda     roofT2
+        cmp     #50
+        bne     :+
+        phx
+        ldy     #.loword(txtFin)
+        jsl     setMsgL
+        lda     #SFX_GONG
+        jsl     playSfxL
+        plx
+:       lda     roofT2
+        cmp     #230
+        bcc     :+
+        lda     #2
+        sta     roofPh
+:       rts
+
+; phase 2: back on the roof; the round ends as a ring-out (FATALITY).  X = victim
+roofEnd:
+        phx
+        jsl     dispOffL
+        lda     #ARENA_ROOF
+        sta     arena
+        jsl     loadStageL
+        jsl     dispOnL
+        plx
+        txa
+        eor     #2
+        tay
+        lda     #0
+        sta     fY,y
+        lda     #ST_NEUTRAL
+        sta     fState,y
+        lda     #.loword(-300)
+        sta     fY,x
+        stz     fVY,x
+        stz     fAir,x
+        lda     #ST_RINGOUT
+        sta     fState,x
+        txa
+        jsr     roofBit
+        sta     roofHid                 ; (they are gone from the roof)
+        stz     poolT
+        stz     bigPool
+        stz     goreJ
+        stz     roofPh
+        stz     roofT
+        lda     #3
+        sta     finPhase
+        ldy     #0
+        jsl     setMsgL
+        rts
+
+; X = slot: C set when the drop has it out of sight
+roofHide:
+        .a16
+        lda     roofHid
+        beq     @no
+        txa
+        beq     :+
+        lda     #2
+        bra     :++
+:       lda     #1
+:       and     roofHid
+        beq     @no
+        sec
+        rtl
+@no:    clc
+        rtl
+
+; poolSpr, before it draws (tmp6 left edge, tmp1 y, tmp7 the pool's stage): in THE DROP the
+; pool is far bigger - three more copies, to either side and in front
+poolWide:
+        .a16
+        lda     bigPool
+        beq     @r
+        lda     tmp6
+        pha
+        lda     tmp1
+        pha
+        lda     tmp6
+        sec
+        sbc     #40
+        jsr     @row
+        pla
+        pha
+        sta     tmp1
+        lda     tmp6
+        clc
+        adc     #80
+        jsr     @row
+        pla
+        pha
+        clc
+        adc     #6
+        sta     tmp1
+        lda     tmp6
+        sec
+        sbc     #60
+        jsr     @row
+        pla
+        sta     tmp1
+        pla
+        sta     tmp6
+@r:     rtl
+@row:   sta     tmp6                    ; one 64-px pool at tmp6, tmp1
+        ldy     #0
+@cell:  phy
+        tya
+        clc
+        adc     tmp7
+        tax
+        lda     f:poolTiles,x
+        ora     #(3 << 9) | $3000
+        sta     tmp2
+        lda     tmp6
+        sta     tmp0
+        stz     tmp3
+        jsl     emitSprL
+        lda     tmp6
+        clc
+        adc     #16
+        sta     tmp6
+        ply
+        iny
+        iny
+        cpy     #8
+        bne     @cell
+        rts
 
 ; ---------------------------------------------------------------- fight stats
 ; a new match: clear this fight's tallies

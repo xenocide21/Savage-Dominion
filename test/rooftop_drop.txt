@@ -1,0 +1,25 @@
+# The Rooftop's drop: a match-deciding KO in an ULTRA COMBO on an airborne opponent throws
+# them off the building.  Versus, P1 Vark at match point, P2 Jack at 3 HP jumps; Vark's claw
+# swipe catches him in the air.  roofDbg (a test hook) waives the 21-hit combo for the test.
+220 222 S
+280 280 S
+320 320 S
+340 342 D
+350 352 R
+358 360 R
+poke 365 gmode 1
+370 372 a
+385 387 2:a
+440 442 R
+456 458 R
+472 474 R
+488 490 R
+504 506 R
+530 532 a
+poke 600 p2Human 1
+poke 610 fWins 1
+poke 610 fHP+2 3
+poke 610 roofDbg 1
+620 650 R
+660 662 2:U
+672 674 y

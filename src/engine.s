@@ -1439,6 +1439,9 @@ tryDizzy:
         lda     fWins,y
         cmp     #1
         bne     @no
+:       jsl     roofCheck               ; the Rooftop: an ULTRA COMBO throws them off (inter.s)
+        bcc     :+
+        rts
 :       lda     #0
         sta     fBufT,y                 ; the attacker's queued follow-ups are dropped
         lda     #1
@@ -2722,7 +2725,10 @@ collide:
 ; the screen shows.  Everyone stays on the fighting plane.
 bounds:
         .a16
-        stz     fZ,x
+        lda     roofT                   ; (the Rooftop's drop: off the edge)
+        beq     :+
+        rts
+:       stz     fZ,x
         lda     fX,x
         bmi     @left
         cmp     #STAGE_HALF + 1

@@ -68,11 +68,13 @@ def tiles4(img, w, h):
 # BG2 = far brick wall and crowd (slow parallax); BG1 = lamps, cage barrier and the
 # concrete floor.  Both maps are 512 x 256 and repeat every 128 px (BG1) / 256 px (BG2).
 # The floor's pseudo-perspective comes from a per-line BG1 scroll table (HDMA).
-import stage_pit, stage_caldera, stage_cathedral, stage_lab, stage_foundry
+import stage_pit, stage_caldera, stage_cathedral, stage_lab, stage_foundry, stage_rooftop, stage_rooffall
 # every arena: (name shown in the arena select, generator).  Arena 0 keeps its data in the
 # original banks; arena k >= 1 has its tiles and its maps, palette and palette animations in
 # the banks STAGE_BANKS gives it.
-STAGES = [("THE PIT", stage_pit), ("THE CALDERA", stage_caldera), ("THE CATHEDRAL", stage_cathedral), ("THE LABORATORY", stage_lab), ("THE FOUNDRY", stage_foundry)]
+STAGES = [("THE PIT", stage_pit), ("THE CALDERA", stage_caldera), ("THE CATHEDRAL", stage_cathedral), ("THE LABORATORY", stage_lab), ("THE FOUNDRY", stage_foundry), ("THE ROOFTOP", stage_rooftop)]
+# hidden arenas after them: loaded by the game itself, not offered in the arena select
+HIDDEN_STAGES = [("THE DROP", stage_rooffall)]          # the Rooftop's stage Fatality (src/inter.s roofSeq)
 STAGE_BANKS = [(20, 21), (22, 23), (24, 25), (26, 27), (28, 31), (6, 7), (8, 9)]   # (tiles, maps etc.) for arenas 1..7
                                                     # (banks 32-63 are the fighters')
 
@@ -94,7 +96,7 @@ def stage_layer(img, name, pal_of_row, limit, seg_t, seg_m):
     return len(t)
 
 stage_rows = []
-for si, (sname, gen) in enumerate(STAGES):
+for si, (sname, gen) in enumerate(STAGES + HIDDEN_STAGES):
     r = gen.draw(512, 256, FLOORTOP, FEET_Y)
     far_img_, far_pal_, near_img_, near_pal_, floor_pal_ = r[:5]
     anims = r[5] if len(r) > 5 else []
@@ -117,6 +119,8 @@ for si, (sname, gen) in enumerate(STAGES):
         n_near, n_far = nn, nf
         far_pal, near_pal, floor_pal = far_pal_, near_pal_, floor_pal_
 consts["NARENA"] = len(STAGES)
+consts["ARENA_ROOF"] = [n for n, _ in STAGES].index("THE ROOFTOP")
+consts["ARENA_FALL"] = len(STAGES)
 consts["NEAR_TILES"], consts["FAR_TILES"] = n_near, n_far
 
 # per 2-line floor band: horizontal scroll factor * 128 (1.0 at the feet line)
