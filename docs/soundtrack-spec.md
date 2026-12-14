@@ -27,8 +27,10 @@ manager in `src/sound.s` (see `docs/audio-and-presentation.md`). Every track can
 | 18 | Akari Kenji | 143, D in-scale (D Eb G A Bb) | 54 s loop |
 | 19 | The Cathedral (arena) | 120, C harmonic minor | 64 s loop |
 | 20 | Kato | 150, A in-scale (A Bb D E F) | 51 s loop |
+| 21 | Vark | 158, E phrygian dominant | 58 s loop |
+| 22 | The Laboratory (arena) | 130, D minor | 66 s loop |
 
-Stingers: intro and victory for Diego, Jack, Vera, Luna, Nalin, Min-jae, Bjorn, Akari and Kato; perfect, final round, game over.
+Stingers: intro and victory for Diego, Jack, Vera, Luna, Nalin, Min-jae, Bjorn, Akari, Kato and Vark; perfect, final round, game over.
 Still to write: the themes and stingers of the six fighters not yet built (Bjorn, Akari, Kato, Vark, AEGIS-09,
 Malachi), and future arenas. The credits run about 2 minutes, not 3; they grow as more themes are written.
 
@@ -224,6 +226,12 @@ near-silent breakdown (only the reed, a bell and circling toms: the phantom in t
 beats with a lead running the scale down.  Intro stinger: the reed call over a koto run.  Victory: a lead figure
 up to a held high E.
 
+**Vark** · 158 BPM · E phrygian dominant (E F G# A B C D) · alien industrial.  A pulse in the dark: toms, a far
+choir and a bent reed over a low E; the machine (a stop-start chug riff with a tritone stab, the bell clanking on
+the offbeats); the hunt, the lead snarling over E - F - G# - F; a breakdown of breath, pulse and the bell; then a
+frenzy of blast beats with the lead tearing up and down the scale.  Intro stinger: the reed over a chug and a
+tom run.  Victory: a lead figure up to a held B.
+
 **Bjorn Halvorsen** · 136 BPM · A minor with the Dorian sixth (F#) · Viking melodic death metal.  A war
 horn (low brass, A up to E) over war drums; a galloping riff under orchestra "hey" hits; the hook, a battle
 hymn on lead guitar over i - VII - VI - VII; the shield wall, half time with the choir chanting over
@@ -240,9 +248,14 @@ opening phrase up to a held high E.
   a half-time breakdown where the organ takes the motif and bells toll; the riff over double kick with a
   lead through the harmonic minor.
 
+**The Laboratory** · 130 BPM · D minor
+- Electronic industrial in a sealed research lab: a plucked arpeggio cycling like a sequencer, then a
+  sixteenth-note bass pulse; a stop-start chug riff over four-on-the-floor kicks; a cold high lead over
+  i - VI - iv - V; a power-down breakdown (a heartbeat kick, a bell pinging like a monitor, the choir in the
+  dark); then everything slams back over double kick with the sequencer and the lead together.
+
 Future arenas get the same brief format when they are designed:
 - industrial facility: mechanical percussion
-- futuristic laboratory: electronic industrial
 
 ### Stingers
 

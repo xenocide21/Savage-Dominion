@@ -6,7 +6,7 @@
 
 ![menu, fight and Fatality](preview/screens.png)
 
-- **In development.** Nine of the twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park, Diego Santos, Bjorn Halvorsen, Akari Kenji and Kato). Three arenas so far, **The Pit**, **The Caldera** and **The Cathedral**.
+- **In development.** Ten of the twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park, Diego Santos, Bjorn Halvorsen, Akari Kenji, Kato and Vark). Four arenas so far, **The Pit**, **The Caldera**, **The Cathedral** and **The Laboratory**.
 - **Mature content:** every hit draws blood, and matches end in on-screen Fatalities.
 - Concept and direction by Xenocide21. Code, art, sound and documents written with
   [Claude](https://claude.ai), an AI model made by Anthropic.
@@ -105,7 +105,7 @@ Bjorn has two mechanics of his own:
 Every fighter has their own voice: a cry on their strikes (every heavy one, about half the light ones), a yell
 on the heavy blows and when they win, and a cry when they go down. Jack grunts "HUH!", Luna calls "Ê-AH!", Nalin
 hisses out "TSS-HAH" the Muay Thai way, Vera barks "HAH!", Min-jae yells "HYAH!", Diego bellows "RAAH!", Bjorn
-growls "HRAAGH", Akari gives a sharp kiai and Kato only breathes out a short, hissed "TSSH". Each is synthesized (a glottal buzz through vowel formants, with
+growls "HRAAGH", Akari gives a sharp kiai, Kato only breathes out a short, hissed "TSSH" and Vark has no words at all, only a snarl and a growl. Each is synthesized (a glottal buzz through vowel formants, with
 breath, hiss or rasp) into one short sample, played at three pitches (`voiceTab`, `spc.VOICES`).
 
 ### The Phantom
@@ -124,6 +124,33 @@ it lands.
 - **CPU:** the weight stops a charge (Phantom Reaper), the Sky Hook takes jumpers, Reaper's Return punishes.
 
 ![Kato](preview/kato_model.png)
+
+### The Apex Predator
+
+Vark is an alien hunter: tall, hunched and plated, with digitigrade legs, a crested skull full of teeth and a
+heavy tail. A bone blade grows out of each forearm; the blades slide out for his strikes and draw back in
+between them. He fights with claws and blades (Claw Swipe, Cross Slash, Double Blade Strike, Gut Rip, Sky
+Rake), his jaws (Lunging Bite, Snap Bite, Jumping Bite), his talons and his tail (Tail Lash, Tail Sweep), and
+he drops onto all fours to prowl forward and for the Low Claw Rake and Crawling Lunge. He springs backward
+rather than walking. He is big, strong and heavy (power 1.12, weight 1.2), a little faster than average;
+Kato is still the fastest fighter.
+
+- **Double Blade Lunge (-> X):** both blades thrown forward at full stretch, the longest reach he has, and a
+  long way to come back from if it misses. The Low Claw Rake (Down Y) chains straight into it.
+- **Predator's Feast (-> L):** a lunging grab. The claws catch the shoulders, the blades rake the chest twice
+  and the jaws close on the neck before he throws them down. If it catches nothing he stumbles.
+- **Hunter's Ambush (<- A):** he springs off the top of the screen and is gone: he can't be hit (and doesn't
+  hit or block the way) for about a second. Then he drops in behind the opponent with the Ambush Rake, a combo
+  opener. They are still facing the way they were when it lands. A growl gives it away just before he drops,
+  and a fighter who guards in time blocks it. Getting hit while he crouches to spring cancels it. He can use
+  it once every 7 seconds; until then <- A is only the leap.
+- **From behind:** any blow, by anyone, that lands on an opponent's back does 1.25x damage (`REAR_MUL`).
+- **CPU:** vanishes when it reads an attack coming (the ambush), rakes jumpers out of the air with the Sky
+  Rake, lunges into a whiffed move; aggressive (it presses).
+
+![Vark](preview/vark_model.png)
+
+![Vark's Hunter's Ambush](preview/vark_ambush.gif)
 
 ### The Iron Lotus
 
@@ -199,6 +226,13 @@ Kato's:
 |---|---|---|
 | Chain Strangle | L | The chain round the throat, both fists drawing it tight; he drags them down onto their knees, then hauls them up and over onto their back |
 
+Vark's:
+
+| Grapple | Input | What happens |
+|---|---|---|
+| Savage Hurl | L | Claws hooked into the shoulders, he heaves them up over his head and hurls them down behind him |
+| Predator's Feast | -> L | A lunge: the claws catch the shoulders, the blades rake the chest twice, the jaws close on the neck and he throws them down |
+
 ### Blood
 
 Every hit draws blood from where it lands: the head, chest or legs depending on the attack height. Heavy hits
@@ -220,6 +254,7 @@ hit just knocks them out.
 | Diego Santos | Steel Chair Decapitation | -> <- -> X | A headbutt drops them to their knees. He steps back, opens his hand and the steel chair is in it; he winds it back over his shoulder and swings the edge of the seat through the neck. The head flies off and rolls away across the floor, the neck fountains straight up, the body sags back and goes over. The chair drops from his hand and is gone; he raises both arms over them |
 | Akari Kenji | Final Judgment | -> <- -> X | She lets them rise and gives them one last attack. The crossed sai catch it and turn it aside; the Iron Fist folds them, the roundhouse drops them to their knees. Both sai turn point-down in her raised fists and come down together above the collarbones; blood sprays up and the body pitches forward. She draws them out and bows |
 | Kato | Phantom's Last Dance | <- -> <- Y | He sets the weight circling over his head and throws it; the chain wraps the throat and he hauls them in, choking, cutting with the kama from one side and the other until they drop to their knees. He sets the kama's point behind the neck and reaps it through; the head comes away |
+| Vark | Predator's Dominion | Down -> Down Y | He circles low on all fours, the blades sliding out, then springs onto them and drives them to their knees. The blades rake them through, he takes the head in both claws, and he bites it off: the jaws close with a crunch, he wrenches back and the head is gone, blood fountaining from the neck. He rears up to his full height and roars |
 | Bjorn Halvorsen | Skull Splitter | Down Down <- X | A boot to the gut drops them to their knees. He pulls the axe from his belt, raises it high over his head and brings it straight down through the skull; blood fountains up and the body topples forward. He raises the axe in triumph |
 | Min-jae Park | The Last Lesson | <- <- -> X | He steps back, draws and gives them one last chance. They charge; a flick of the sword knocks the blow aside, one thrust to the throat and time stands still, the blood hanging in the air. He draws the sword out, they fall, and he bows to them before sheathing it |
 
@@ -229,6 +264,8 @@ hit just knocks them out.
 
 ![Kato's Phantom's Last Dance](preview/kato_fatality.gif)
 
+![Vark's Predator's Dominion](preview/vark_fatality.gif)
+
 ## Arenas
 
 | Arena | Where | Animation | Theme |
@@ -236,14 +273,17 @@ hit just knocks them out.
 | **The Pit** | An underground fight club: brick walls, a crowd in the half dark, hanging lamps, a roped-off concrete floor stained with old blood | | Underground thrash, 176 BPM |
 | **The Caldera** | A basalt shelf over a lava sea under an erupting volcano, fire braziers on basalt columns, a cracked floor | The lava runs down the volcano and rolls across the sea, the crater and the floor's cracks glow and breathe, the braziers flicker | Cinematic doom, 100 BPM: war drums, choir, a crushing riff |
 | **The Cathedral** | The roofless nave of a ruined gothic cathedral at night in a storm: clustered pillars broken off where the roof fell, iron candle stands, lancet windows and a rose window of stained glass, a cracked checkered marble floor with rain puddles | The rain falls through the broken roof and windows, lightning flashes over the whole nave (a double strike every five seconds) and catches the puddles, the candles flicker | Gothic metal, 120 BPM: organ and choir, a galloping riff with an organ toccata, tolling bells in the breakdown |
+| **The Laboratory** | A sealed sublevel research lab: steel wall panels, glass specimen tanks of glowing green fluid (one holds a dark clawed shape, one is smashed open and empty), monitor banks, hazard-striped columns with warning beacons, a diamond-plate floor with a coolant spill | Bubbles rise in the tanks and the fluid pulses, the monitors and status lights blink, the beacons turn, the spill glows; once every five seconds the power browns out and flickers back | Electronic industrial, 130 BPM: a sequencer arpeggio, a sixteenth-note bass pulse, four-on-the-floor kicks, a power-down breakdown |
 
 ![The Caldera](preview/stage_caldera.png)
 
 ![The Cathedral](preview/cathedral.gif)
 
+![The Laboratory](preview/laboratory.gif)
+
 Each arena is a generator in `tools/stage_*.py` (procedural, original art) listed in `tools/gen_assets.py`
 `STAGES`; the build exports its tiles, maps, palette and palette animations, and the game loads the chosen one
-(`loadStage`, `src/main.s`).  Four more are planned, plus the boss arena.
+(`loadStage`, `src/main.s`).  Three more are planned, plus the boss arena.
 
 ## The roster
 
@@ -260,7 +300,7 @@ style and a permanent signature weapon.
 | **Diego Santos** | Pro wrestling | Steel folding chair (summoned) | Done: heavyweight model, slow heavy strikes, four real grapples (body slam, vertical suplex, spinebuster, bear hug), the chair summoned for the Chair Shot and the Fatality |
 | **Nalin Soraya, The Eight Limbs** | Muay Thai | Reinforced forearm guards | Done: model, move set with guard-loaded elbows, Fatality |
 | **Kato, The Phantom** | Ninjutsu | Kusarigama | Done: the kama in his fist, the chain and weight thrown out to two arms' length, Shadow Step dashes that slip attacks, the fastest and most fragile fighter, Chain Strangle, Phantom's Last Dance Fatality, his own voice, a ninja metal theme |
-| Vark | | Bone blades from his own body | To build |
+| **Vark, The Apex Predator** | Primal combat | Bone blades from his own body | Done: an alien hunter with a tail, blades that slide out of his forearms, claws, bites and all-fours movement, Hunter's Ambush (vanish, drop in behind) and a 1.25x bonus for rear hits, Savage Hurl and Predator's Feast, Predator's Dominion Fatality, a growl for a voice, an alien industrial theme |
 | AEGIS-09 | Android | Integrated plasma blade | To build |
 | **Min-jae Park, The Last Lesson** | Taekwondo and Korean Gumdo | Hwando (Korean sword) | Done: model, kick-based move set with the sword drawn and sheathed in his moves, a parrying sword counter, Fatality |
 | Malachi | | Executioner's flail | To build |

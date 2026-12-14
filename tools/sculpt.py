@@ -1661,7 +1661,182 @@ def build_kato(ch, J, style):
     parts.append(wt)
     return parts
 
-BUILDERS = {"JACK": build_jack, "VERA": build_vera, "LUNA": build_luna, "NALIN": build_nalin, "MIN-JAE": build_minjae, "DIEGO": build_diego, "BJORN": build_bjorn, "AKARI": build_akari, "KATO": build_kato}
+# ------------------------------------------------------------------ VARK
+# VARK, THE APEX PREDATOR - an alien hunter.  Teal-green hide under charcoal plates of
+# natural armour, red markings; an elongated skull swept back into a spiked crest, a long
+# toothed jaw; huge shoulders and forearms, three claws to a hand; digitigrade legs on
+# long clawed feet; a plated tail; a bone blade out of each forearm (gun_joints "blades").
+VARK = dict(
+    uarm=[(0.00, 6.4, 6.8), (0.18, 7.0, 6.4), (0.40, 5.8, 5.8), (0.60, 6.0, 5.4), (0.82, 5.0, 4.6), (1.00, 4.4, 4.2), (1.08, 4.2, 4.0)],
+    delt=(7.2, 7.6),
+    farm=[(-0.04, 4.6, 4.6), (0.14, 6.0, 5.2), (0.40, 5.6, 4.8), (0.70, 4.6, 4.0), (0.86, 4.0, 3.6)],
+    elbow=(4.6, 4.8),
+    thigh=[(0.00, 8.4, 9.0), (0.16, 9.0, 8.6), (0.36, 8.4, 7.8), (0.60, 7.4, 6.6), (0.82, 6.0, 5.4), (0.94, 5.4, 5.0), (1.04, 5.0, 4.8)],
+    hip=(7.6, 8.2),
+    calf=[(0.00, 5.0, 4.8), (0.12, 5.2, 6.0), (0.30, 4.8, 6.6), (0.50, 4.0, 5.4), (0.70, 3.4, 4.2), (0.88, 3.2, 3.6), (1.02, 3.4, 3.6)],
+    knee=(5.4, 5.2),
+)
+
+def bone_blade(name, a, b, J, L, depth):
+    """a bone blade out of the forearm on bone hand (a) -> tip (b), authored on its full
+    length L: rooted back along the forearm, curving to a point; a ridged spine"""
+    sv = lambda j: (J[j][0], J[j][1])
+    g0, g1 = sv(a), sv(b); dx, dy = g1[0] - g0[0], g1[1] - g0[1]; dl = math.hypot(dx, dy)
+    if dl < 1e-3: dx, dy, dl = 1.0, 0.0, 1.0
+    sb = Bone(g0, (g0[0] + dx / dl * L, g0[1] + dy / dl * L))
+    S = lambda d, w: sb.along(d / L, w)
+    bp = new_part(name, a, b, sb, depth=depth)
+    edge = [S(-5.0, 3.2), S(2.0, 4.0), S(8.0, 3.6), S(13.0, 2.4), S(L, 0.0), S(12.0, 0.8), S(6.0, 0.6), S(-5.0, 0.4)]
+    bp.poly(A_M, edge, outline=True); keep(bp)
+    bp.poly(A_D, [S(-5.0, 0.4), S(6.0, 0.6), S(12.0, 0.8), S(L - 1.0, 0.3), S(12.0, 1.6), S(6.0, 1.6), S(-5.0, 1.4)]); keep(bp)   # its underside
+    bp.poly(A_L, [S(0.0, 3.4), S(8.0, 3.2), S(13.0, 2.0), S(8.0, 2.6), S(0.0, 2.8)]); keep(bp)                                    # the edge
+    for d in (-2.0, 2.4, 6.6):                                                                                                    # ridges
+        bp.poly(A_D, [S(d, 1.8), S(d + 0.8, 1.8), S(d + 1.2, 3.0), S(d + 0.4, 3.2)]); keep(bp)
+    return bp
+
+def build_vark(ch, J, style):
+    B = ch["body"]
+    D = VARK
+    sv = lambda j: (J[j][0], J[j][1])
+    parts = []
+    HIDE, HIDE_D, HIDE_L = SKIN, SKIN_D, SKIN_L
+    PLATE, PLATE_D, PLATE_L = HAIR, HAIR_D, HAIR_L
+    BONE, BONE_D, BONE_L = A_M, A_D, A_L
+    RED, RED_D, RED_L = B_M, B_D, B_L
+
+    # ================= the tail: two plated lengths, tapering, spines along the top
+    for a, b, w0, w1, nm in ((0, 16, 5.6, 4.0, "tail1"), (16, 17, 4.0, 1.2, "tail2")):
+        tb_ = Bone(sv(a), sv(b))
+        tp = new_part(nm, a, b, tb_, depth=0)
+        st = [(-0.06, w0, w0), (0.5, (w0 + w1) / 2 + 0.3, (w0 + w1) / 2 + 0.3), (1.08, w1, w1)]
+        tp.poly(HIDE, prof(tb_, st, -0.06, 1.08), outline=True)
+        band(tp, HIDE_D, tb_, st, -0.06, 1.08, 0.0, 0.40)
+        for t0 in (0.1, 0.4, 0.7):
+            band(tp, PLATE, tb_, st, t0, t0 + 0.2, 0.45, 1.0, outline=True)
+            band(tp, PLATE_L, tb_, st, t0 + 0.02, t0 + 0.08, 0.80, 0.95)
+        keep(tp)
+        if nm == "tail2":
+            tp.poly(BONE, [tb_.along(0.92, 1.4), tb_.along(1.45, 0.0), tb_.along(0.92, -1.4)], outline=True); keep(tp)   # the barb
+        parts.append(tp)
+
+    # ================= torso: a deep, hunched chest under plates, the spines down the back
+    tb = Bone(sv(0), sv(1)); L = tb.L
+    T = lambda u, v: tb.along(v * 0.96 / L, u * 0.92)
+    tor = new_part("torso", 0, 1, tb, depth=0)
+    body = [T(-11.0, 6.0), T(-12.0, -2.0), T(-10.0, -8.0), T(9.0, -8.0), T(11.0, -1.0), T(12.0, 8.0), T(15.6, 16.0),
+            T(16.6, 24.0), T(14.0, 31.0), T(6.0, 35.0), T(-6.0, 34.0), T(-13.0, 28.0), T(-14.0, 18.0)]
+    tor.poly(HIDE, body, outline=True)
+    tor.poly(HIDE_D, [T(-11.0, 6.0), T(-12.0, -2.0), T(-10.0, -8.0), T(-6.0, -8.0), T(-7.0, 6.0), T(-9.0, 18.0), T(-8.0, 30.0), T(-13.0, 28.0), T(-14.0, 18.0)])
+    tor.poly(HIDE_L, [T(9.0, 26.0), T(14.4, 25.0), T(14.0, 18.0), T(10.0, 20.0)]); keep(tor)                     # the chest catching the light
+    for v0 in (4.0, 9.0, 14.0):                                                                                  # the belly's ridged plates
+        tor.poly(PLATE, [T(4.0, v0), T(11.0, v0 + 0.4), T(12.0, v0 + 3.6), T(4.4, v0 + 3.6)], outline=True); keep(tor)
+        tor.poly(PLATE_L, [T(8.0, v0 + 2.6), T(11.4, v0 + 2.8), T(11.6, v0 + 3.4), T(8.0, v0 + 3.3)]); keep(tor)
+    tor.poly(RED, [T(2.0, 20.0), T(12.0, 22.0), T(11.0, 23.2), T(2.4, 21.6)]); keep(tor)                          # markings
+    tor.poly(RED, [T(-4.0, 10.0), T(-1.0, 22.0), T(-2.2, 22.4), T(-5.2, 10.6)]); keep(tor)
+    tor.poly(PLATE, [T(-10.0, 4.0), T(10.0, 4.0), T(10.0, -8.0), T(-10.0, -8.0)], outline=True); keep(tor)         # the plated hips
+    tor.poly(PLATE_D, [T(-10.0, 4.0), T(-6.0, 4.0), T(-6.0, -8.0), T(-10.0, -8.0)]); keep(tor)
+    for v0, h in ((30.0, 6.0), (24.0, 7.0), (18.0, 6.0), (12.0, 5.0)):                                            # spines
+        tor.poly(BONE, [T(-11.0, v0), T(-11.0 - h, v0 + h * 0.6), T(-11.6, v0 + 3.0)], outline=True); keep(tor)
+    parts.append(tor)
+
+    # ================= head: the elongated skull swept back into a spiked crest, the long jaw
+    hb = Bone(sv(2), sv(3)); HL_ = hb.L
+    hd = new_part("head", 2, 3, hb, depth=2)
+    H = lambda x, y: hb.along(1.0 + y / HL_, x)
+    skull = [H(-6.0, -6.0), H(-12.0, 2.0), H(-18.0, 9.0), H(-14.0, 11.0), H(-4.0, 9.6), H(4.0, 7.6), H(10.0, 4.0),
+             H(13.4, 0.6), H(12.0, -1.6), H(4.0, -1.0), H(-2.0, -5.0)]
+    hd.poly(PLATE, skull, outline=True)
+    hd.poly(PLATE_D, [H(-6.0, -6.0), H(-12.0, 2.0), H(-18.0, 9.0), H(-14.0, 6.0), H(-6.0, 2.0), H(-2.0, -5.0)])
+    hd.poly(PLATE_L, [H(-10.0, 9.6), H(2.0, 8.2), H(8.0, 5.4), H(2.0, 6.6), H(-8.0, 8.0)]); keep(hd)
+    for x0, y0, x1, y1 in ((-16.0, 10.0, -24.0, 16.0), (-10.0, 10.4, -15.0, 18.0), (-3.0, 9.6, -6.0, 16.0)):     # the crest's horns
+        hd.poly(BONE, [H(x0 + 2.0, y0 - 0.6), H(x1, y1), H(x0 - 1.4, y0 - 0.8)], outline=True); keep(hd)
+    jaw = [H(-2.0, -5.0), H(4.0, -1.6), H(12.4, -1.6), H(12.0, -4.0), H(6.0, -6.4), H(-1.0, -8.0)]
+    hd.poly(HIDE, jaw, outline=True); keep(hd)
+    hd.poly(HIDE_D, [H(-1.0, -8.0), H(6.0, -6.4), H(12.0, -4.0), H(6.0, -5.0), H(-0.6, -6.4)]); keep(hd)
+    hd.poly(RED_D, [H(3.0, -1.0), H(13.0, -0.6), H(12.8, -2.0), H(3.6, -2.4)]); keep(hd)                           # the mouth
+    hd.poly(RED_D, [H(3.0, -0.4), H(13.4, 0.0), H(13.0, -3.0), H(3.6, -3.4)]); keep(hd)                            # the mouth, open
+    for x in (6.0, 10.6):                                                                                           # fangs, top and bottom
+        hd.poly(BONE_L, [H(x, -0.2), H(x + 1.0, -0.2), H(x + 0.5, -2.4)]); keep(hd)
+    hd.poly(BONE_L, [H(8.0, -3.2), H(9.0, -3.2), H(8.5, -1.2)]); keep(hd)
+    hd.poly(INK, [H(5.4, 3.6), H(8.8, 2.6), H(8.6, 1.6), H(5.4, 2.4)]); keep(hd)                                    # the eye socket
+    hd.poly(RED_L, [H(6.4, 3.0), H(8.2, 2.4), H(8.0, 1.9), H(6.4, 2.4)]); keep(hd)                                  # the eye
+    hd.poly(RED, [H(0.0, 5.6), H(6.0, 5.0), H(6.0, 4.4), H(0.4, 4.8)]); keep(hd)                                    # a marking over the brow
+    parts.append(hd)
+
+    # ================= arms: huge shoulders under a spiked plate, armoured forearms, three claws
+    for sh_j, el, hn, side in ((4, 5, 6, "n"), (7, 8, 9, "f")):
+        ub = Bone(sv(sh_j), sv(el)); fb = Bone(sv(el), sv(hn))
+        ua = new_part("uarm" + side, sh_j, el, ub, side=side)
+        st = D["uarm"]
+        ua.poly(HIDE, dome(ub, 0.0, *D["delt"], n=6) + prof(ub, st, 0.0), outline=True, near_only=True)
+        ua.poly(HIDE, dome(ub, 0.0, *D["delt"], n=2) + prof(ub, st, 0.2), outline=True, far_only=True)
+        band(ua, HIDE_D, ub, st, 0.0, 1.05, 0.0, 0.34, near_only=True)
+        band(ua, HIDE_L, ub, st, 0.20, 0.50, 0.74, 0.86, near_only=True)
+        ua.poly(PLATE, dome(ub, 0.0, 8.0, 8.4, n=5) + [ub.along(0.30, 6.6), ub.along(0.30, -6.6)], outline=True, near_only=True)   # the shoulder plate
+        ua.poly(BONE, [ub.along(-0.10, 6.0), ub.along(-0.36, 11.0), ub.along(0.02, 8.2)], outline=True, near_only=True)            # its spike
+        keep(ua)
+        parts.append(ua)
+
+        fa = new_part("farm" + side, el, hn, fb, side=side)
+        st = D["farm"]
+        fa.poly(HIDE, prof(fb, st, 0.0, 0.90), outline=True)
+        cap(fa, HIDE, fb, 0.0, *D["elbow"], 0.16, *W(st, 0.16))
+        band(fa, HIDE_D, fb, st, 0.0, 0.90, 0.0, 0.32, near_only=True)
+        band(fa, PLATE, fb, st, 0.10, 0.80, 0.55, 1.0, outline=True)                                                 # the forearm plate (the blade's sheath)
+        band(fa, PLATE_L, fb, st, 0.14, 0.70, 0.84, 0.96)
+        band(fa, RED, fb, st, 0.70, 0.78, 0.55, 1.0)                                                                  # the slit the blade comes out of
+        keep(fa)
+        k = 1.0 / fb.L; g0 = 0.86
+        G = lambda d, a: fb.along(g0 + d * k, a)
+        hand = [G(0.0, 3.4), G(2.0, 3.8), G(5.0, 3.4), G(6.0, 1.0), G(6.0, -2.0), G(4.0, -3.6), G(0.0, -3.2)]
+        fa.poly(HIDE, hand, outline=True)
+        fa.poly(HIDE_D, [G(0.0, -3.2), G(4.0, -3.6), G(6.0, -2.0), G(5.6, -0.8), G(0.4, -1.0)], near_only=True)
+        for a0, a1 in ((2.8, 1.6), (0.4, -0.8), (-1.8, -3.0)):                                                       # three hooked claws
+            fa.poly(BONE_D, [G(5.4, a0), G(11.4, a0 - 0.6), G(13.2, a1 - 2.0), G(10.0, a1 - 0.2), G(5.6, a1)], outline=True)
+        keep(fa)
+        parts.append(fa)
+
+    # ================= legs: heavy thighs, plated shins, long digitigrade clawed feet
+    for hp, kn, ft, toe, side in ((10, 11, 12, 20, "n"), (13, 14, 15, 21, "f")):
+        tbn = Bone(sv(hp), sv(kn)); sb = Bone(sv(kn), sv(ft)); fob = Bone(sv(ft), sv(toe))
+        th = new_part("thigh" + side, hp, kn, tbn, side=side)
+        st = D["thigh"]
+        th.poly(HIDE, prof(tbn, st, 0.06), outline=True)
+        cap(th, HIDE, tbn, 0.0, *D["hip"], 0.14, *W(st, 0.14)); th.nearonly.add(len(th.polys) - 1)
+        band(th, HIDE_D, tbn, st, 0.0, 1.0, 0.0, 0.32, near_only=True)
+        band(th, HIDE_L, tbn, st, 0.24, 0.52, 0.76, 0.86, near_only=True)
+        band(th, RED, tbn, st, 0.40, 0.46, 0.50, 1.0, near_only=True); keep(th)                                       # a marking
+        parts.append(th)
+
+        sh_ = new_part("shin" + side, kn, ft, sb, side=side)
+        st = D["calf"]
+        sh_.poly(HIDE, prof(sb, st, 0.04, 0.96), outline=True)
+        cap(sh_, HIDE, sb, 0.0, *D["knee"], 0.16, *W(st, 0.16))
+        band(sh_, HIDE_D, sb, st, 0.04, 0.96, 0.0, 0.32, near_only=True)
+        band(sh_, PLATE, sb, st, 0.08, 0.70, 0.60, 1.0, outline=True)                                                 # the shin plate
+        band(sh_, PLATE_L, sb, st, 0.12, 0.60, 0.86, 0.96); keep(sh_)
+        sh_.poly(BONE, [sb.along(0.02, 4.6), sb.along(-0.14, 8.0), sb.along(0.14, 5.4)], outline=True, near_only=True); keep(sh_)   # the knee spur
+        parts.append(sh_)
+
+        fo = new_part("foot" + side, ft, toe, fob, side=side)
+        A = sv(ft); ah = B.get("ankle", 3.0)
+        Fp = lambda x, y: (A[0] + x, A[1] - ah + y)
+        foot = [Fp(-2.6, ah + 1.6), Fp(-1.0, ah + 2.4), Fp(2.4, 3.0), Fp(9.0, 1.8), Fp(10.6, 0.6), Fp(8.0, 0.0), Fp(0.6, 0.0), Fp(-1.4, 1.2)]
+        fo.poly(HIDE, foot, outline=True)                                                                             # the long foot, its heel raised
+        fo.poly(HIDE_D, [Fp(0.6, 0.0), Fp(8.0, 0.0), Fp(9.4, 1.0), Fp(0.4, 1.4)])
+        fo.poly(BONE, [Fp(-2.4, ah + 1.2), Fp(-5.0, ah + 0.4), Fp(-2.6, ah - 0.4)], outline=True, near_only=True)    # the dewclaw
+        for x0 in (8.4, 10.2):                                                                                        # the toe claws
+            fo.poly(PLATE_D, [Fp(x0, 1.6), Fp(x0 + 3.2, 0.8), Fp(x0 + 3.6, -0.2), Fp(x0 + 0.6, 0.0)], outline=True)
+        keep(fo)
+        parts.append(fo)
+
+    # ================= the bone blades (gun_joints "blades")
+    bL = ch["gun"]["barrel"]
+    parts.append(bone_blade("bladen", 6, 18, J, bL, depth=3))
+    parts.append(bone_blade("bladef", 9, 19, J, bL, depth=0))
+    return parts
+
+BUILDERS = {"JACK": build_jack, "VERA": build_vera, "LUNA": build_luna, "NALIN": build_nalin, "MIN-JAE": build_minjae, "DIEGO": build_diego, "BJORN": build_bjorn, "AKARI": build_akari, "KATO": build_kato, "VARK": build_vark}
 
 def build(ch, J, style):
     parts = BUILDERS[ch.get("model", ch["name"])](ch, J, style)

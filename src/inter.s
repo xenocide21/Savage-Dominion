@@ -37,6 +37,8 @@ emitSprL:       jsr     emitSpr
                 rtl
 playSfxL:       jsr     playSfx
                 rtl
+startAttackL:   jsr     startAttack
+                rtl
 setAnimL:       jsr     setAnim
                 rtl
 oppCharL:       jsr     oppChar
@@ -155,7 +157,11 @@ dmgScale:
         beq     :+
         lda     aiPrm+AP_DEF
 :       jsr     @mul
-@frag:  phx
+@frag:  lda     rearHit                 ; from behind (hitFace)
+        beq     :+
+        lda     #REAR_MUL
+        jsr     @mul
+:       phx
         ldx     oi
         lda     fChar,x
         and     #$00FF
@@ -189,7 +195,12 @@ dmgScale:
 ; with its timer still above their evadeTab: the first part of it only)
 evadeCheck:
         .a16
-        lda     fState,y
+        lda     fHid,x                  ; an ambusher out of sight neither hits nor is hit
+        ora     fHid,y
+        beq     :+
+        sec
+        rtl
+:       lda     fState,y
         cmp     #ST_DASH
         bne     @no
         phx
@@ -234,7 +245,11 @@ dashMod:
 ; flickers: drawn every other frame)
 phantomHide:
         .a16
-        lda     scene
+        lda     fHid,x                  ; an ambusher out of sight
+        beq     :+
+        sec
+        rtl
+:       lda     scene
         bne     @no
         lda     fState,x
         cmp     #ST_DASH
@@ -253,6 +268,176 @@ phantomHide:
         lsr     a
         rtl                             ; (C = odd frame)
 @no:    clc
+        rtl
+
+; ---------------------------------------------------------------- Hunter's Ambush (VARK)
+; A move flagged MVF_AMBUSH (Vark's bA) springs him off the top of the screen.  From
+; AMB_HIDE ticks in he is gone: not drawn, can't be hit, doesn't hit, doesn't push.  He
+; growls once (the tell) and AMB_LEN ticks in drops in behind the opponent and goes
+; straight into the move after it in his list (the opener, a combo starter).  The
+; opponent keeps the way they were facing until AMB_HOLD ticks later, so the opener (and
+; the start of what follows) lands on their back: REAR_MUL.  Getting hit before he is
+; gone cancels it.  AMB_COOL ticks before the next one: until then bA is only the leap.
+AMB_LEN   = 64
+AMB_HIDE  = 8                   ; ticks of the spring before he is gone
+AMB_TELL  = 22                  ; the growl, this many ticks before he lands
+AMB_GAP   = 46                  ; how far behind them he lands
+AMB_HOLD  = 40
+AMB_COOL  = 420
+REAR_MUL  = 20                  ; rear hits: damage * 20 / 16 (1.25)
+
+; X = fighter starting a move (mp: its record)
+ambStart:
+        .a16
+        ldy     #MR_FLAGS
+        lda     [mp],y
+        and     #MVF_AMBUSH
+        beq     @r
+        lda     fAmbC,x
+        bne     @r                      ; cooling down: only the leap
+        lda     #AMB_LEN
+        sta     fAmbT,x
+        lda     #AMB_COOL
+        sta     fAmbC,x
+@r:     rtl
+
+; X = fighter, every tick before its state runs
+ambTick:
+        .a16
+        lda     fHold,x
+        beq     :+
+        dec     fHold,x
+:       lda     fAmbC,x
+        beq     :+
+        dec     fAmbC,x
+:       lda     fAmbT,x
+        bne     :+
+        stz     fHid,x
+        rtl
+:       lda     fState,x
+        cmp     #ST_ATTACK
+        beq     :+
+        stz     fAmbT,x                 ; hit (or the round ended) before he got away
+        stz     fHid,x
+        rtl
+:       dec     fAmbT,x
+        lda     fAmbT,x
+        cmp     #AMB_LEN - AMB_HIDE
+        bcs     @r
+        sta     tmp0
+        lda     #1
+        sta     fHid,x
+        lda     tmp0
+        cmp     #AMB_TELL
+        bne     :+
+        jsr     ambVoice
+:       lda     tmp0
+        beq     @drop
+@r:     rtl
+@drop:  stz     fHid,x
+        txa
+        eor     #2
+        tay                             ; Y = the opponent
+        ; land beyond them (on the side away from where he left), or, against a wall, in
+        ; front of them
+        lda     fX,y
+        sec
+        sbc     fX,x
+        bpl     :+
+        lda     fX,y
+        sec
+        sbc     #AMB_GAP
+        bra     @cl
+:       lda     fX,y
+        clc
+        adc     #AMB_GAP
+@cl:    sta     tmp0
+        bpl     :+
+        eor     #$FFFF
+        inc     a
+:       cmp     #STAGE_HALF - 8
+        bcc     @ok
+        lda     fX,y                    ; no room behind: the near side
+        asl     a
+        sec
+        sbc     tmp0
+@ok:    sta     tmp0
+        ; face the way to them now (lineAng is still last tick's)
+        lda     tmp0
+        sec
+        sbc     fX,y
+        bmi     :+                      ; they are toward +x: face 0
+        lda     #128
+        bra     :++
+:       lda     #0
+:       sta     fFace,x
+        lda     fFace,x                 ; and the line between them now runs the other way
+        cpx     #0
+        beq     :+
+        eor     #128
+:       sta     lineAng                 ; (collide pushes along it this tick)
+        lda     tmp0
+        sta     fX,x
+        stz     fY,x
+        lda     #2
+        sta     fHold,x                 ; (his own turnToward: until lineAng catches up)
+        lda     #AMB_HOLD
+        sta     fHold,y                 ; theirs: they don't turn round in time
+        lda     #SFX_THUD
+        jsl     playSfxL
+        lda     fMove,x
+        inc     a                       ; the opener follows the ambush in his list
+        jsl     startAttackL
+        rtl
+
+; X's voice cry (the tell), if they have one
+ambVoice:
+        phx
+        lda     fChar,x
+        and     #$00FF
+        tax
+        lda     voiceTab,x              ; (bank $80: the data bank)
+        plx
+        and     #$00FF
+        beq     :+
+        jsl     playSfxL
+:       rts
+
+; X = attacker, Y = defender, A = the way the defender turns to face the blow.  A blow
+; lands from behind when they were facing the same way as the attacker (rearHit), noted
+; before they turn; the first blow also ends an ambush's hold on their facing.  Keeps Y.
+hitFace:
+        .a16
+        pha
+        stz     rearHit
+        lda     fFace,y
+        cmp     fFace,x
+        bne     :+
+        inc     rearHit
+:       lda     #0                      ; a blow lands: an ambush's hold on their facing ends
+        sta     fHold,y
+        pla
+        sta     fFace,y                 ; (and they turn to it, as always)
+        rtl
+
+; X = a shadow's pelvis joint index (0: fighter 0, else fighter 2): C set to skip it
+shadowHide:
+        .a16
+        lda     fHid
+        cpx     #0
+        beq     :+
+        lda     fHid+2
+:       cmp     #1
+        rtl
+
+; X = fighter turning to face the opponent: C set to keep the way they face
+ambTurn:
+        .a16
+        lda     fHold,x
+        beq     :+
+        sec
+        rtl
+:       clc
         rtl
 
 ; ---------------------------------------------------------------- fight stats

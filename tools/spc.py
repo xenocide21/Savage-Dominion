@@ -413,6 +413,8 @@ SFX = [
     ("VDIEGO", "vdiego", 0x0880, 108, 5), ("VDIEGOHV", "vdiego", 0x0760, 124, 5), ("VDIEGOKO", "vdiego", 0x0600, 112, 5),
     ("VBJORN", "vbjorn", 0x0880, 108, 5), ("VBJORNHV", "vbjorn", 0x0760, 124, 5), ("VBJORNKO", "vbjorn", 0x0600, 112, 5),
     ("VKATO", "vkato", 0x0880, 84, 5), ("VKATOHV", "vkato", 0x0700, 104, 5), ("VKATOKO", "vkato", 0x0580, 100, 5),
+    # Vark has no words: the growl, pitched up for a snarl, down for the heavy blows and the KO
+    ("VVARK", "growl", 0x0700, 104, 5), ("VVARKHV", "growl", 0x0500, 124, 5), ("VVARKKO", "growl", 0x0380, 118, 5),
 ]
 
 # ------------------------------------------------------------------ pitches

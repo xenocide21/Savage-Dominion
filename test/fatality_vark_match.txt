@@ -1,0 +1,21 @@
+# Vark's Fatality (PREDATOR'S DOMINION) vs Jack: P1 picks VARK at the tournament select, then
+# versus mode with P1 a round up and P2 at 3 HP; a claw swipe decides it, then D -> D Y
+220 222 S
+280 280 S
+320 320 S
+340 342 D
+350 352 R
+358 360 R
+370 372 a
+540 556 R
+poke 560 gmode 1
+poke 541 p2Human 1
+poke 560 fWins 1
+poke 560 fHP+2 3
+562 564 y
+572 574 y
+582 584 y
+630 633 D
+637 640 R
+644 647 D
+651 654 y

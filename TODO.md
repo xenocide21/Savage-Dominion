@@ -23,8 +23,17 @@ Roadmap (in order; details in `docs/audio-and-presentation.md`):
    stingers.  The intermission pole is a window of 8 on the ladder.  The move list squeezes its header and
    footers for long lists.  Left: listen to his theme and voice; tune the Shadow Step window (evade 5) and his
    fragility from play.  The chain keeps one fixed bow (no free swing); the kama keeps one grip.
-   Bank 0 is nearly full again (about 600 bytes): each new fighter adds ~250 bytes of tables there (chN_inputs,
-   chN_fin); move those to a bank (read long) before the next fighter or two.
+   Vark done: model with a tail (joints 16-17, pose key "chain") and forearm bone blades (gun_joints "blades",
+   "gun" 0..1 slides them out), 32 moves with claws, bites, tail and all-fours movement, Hunter's Ambush
+   (MVF_AMBUSH; ambStart / ambTick / ambTurn / hitFace in src/inter.s: AMB_LEN 64 ticks, gone after 8, a growl
+   22 ticks before the drop, AMB_COOL 420), rear hits x1.25 for everyone (REAR_MUL, rearHit), Savage Hurl,
+   Predator's Feast, Predator's Dominion, growl voice (the ROAR sample at three pitches), theme and stingers.
+   The fighters' input tables moved to BANK3 (findMove reads them through inP), freeing ~1.3 KB of bank 0.
+   Left / limits: listen to his theme; tune the ambush timing and cooldown and the CPU's use of it from play
+   (the CPU uses it as a counter, which it often loses to a fast jab while he crouches to spring); while he is
+   gone the camera still frames the spot he left and the opponent's CPU doesn't know where he is; the opponent
+   turns to face the Ambush Rake as its first blow lands (only that blow gets the rear bonus); no blade-retract
+   animation of its own (the blades just scale in and out); he doesn't hold the severed head after the bite.
 4. Endings (victory, defeat) and credits.
 5. Match statistics recorded during the fight: done (time, rounds, combos, best combo, damage both ways,
    perfect rounds; `statReset` / `statCombo` / `statRound`).
@@ -35,16 +44,16 @@ Roadmap (in order; details in `docs/audio-and-presentation.md`):
    window (BG1 VOFS plus rewriting rows as it moves); add the boss as the last stage.
 
 - Grapples for the other fighters on the held-grapple system (Vera's hip throw and ankle lock are the first
-  candidates); Vark and AEGIS-09's blades use the summoned-weapon mechanism.
-- The remaining four fighters, each to the Jack / Vera standard: sculpted
+  candidates); AEGIS-09's blade can use the same slide-out mechanism as Vark's (gun_joints "blades").
+- The remaining fighters (AEGIS-09, Malachi) and the boss, each to the Jack / Vera standard: sculpted
   model, full move set, signature weapon in the chains, Fatality and victory pose.
 - The Sovereign: fighter boxes now go up to 64×160 (letterbox upload, `fxUpload`); a boss wider than 64 px
   standing needs a 3-wide tall box: 96×160 is 240 tiles, so his strip takes the effects' rows and the
   upload would need trimming (empty blocks skipped, or a deeper letterbox).
 - Combat milestone: authored chain lists per fighter (cancels only into specials), one special meter (enhanced
   specials, combo breaker), aerial follow-ups, grapple chains, true counters, one distinct mechanic per fighter.
-- Arenas: The Pit, The Caldera and The Cathedral done; four more (industrial facility, futuristic
-  laboratory, ...) and the boss arena, each with its own animation and music (`tools/stage_*.py`, `STAGES`).
+- Arenas: The Pit, The Caldera, The Cathedral and The Laboratory done; three more (industrial facility, ...)
+  and the boss arena, each with its own animation and music (`tools/stage_*.py`, `STAGES`).
 - Modes: tournament ladder up to the boss with endings, 12-way select, full training options, damage stats.
 - New menu screens beyond the title (victory, defeat, endings) and a fight HUD with the meter.
 - Character select: done (`docs/character-select.md`). Left: preview turntable, the boss arena for the

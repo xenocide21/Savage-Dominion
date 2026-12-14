@@ -543,6 +543,7 @@ mirrorPad:
 ; ---------------------------------------------------------------- fighter state machine
 fighterTick:
         .a16
+        jsl     ambTick                 ; Hunter's Ambush (inter.s)
         lda     fX,x
         sta     fOldX,x
         lda     fZ,x
@@ -890,22 +891,24 @@ findMove:
         asl     a
         tay
         lda     inTab,y
-        sta     tmp2
+        sta     inP
+        lda     #^ch0_inputs            ; (all of them in BANK3)
+        sta     inP+2
         ldy     #0
-@lp:    lda     (tmp2),y                ; lo = button, hi = dir
+@lp:    lda     [inP],y                 ; lo = button, hi = dir
         and     #$00FF
         beq     @no
         cmp     tmp0
         bne     @next
         iny
-        lda     (tmp2),y
+        lda     [inP],y
         dey
         and     #$00FF
         cmp     tmp1
         bne     @next
         iny
         iny
-        lda     (tmp2),y
+        lda     [inP],y
         dey
         dey
         and     #$00FF
@@ -914,7 +917,7 @@ findMove:
         iny
         iny
         iny
-        lda     (tmp2),y
+        lda     [inP],y
         and     #$00FF
         sec
         rts
@@ -1115,6 +1118,7 @@ startAttack:
         bne     :+
         jsr     turnToward              ; ground moves aim at the opponent
 :       jsr     setMovePtr
+        jsl     ambStart
         ldy     #MR_LVL
         lda     [mp],y
         and     #$00FF
@@ -2619,7 +2623,10 @@ addPos:
 ; face the opponent (side view: left or right, at once)
 turnToward:
         .a16
-        lda     lineAng
+        jsl     ambTurn                 ; held facing (ambushed)
+        bcc     :+
+        rts
+:       lda     lineAng
         cpx     #0
         beq     :+
         clc
@@ -2657,6 +2664,8 @@ collide:
         sta     dist
         lda     fGrab                   ; a grapple holds them where it wants them
         ora     fGrab+2
+        ora     fHid                    ; an ambusher out of sight
+        ora     fHid+2
         bne     @done
         ; airborne fighters pass over
         lda     fY
@@ -3138,7 +3147,7 @@ resolveHit:
         and     #$00FF
 @push:  sta     tmp7                    ; push direction
         eor     #128
-        sta     fFace,y
+        jsl     hitFace                 ; (turns them to the blow; notes a rear hit: inter.s)
         ; ---- blocked?
         lda     fLevel,x
         cmp     #9
