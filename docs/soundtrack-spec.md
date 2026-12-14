@@ -24,8 +24,9 @@ manager in `src/sound.s` (see `docs/audio-and-presentation.md`). Every track can
 | 15 | Credits (medley) | each theme's own | 2 min |
 | 16 | The Caldera (arena) | 100, D harmonic minor | 77 s loop |
 | 17 | Bjorn Halvorsen | 136, A minor with the Dorian sixth | 56 s loop |
+| 18 | Akari Kenji | 143, D in-scale (D Eb G A Bb) | 54 s loop |
 
-Stingers: intro and victory for Diego, Jack, Vera, Luna, Nalin, Min-jae and Bjorn; perfect, final round, game over.
+Stingers: intro and victory for Diego, Jack, Vera, Luna, Nalin, Min-jae, Bjorn and Akari; perfect, final round, game over.
 Still to write: the themes and stingers of the six fighters not yet built (Bjorn, Akari, Kato, Vark, AEGIS-09,
 Malachi), and future arenas. The credits run about 2 minutes, not 3; they grow as more themes are written.
 
@@ -209,6 +210,11 @@ Used in 1v1 and practice.
 - Underground thrash: a fast street-fight riff, crowd-chant gang vocals implied by the choir, china-heavy
   drums.
 - The rawest track in the game.
+
+**Akari Kenji** · 143 BPM · D in-scale (D Eb G A Bb), the miyako-bushi colour · exact, staccato metal.  Taiko
+and a shakuhachi call (the reed); a clipped riff with koto (the pluck) arpeggios over it; the hook on lead guitar
+over i - bII - i - bII - iv - bVI - V - i; the kata, half time, a koto run over the choir; the riff again with the
+call over it.  Intro stinger: the call over taiko.  Victory: a rising lead figure to a held high D.
 
 **Bjorn Halvorsen** · 136 BPM · A minor with the Dorian sixth (F#) · Viking melodic death metal.  A war
 horn (low brass, A up to E) over war drums; a galloping riff under orchestra "hey" hits; the hook, a battle

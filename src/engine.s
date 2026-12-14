@@ -904,6 +904,70 @@ findMove:
 @no:    clc
         rts
 
+;  X = attacker, oi = defender -> C set if the attacker punishes (punishTab) and the
+;  defender is in an attack past its active window: recovering, open.  Keeps mp, tmp0.
+punishCheck:
+        .a16
+        lda     fChar,x
+        and     #$00FF
+        tay
+        lda     punishTab,y
+        and     #$00FF
+        bne     :+
+        clc
+        rts
+:       ldy     oi
+        lda     fState,y
+        cmp     #ST_ATTACK
+        beq     :+
+        clc
+        rts
+:       lda     mp
+        pha
+        lda     mp+2
+        pha
+        lda     tmp0
+        pha
+        phx
+        ldx     oi
+        jsr     setMovePtr
+        ldy     #MR_A1                  ; past the end of its active window
+        lda     [mp],y
+        and     #$00FF
+        cmp     fFrame,x                ; C: A1 >= frame (still swinging)
+        plx
+        pla
+        sta     tmp0
+        pla
+        sta     mp+2
+        pla
+        sta     mp
+        bcs     :+
+        sec                             ; past it: open
+        rts
+:       clc
+        rts
+
+; PUNISH! on the combo line (a combo count written later this hit takes it over)
+punishMsg:
+        .a16
+        inc     dbgPun
+        phx
+        MA8
+        ldx     #0
+:       lda     txtPunish,x
+        sta     comboBuf,x
+        beq     :+
+        inx
+        bra     :-
+:       MA16
+        plx
+        lda     #60
+        sta     comboT
+        lda     #1
+        sta     hudChg
+        rts
+
 ;  X = attacker, oi = defender (in ST_ATTACK) -> C set if the defender's move armors
 ;  this blow.  Keeps the attacker's move pointer.
 armorCheck:
@@ -1046,7 +1110,10 @@ startAttack:
         stz     fDownT,x
         stz     fGuard,x
         stz     fCrouch,x
-        ldy     #MR_FLAGS
+        jsr     voiceAttack             ; a fighter with a voice shouts instead (voiceTab)
+        bcc     :+
+        jmp     playSfx
+:       ldy     #MR_FLAGS
         lda     [mp],y
         and     #MVF_BLADE
         beq     :+
@@ -1054,6 +1121,53 @@ startAttack:
         jmp     playSfx
 :       lda     #SFX_SWISH
         jmp     playSfx
+
+; X = a fighter starting a move (mp: its record) -> C set and A = the SFX of their shout:
+; the heavy blows (damage 15+, enders) always, the rest every other one.  (voiceTab)
+voiceAttack:
+        .a16
+        lda     fChar,x
+        and     #$00FF
+        tay
+        lda     voiceTab,y
+        and     #$00FF
+        beq     @no
+        ldy     #MR_DMG
+        lda     [mp],y
+        and     #$00FF
+        cmp     #15
+        bcs     @hv
+        ldy     #MR_KIND
+        lda     [mp],y
+        and     #$00FF
+        cmp     #3
+        beq     @hv
+        lda     rng
+        and     #$0100
+        beq     @no
+        lda     #SFX_KIAI
+        sec
+        rts
+@hv:    lda     #SFX_KIAIHV
+        sec
+        rts
+@no:    clc
+        rts
+
+; X = a fighter: their voice's cry (A = SFX) if they have one (voiceTab)
+voiceSay:
+        .a16
+        pha
+        lda     fChar,x
+        and     #$00FF
+        tay
+        lda     voiceTab,y
+        and     #$00FF
+        beq     :+
+        pla
+        jmp     playSfx
+:       pla
+        rts
 
 ; mp = this fighter's move record
 setMovePtr:
@@ -2366,7 +2480,9 @@ toDown:
         bne     @kst
         lda     #60
         sta     slowmo
-@kst:   lda     #ST_KO
+@kst:   lda     #SFX_KIAIKO             ; (a voiced fighter cries out going down)
+        jsr     voiceSay
+        lda     #ST_KO
         sta     fState,x
         lda     #AN_KO
         jmp     setAnim
@@ -3173,7 +3289,22 @@ resolveHit:
         clc
         adc     tmp0
         sta     tmp0
-@nrg:   ldy     oi
+@nrg:   ; ---- precision (punishTab): a blow into an opponent still recovering from their own
+        ;      attack - whiffed or blocked - lands 3/8 harder, and says so
+        jsr     punishCheck
+        bcc     @npn
+        lda     tmp0
+        lsr     a
+        lsr     a
+        sta     tmp3
+        lsr     a
+        clc
+        adc     tmp3
+        clc
+        adc     tmp0
+        sta     tmp0
+        jsr     punishMsg
+@npn:   ldy     oi
         lda     fChar,y
         and     #$00FF
         tay
@@ -3652,6 +3783,8 @@ phEnd:
         sta     fState,x
         lda     #AN_WIN
         jsr     setAnim
+        lda     #SFX_KIAIHV             ; (a voiced fighter's victory shout)
+        jsr     voiceSay
 :       rts
 @t2:    cmp     #130
         bne     @t3
@@ -4155,6 +4288,7 @@ tpF2: .byte "> FORFEIT <", 0
 tpE2: .byte "> EXIT PRACTICE <", 0
 txtHits:  .byte " HITS", 0
 txtBerserk: .byte "BERSERK!", 0
+txtPunish: .byte "PUNISH!", 0
 txtFin:   .byte "FATALITY", 0
 txtFinish: .byte "FINISH THEM!", 0
 txtOver:  .byte "GAME OVER", 0
@@ -4604,7 +4738,10 @@ aiThink:
         lda     dist
         cmp     #100
         bcs     @notAtk
-        ; defend
+        jsr     aiTactic                ; a counter-fighter's answers first
+        bcc     :+
+        brl     @press
+:       ; defend
         lda     tmp0
         cmp     #120
         bcs     @d2
@@ -4643,7 +4780,10 @@ aiThink:
         stz     aiPress,x
         rts
 @notAtk:
-        lda     fState,y
+        jsr     aiTactic                ; (the anti-air)
+        bcc     :+
+        brl     @press
+:       lda     fState,y
         cmp     #ST_AIR
         bne     :+
         lda     dist
@@ -4682,6 +4822,24 @@ aiThink:
         adc     aiLv
         adc     #45
         sta     tmp1
+        phy                             ; a pressing fighter smells blood: +64 under RAGE_HP
+        lda     fChar,x
+        and     #$00FF
+        asl     a
+        asl     a
+        asl     a
+        tay
+        lda     aiTacTab+6,y
+        ply
+        and     #$00FF
+        beq     :+
+        lda     fHP,y
+        cmp     #RAGE_HP
+        bcs     :+
+        lda     tmp1
+        adc     #64
+        sta     tmp1
+:
         lda     tmp0
         cmp     tmp1
         bcs     @c2
@@ -4741,6 +4899,125 @@ aiThink:
         lda     #14
         sta     aiT,x
         brl     @out
+
+; a counter-fighter's tactics (aiTacTab), X = CPU, Y = opponent -> C set and A = the pad
+; bits to press.  Chances grow with aiLv (0..3):
+;   the opponent's attack just starting, in reach: the parry      (48 + 48 * lv)/256
+;   the opponent's attack past its active window: the punisher    (96 + 48 * lv)/256
+;   the opponent in the air coming in: the anti-air               (64 + 56 * lv)/256
+aiTactic:
+        .a16
+        lda     tmp0                    ; (setMovePtr below uses tmp0; the caller's random roll)
+        pha
+        lda     mp
+        pha
+        lda     mp+2
+        pha
+        phy
+        lda     fChar,x
+        and     #$00FF
+        asl     a
+        asl     a
+        asl     a
+        sta     tmp2                    ; aiTacTab offset
+        jsr     rngStep
+        lda     rng
+        and     #$00FF
+        sta     tmp1                    ; r
+        lda     fState,y
+        cmp     #ST_JUMP
+        beq     @aa
+        cmp     #ST_ATTACK
+        beq     :+
+        brl     @no
+:       ; the opponent's move: starting, or spent?
+        phx
+        tyx
+        jsr     setMovePtr
+        ldy     #MR_A1
+        lda     [mp],y
+        and     #$00FF
+        cmp     fFrame,x
+        lda     fFrame,x
+        plx
+        bcc     @pun                    ; past its active window: open
+        cmp     #4
+        bcs     @no                     ; too late to catch it
+        lda     dist
+        cmp     #70
+        bcs     @no
+        lda     aiLv
+        inc     a
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        sta     tmp3
+        asl     a
+        adc     tmp3                    ; 48 * (lv + 1)
+        cmp     tmp1
+        bcc     @no
+        ldy     tmp2
+        lda     aiTacTab,y              ; the parry
+        bra     @go
+@pun:   lda     dist
+        cmp     #80
+        bcs     @no
+        lda     aiLv
+        inc     a
+        inc     a
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        sta     tmp3
+        asl     a
+        adc     tmp3                    ; 48 * (lv + 2)
+        cmp     tmp1
+        bcc     @no
+        ldy     tmp2
+        lda     aiTacTab+4,y            ; the punisher
+        bra     @go
+@aa:    lda     dist
+        cmp     #72
+        bcs     @no
+        lda     aiLv
+        asl     a
+        asl     a
+        asl     a
+        sta     tmp3
+        asl     a
+        asl     a
+        sec
+        sbc     tmp3                    ; 24 * lv
+        asl     a                       ; 48 * lv
+        adc     tmp3                    ; 56 * lv
+        adc     #64
+        cmp     tmp1
+        bcc     @no
+        ldy     tmp2
+        lda     aiTacTab+2,y            ; the anti-air
+@go:    beq     @no
+        ply
+        sta     tmp1
+        pla
+        sta     mp+2
+        pla
+        sta     mp
+        pla
+        sta     tmp0
+        lda     tmp1
+        sec
+        rts
+@no:    ply
+        pla
+        sta     mp+2
+        pla
+        sta     mp
+        pla
+        sta     tmp0
+        clc
+        rts
 
 ; CPU difficulty 0..3: arcade ladder position; attract demo plays at 3
 aiLevel:

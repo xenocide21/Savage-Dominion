@@ -313,12 +313,43 @@ def clang():
         out.append(clip(v))
     return out
 
+def kiai():
+    """a fighter's shout (Akari's kiai, "HAI!"): a voice synthesized from a glottal buzz
+    through three vowel formants gliding from 'a' to 'i', a breathy 'h' onset, the pitch
+    snapping up and falling away.  Played higher it is a short sharp cry, lower a hard yell."""
+    n = int(SR * 0.24); out = []
+    def reson(f, bw):
+        r = math.exp(-math.pi * bw / SR); c = 2 * r * math.cos(2 * math.pi * f / SR)
+        return [c, -r * r, 0.0, 0.0]
+    F = [(800, 500, 90, 1.0), (1250, 2150, 110, 0.55), (2750, 2950, 160, 0.28)]
+    st = [[0.0, 0.0] for _ in F]
+    ph = 0.0
+    for i in range(n):
+        ts = i / SR; u = i / n
+        f0 = 300 + 70 * math.sin(math.pi * min(1.0, ts / 0.07)) - 60 * max(0.0, (ts - 0.07) / 0.17)
+        ph = (ph + f0 / SR) % 1.0
+        voiced = (2 * ph - 1) - 0.6 * math.sin(2 * math.pi * ph)            # a buzzy glottal source
+        breath = random.uniform(-1, 1)
+        vmix = min(1.0, max(0.0, (ts - 0.012) / 0.02))
+        x = voiced * vmix + breath * (0.9 * (1 - vmix) + 0.12)
+        k = min(1.0, max(0.0, (ts - 0.03) / 0.08))                         # 'a' -> 'i'
+        y = 0.0
+        for j, (fa, fb, bw, g) in enumerate(F):
+            f = fa + (fb - fa) * k
+            r = math.exp(-math.pi * bw / SR); c = 2 * r * math.cos(2 * math.pi * f / SR)
+            v = x * (1 - r) * 2 + c * st[j][0] - r * r * st[j][1]
+            st[j][1], st[j][0] = st[j][0], v
+            y += v * g
+        env = min(1.0, ts / 0.012) * (1.0 if ts < 0.15 else math.exp(-(ts - 0.15) / 0.035))
+        out.append(clip(math.tanh(y * 1.4) * 20000 * env))
+    return out
+
 import sound_bank
 SAMPLES = [  # name, data, loop start (None: one-shot)
     ("saw", wave_saw(), 0), ("square", wave_square(), 0), ("tri", wave_tri(), 0),
     ("hit", hit(False), None), ("hithv", hit(True), None), ("block", block(), None),
     ("swish", swish(), None), ("thud", thud(), None), ("splash", splash(), None), ("gong", gong(), None),
-    ("shot", shot(), None), ("blade", blade(), None), ("clang", clang(), None),
+    ("shot", shot(), None), ("blade", blade(), None), ("clang", clang(), None), ("kiai", kiai(), None),
 ] + sound_bank.samples()
 SIDX = {s[0]: i for i, s in enumerate(SAMPLES)}
 
@@ -342,6 +373,9 @@ SFX = [
     ("CLANG", "clang", 0x0800, 120, 7),
     ("DRAW", "blade", 0x0600, 80, 7),       # the sword leaving or entering the scabbard: a lower ring
     ("ROAR", "growl", 0x0300, 127, 7, (0xDF, 0xB3)),  # a berserker's rage: the growl voice, down low, fading
+    ("KIAI", "kiai", 0x0880, 96, 5),        # Akari's voice (voiceTab): a sharp cry on her strikes
+    ("KIAIHV", "kiai", 0x0700, 118, 5),     # ... a hard yell on the heavy ones and her victory
+    ("KIAIKO", "kiai", 0x0560, 104, 5),     # ... falling, beaten
 ]
 
 # ------------------------------------------------------------------ pitches

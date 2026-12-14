@@ -6,7 +6,7 @@
 
 ![menu, fight and Fatality](preview/screens.png)
 
-- **In development.** Seven of the twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park, Diego Santos and Bjorn Halvorsen). Two arenas so far, **The Pit** and **The Caldera**.
+- **In development.** Eight of the twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park, Diego Santos, Bjorn Halvorsen and Akari Kenji). Two arenas so far, **The Pit** and **The Caldera**.
 - **Mature content:** every hit draws blood, and matches end in on-screen Fatalities.
 - Concept and direction by Xenocide21. Code, art, sound and documents written with
   [Claude](https://claude.ai), an AI model made by Anthropic.
@@ -82,6 +82,22 @@ Bjorn has two mechanics of his own:
 - **Rage:** below a third of his health he goes **BERSERK!**: a roar, a red flash, and 25% more damage on
   everything for the rest of the round.
 
+### The Iron Lotus
+
+Akari carries a sai in each fist. The rear one usually lies reversed along her forearm, blocking and backing up
+her punches; the lead one points at the opponent's eyes. They flip forward for the thrusts (Kizami, Gedan Tsuki,
+Twin Fangs, the counter) and back again. Her karate is exact: every punch chambers at the hip and the other fist
+pulls back as it lands; every kick chambers the knee first.
+
+- **Iron Lotus Counter (<- X):** the sai cross in front of her face. Anything that reaches them is caught and
+  turned aside, and the rear sai drives straight back into the throat. Throws aren't caught.
+- **Punish:** a blow into an opponent who is still recovering from their own attack, whiffed or blocked, lands
+  3/8 harder: **PUNISH!**
+- **Her voice:** a kiai on her strikes (every heavy one), a cry when she goes down, a shout when she wins.
+- **As the CPU** she fights like it: parries attacks as they start, kicks jump-ins out of the air with the Lotus
+  Rising Kick, lunges into openings with Tetsuken, and presses harder once you're under a third of your health.
+  The higher the difficulty, the more often she does all of it.
+
 ### Combos
 
 Combos follow the Killer Instinct structure:
@@ -129,6 +145,12 @@ Bjorn's:
 | Axe Trip | <- L | Hooks the axe's beard behind their knee, rips their leg out and they crash down on their back |
 | Backbreaker | Down L | Lifts them overhead and brings them down across his knee, then throws them off |
 
+Akari's:
+
+| Grapple | Input | What happens |
+|---|---|---|
+| Sai Trap | L | The lead sai's prongs catch the wrist; she steps in, reaps the leg (kosoto gari) and follows them down with a reverse punch to the face |
+
 ### Blood
 
 Every hit draws blood from where it lands: the head, chest or legs depending on the attack height. Heavy hits
@@ -148,10 +170,13 @@ hit just knocks them out.
 | Luna Reyes | Navalha de Sangue | <- Down -> A | A meia lua drops them to their knees, six razor cuts to the face, a fistful of hair wrenches the head back and one slow cut opens the throat |
 | Nalin Soraya | The Eighth Limb | Down Down -> B | A head kick drops them to their knees, the plum clinch drives knee after knee into the face, then a leaping elbow comes down through the skull |
 | Diego Santos | Steel Chair Decapitation | -> <- -> X | A headbutt drops them to their knees. He steps back, opens his hand and the steel chair is in it; he winds it back over his shoulder and swings the edge of the seat through the neck. The head flies off and rolls away across the floor, the neck fountains straight up, the body sags back and goes over. The chair drops from his hand and is gone; he raises both arms over them |
+| Akari Kenji | Final Judgment | -> <- -> X | She lets them rise and gives them one last attack. The crossed sai catch it and turn it aside; the Iron Fist folds them, the roundhouse drops them to their knees. Both sai turn point-down in her raised fists and come down together above the collarbones; blood sprays up and the body pitches forward. She draws them out and bows |
 | Bjorn Halvorsen | Skull Splitter | Down Down <- X | A boot to the gut drops them to their knees. He pulls the axe from his belt, raises it high over his head and brings it straight down through the skull; blood fountains up and the body topples forward. He raises the axe in triumph |
 | Min-jae Park | The Last Lesson | <- <- -> X | He steps back, draws and gives them one last chance. They charge; a flick of the sword knocks the blow aside, one thrust to the throat and time stands still, the blood hanging in the air. He draws the sword out, they fall, and he bows to them before sheathing it |
 
 ![Bjorn's Skull Splitter](preview/bjorn_fatality.gif)
+
+![Akari's Final Judgment](preview/akari_fatality.gif)
 
 ## Arenas
 
@@ -177,7 +202,7 @@ style and a permanent signature weapon.
 | **Vera Volkova, The Red Wolf** | Combat Sambo, military grappling | SIG P226-style pistol | Done: model, move set with the pistol in her chains, Fatality |
 | **Luna Reyes** | Capoeira | Concealed navalha (straight razor) | Done: model, move set with three blade moves in her chains, Fatality |
 | **Bjorn Halvorsen, The Berserker** | Viking brawling and grappling | Bearded battle axe | Done: the biggest model yet, axe drawn from the belt for seven moves, four held grapples, armor on his heavy moves and a rage below a third of his health, Skull Splitter Fatality, a Viking metal theme |
-| Akari Kenji | | Twin sai | To build |
+| **Akari Kenji, The Iron Lotus** | Traditional karate | Twin sai | Done: a sai in each fist that flip between grips, chambered karate strikes and kicks, the Iron Lotus Counter parry, a punish bonus, counter-fighter CPU tactics, her own voice, Final Judgment Fatality, a theme in the Japanese in-scale |
 | **Diego Santos** | Pro wrestling | Steel folding chair (summoned) | Done: heavyweight model, slow heavy strikes, four real grapples (body slam, vertical suplex, spinebuster, bear hug), the chair summoned for the Chair Shot and the Fatality |
 | **Nalin Soraya, The Eight Limbs** | Muay Thai | Reinforced forearm guards | Done: model, move set with guard-loaded elbows, Fatality |
 | Kato | | Kusarigama | To build |

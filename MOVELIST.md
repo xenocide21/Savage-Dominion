@@ -226,3 +226,34 @@ strikes a victory pose.  Any normal hit just knocks them out.
 | Flying Knee | Air B / Air A | mid |  |
 | **FATALITY: Skull Splitter** | Down Down <- X | - | only on a dizzy opponent, close range |
 
+## AKARI - Karate
+
+| Move | Input | Hits | Notes |
+|---|---|---|---|
+| Kizami | Y | high |  |
+| Gyaku-zuki | X / after Kizami: X | high |  |
+| Body Punch | after Gyaku-Zuki: Y | mid |  |
+| Tetsuken | ->X / after Body Punch: X | high | ender: knockdown (4+ hit combo) |
+| Mae Geri | B / after Gyaku-Zuki: B | mid |  |
+| Mawashi Geri | A / after Body Punch: A | high |  |
+| Yoko Geri | ->B | mid |  |
+| Nami Geri | ->A / after Yoko Geri: A | mid | ender: knockdown (4+ hit combo) |
+| Ura Mawashi | <-B | high |  |
+| Lotus Rising Kick | <-A / after Gedan Geri: A | high | ender: launcher (4+ hit combo) |
+| Iron Lotus Counter | <-X | mid |  |
+| Gedan Tsuki | Down+Y | mid |  |
+| Age-zuki | Down+X | high | ender: launcher (4+ hit combo) |
+| Gedan Geri | Down+B | low |  |
+| Falling Petal Sweep | Down+A | low | knockdown |
+| Sai Trap | L | throw | throw (unblockable, close) |
+| Double Kizami | Auto-double: Y | high | auto-double, 2 hits |
+| Double Gyaku | Auto-double: X | high | auto-double, 2 hits |
+| Double Mae Geri | Auto-double: B | mid | auto-double, 2 hits |
+| Double Mawashi | Auto-double: A | high | auto-double, 2 hits |
+| Dragon Gate | <-Y | high | LINKER, 3 hits |
+| Twin Fangs | ->Y | mid | LINKER, 3 hits |
+| Falling Star | Air Y / Air X | mid |  |
+| Tobi Mae Geri | Air B | mid |  |
+| Tobi Mawashi | Air A | high |  |
+| **FATALITY: Final Judgment** | -> <- -> X | - | only on a dizzy opponent, close range |
+

@@ -474,7 +474,7 @@ fighter(name="BJORN", music=dict(theme="bjorn", intro="bjorn_intro", win="bjorn_
 # exact: a black gi, its jacket crossed in a V, the red belt knotted at the front with its
 # tails, hair drawn back into a high knot, bare feet, and a sai in each fist (gun_joints
 # "twin": joint 18 the near sai's tip, 19 the far one's)
-fighter(name="AKARI", music=dict(theme="pit", intro="final_round", win="perfect"),     # (her own theme comes with her moves)
+fighter(name="AKARI", music=dict(theme="akari", intro="akari_intro", win="akari_win"),
         info=dict(full="AKARI KENJI", origin="OSAKA, JAPAN", style="KARATE", weapon="TWIN SAI",
                   bio="THE IRON LOTUS. ONE OPENING IS ALL SHE NEEDS."),
         caption="KARATE", styleName="Karate", mats=dict(top=2, hip=2, thigh=2, shin=2, feet=0, uarm=2, farm=2, hand=0), male=False,
@@ -494,6 +494,9 @@ fighter(name="AKARI", music=dict(theme="pit", intro="final_round", win="perfect"
         stance=pose(py=-5, spin=-34, twist=-8, lean=2, head=-4, fsh=74, fel=48, fsr=6, nsh=22, nel=112, nsr=36,
                     nhp=-14, nkn=12, fhp=18, fkn=20, nan=0, fan=10,
                     gunrot=170, gunrot2=-12),     # rear sai reversed along the forearm, the lead one pointing at you
+        punish=True,                          # +3/8 damage into an opponent recovering from an attack
+        voice=True,                           # her kiai (spc KIAI, KIAIHV, KIAIKO)
+        tactics=dict(counter="bX", antiair="bA", punish="fX", press=True),   # the CPU's counter-fighter
         speed=1.05, power=1.0, weight=0.9)
 
 # ---------------------------------------------------------------- character select
@@ -915,6 +918,22 @@ VICTIM["v_cleave"] = [(0, "knees", dict(V_KNEEL, **V_HANG, lean=12, head=28)),
                       (8, "knees", dict(V_KNEEL, **dict(V_HANG, nsh=-40, fsh=-46), lean=50, head=30)),
                       (6, "body", dict(V_PRONE, lean=86, head=10)),
                       (30, "body", dict(V_PRONE, lean=88, head=8))]
+
+# FINAL JUDGMENT (Akari): the Iron Fist folds them in half on their feet ...
+VICTIM["v_gut"] = [(0, "feet", dict(V_HANG, lean=4, head=6, twist=-20, px=8, nhp=-20, nkn=18, fhp=36, fkn=36,
+                                    fsh=20, fsr=20, fel=50, nsh=132, nsr=50, nel=30)),
+                   (2, "feet", dict(V_HANG, lean=40, head=20, twist=-4, px=6, nhp=10, nkn=30, fhp=40, fkn=40,
+                                    fsh=40, fsr=10, fel=90, nsh=40, nsr=10, nel=90)),
+                   (8, "feet", dict(V_HANG, lean=34, head=16, twist=-4, px=6, nhp=6, nkn=26, fhp=36, fkn=36,
+                                    fsh=36, fsr=10, fel=86, nsh=36, nsr=10, nel=86))]
+# ... and kneeling, both sai go in above the collarbones: the body jolts up onto them and
+# hangs there; when they come out it sags and pitches forward onto its face
+VICTIM["v_judged"] = [(0, "knees", dict(V_KNEEL, **V_HANG, lean=12, head=28)),
+                      (2, "knees", dict(V_KNEEL, **dict(V_HANG, nsh=20, fsh=14, nel=40, fel=44), lean=-6, head=-20, rise=1)),
+                      (30, "knees", dict(V_KNEEL, **dict(V_HANG, nsh=14, fsh=10, nel=36, fel=40), lean=-4, head=-16, rise=1)),
+                      (8, "knees", dict(V_KNEEL, **dict(V_HANG, nsh=-30, fsh=-40), lean=40, head=30)),
+                      (6, "body", dict(V_PRONE, lean=78, head=6, nhp=-50, nkn=40, fhp=-46, fkn=46, nsh=-50, fsh=-46, rise=3)),
+                      (30, "body", dict(V_PRONE, lean=92, head=-4))]
 
 def victim_keys(ch, name):
     """-> keyframes (dur, delta) for a Fatality victim anim, fitted to this fighter"""
@@ -1366,6 +1385,14 @@ def roster_tables():
     table("radTab", [".byte %d" % ch.get("radius", 18) for ch in ROSTER])
     table("rageTab", [".byte %d" % (1 if ch.get("rage") else 0) for ch in ROSTER])      # berserker: rages under 1/3 HP
     table("defTab", [".byte %d" % ch.get("hide", 0) for ch in ROSTER])                  # damage taken * n / 256 (0 = all)
+    table("voiceTab", [".byte %d" % (1 if ch.get("voice") else 0) for ch in ROSTER])      # shouts on strikes, KO, victory (spc KIAI*)
+    table("punishTab", [".byte %d" % (1 if ch.get("punish") else 0) for ch in ROSTER])  # precision: +3/8 into an opponent's recovery
+    # CPU tactics (opt-in): the pad bits of a parry to answer attacks with, an anti-air, a
+    # punisher for an opponent's recovery, and 1 to press harder on a weakened opponent
+    def pad(inp): return "0" if not inp else "%s|%s" % (BTNPAD[inp[-1]], DIRPAD[inp[:-1]])
+    table("aiTacTab", [".word %s, %s, %s, %d" % (pad(ch.get("tactics", {}).get("counter")), pad(ch.get("tactics", {}).get("antiair")),
+                                                 pad(ch.get("tactics", {}).get("punish")), 1 if ch.get("tactics", {}).get("press") else 0)
+                       for ch in ROSTER])
     table("summonTab", [".byte %d" % (1 if ch.get("gun", {}).get("summon") else 0) for ch in ROSTER])   # weapon appears from nowhere   # body radius: how close two fighters stand
     for c, ch in zip(labels, ROSTER):
         out.append('%s_caption: .byte "%s", 0' % (c, ch["caption"]))
@@ -1385,12 +1412,8 @@ ANIMS_BY["MIN-JAE"], MOVESETS["MIN-JAE"], _ = anim_minjae.build(sys.modules[__na
 import anim_diego, anim_bjorn
 ANIMS_BY["DIEGO"], MOVESETS["DIEGO"], _ = anim_diego.build(sys.modules[__name__])
 ANIMS_BY["BJORN"], MOVESETS["BJORN"], _ = anim_bjorn.build(sys.modules[__name__])
-# AKARI: Nalin's animations stand in for the model review (her own moves come next),
-# the sai held as in her stance
-def _akari_sai(keys):
-    return [(d, dict(q, gunrot=170.0, gunrot2=-12.0)) for d, q in keys]
-ANIMS_BY["AKARI"] = {k: _akari_sai(v) for k, v in ANIMS_BY["NALIN"].items()}
-MOVESETS["AKARI"] = [dict(m, keys=_akari_sai(m["keys"])) for m in MOVESETS["NALIN"]]
+import anim_akari
+ANIMS_BY["AKARI"], MOVESETS["AKARI"], _ = anim_akari.build(sys.modules[__name__])
 for _c in ROSTER:
     for _m in MOVESETS.get(key(_c), []):
         if "grab" in _m: GRABS["g_" + _m["name"]] = (_c["name"], _m["name"])
@@ -1467,7 +1490,14 @@ FINISHERS["DIEGO"] = dict(title="STEEL CHAIR DECAPITATION", seq="F B F X", steps
                      ("vdeath", "v_decap"), ("vjoint", 2), ("freeze", 16), ("spray", 2), ("song", 0),
                      ("fanim", "fat_swing", 44, 5), ("wait", 30),
                      ("dim", 4, 90), ("pose", "fat_win", 150), ("ko",)])
-FINISHERS["AKARI"] = FINISHERS["NALIN"]     # (a stand-in for the model review: her own comes with her moves)
+FINISHERS["AKARI"] = dict(title="FINAL JUDGMENT", seq="F B F X", steps=[("name",), ("dim", 7, 60),
+                     ("kback", 48), ("pose", "fat_ready", 34), ("vanim", "v_rise"), ("wait", 24),
+                     ("vanim", "v_charge"), ("vpush", 50), ("wait", 9),
+                     ("pose", "fat_catch", 4), ("sfx", "CLANG"), ("vanim", "v_parried"), ("wait", 10),
+                     ("vhit", "v_gut"), ("anim", "fat_punch", 34), ("vhit", "v_kneel"), ("anim", "fat_kick", 40),
+                     ("pose", "fat_raise", 30), ("vdeath", "v_judged"), ("vjoint", 2), ("freeze", 16), ("spray", 2), ("song", 0),
+                     ("fanim", "fat_stab", 40, 3), ("wait", 6), ("pose", "fat_pull", 30), ("sfx", "DRAW"),
+                     ("wait", 20), ("dim", 4, 90), ("pose", "win", 110), ("ko",)])
 
 def main():
     os.makedirs(OUT, exist_ok=True); os.makedirs(PREV, exist_ok=True)

@@ -760,6 +760,62 @@ def minjae():
 
 add("minjae", minjae())
 
+# ================================================================== AKARI KENJI
+# 143 BPM, D in-scale (D Eb G A Bb), the Japanese miyako-bushi colour.  Exact, staccato:
+# taiko and a shakuhachi call (the reed); a clipped riff that never wastes a note, koto
+# (the pluck) arpeggios under it; the hook on lead guitar over i - bII - i - bII - iv - bVI -
+# V - i; the kata: half time, a koto run over the choir; the riff again with the call over it.
+def akari():
+    pats = {
+        "ra": "@i:chug D2:1 D2 D2 D2 @i:power D#2:2 @i:chug D2:1 D2 @i:power G2:2 @i:chug D2:1 D2 @i:power A2:2 A#2:2",
+        "rb": "@i:chug D2:1 D2 D2 D2 @i:power D#2:2 D2:2 @i:chug D2:1 D2 @i:power A#1:2 A1:4",
+        "ba": "D1:1 D1 D1 D1 D#1:2 D1:1 D1 G1:2 D1:1 D1 A1:2 A#1:2",
+        "bb": "D1:1 D1 D1 D1 D#1:2 D1:2 D1:1 D1 A#1:2 A1:4",
+        "ka": "@i:pluck D4:2 D#4:2 G4:2 A4:2 A#4:2 A4:2 G4:2 D#4:2",
+        "kb": "@i:pluck G3:2 A3:2 A#3:2 D4:2 D#4:2 D4:2 A#3:2 A3:2",
+        "hats": "@i:kit h:2 h h h h h h h",
+        "cym": "@i:kit c:8 h:2 h h h",
+    }
+    sp = lambda a: " ".join("%s:1" % t for t in a.split())
+    call = "D5:8 -:4 D#5:4 D5:12 r:4 A4:4 A#4:4 A4:4 G4:4 D4:16"
+    i_d = J("@i:kit", drums("tribal", "tribal", "tribal", "tomfill"))
+    i_b = "D1:64"
+    i_g = "r:64"
+    i_l = J("@i:reed @vib:8,8,20", call)
+    i_c = "[ka] [kb] [ka] [kb]"
+    m_d = drums("dbl", "dbl", "dbl", "dbl2", "dbl", "dbl", "dbl", "fill")
+    m_g = "[ra] [rb] [ra] [rb] [ra] [rb] [ra] [rb]"
+    m_b = "[ba] [bb] [ba] [bb] [ba] [bb] [ba] [bb]"
+    m_l = J("@i:pluck", "[ka] [kb] [ka] [kb] [ka] [kb] [ka] [kb]")
+    m_c = "[cym] [hats]*3 [cym] [hats]*3"
+    roots = "D2 D#2 D2 D#2 G2 A#2 A2 D2"
+    h_g = J(*[chordbar(r) for r in roots.split()])
+    h_b = eighths("D1 D#1 D1 D#1 G1 A#1 A1 D1")
+    h_d = J(D["crashk"], drums("dbl", "dbl", "dbl2"), D["crashk"], drums("dbl", "dbl"), D["fill"])
+    h_l = J("@i:lead @vib:12,12,20", "D5:4 D#5:4 G5:4 A5:4", "A#5:8 A5:4 G5:4", "A5:4 G5:4 D#5:4 D5:4", "D#5:8 D5:8",
+            "G5:4 A5:4 A#5:4 D6:4", "D#6:8 D6:4 A#5:4", "A5:4 G5:4 A5:4 A#5:4", "D6:16")
+    h_c = m_c
+    b_d = drums("half", "halfb", "half", "halfb", "half", "halfb", "tomfill", "fill")
+    b_g = "@i:power D2:2 r:14 D#2:2 r:14 D2:2 r:14 A#1:2 r:14 D2:2 r:14 D#2:2 r:14 G2:2 r:14 A2:16"
+    b_b = "D1:2 r:14 D#1:2 r:14 D1:2 r:14 A#1:2 r:14 D1:2 r:14 D#1:2 r:14 G1:2 r:14 A1:16"
+    b_l = J("@i:pluck", sp("D5 D#5 G5 A5 A#5 A5 G5 D#5 D5 D#5 G5 A5 A#5 D6 A#5 A5"), "D6:16",
+            sp("D6 A#5 A5 G5 D#5 D5 D#5 G5 A5 A#5 A5 G5 D#5 D5 A4 G4"), "A4:16",
+            sp("G4 A4 A#4 D5 D#5 D5 A#4 A4 G4 A4 A#4 D5 D#5 G5 A5 A#5"), "D#6:16",
+            sp("D6 D#6 D6 A#5 A5 G5 A5 A#5 D6 A#5 A5 G5 D#5 D5 D#5 G5"), "D6:16")
+    b_c = "@i:choir @v:96 @vib:4,10,40 D4:32 D#4:32 D4:32 A3:32"
+    r_l = J("@i:reed @vib:8,8,20", call, call)
+    ch = [
+        (J(i_d, "@loop", m_d, h_d, b_d, m_d), 0),
+        (J("@i:bass", i_b, "@loop", m_b, h_b, b_b, m_b), 0),
+        (J(i_g, "@loop", m_g, h_g, b_g, m_g), 1),
+        (J("@e:1", i_l, "@loop", m_l, h_l, b_l, r_l), 2),
+        (J("@e:1", i_c, "@loop", m_c, h_c, b_c, m_c), 3),
+    ]
+    PARTS["akari"] = (21, [h_d, h_b, h_g, h_l, h_c], pats, "lead")
+    return song(21, ch, pats, echo=24)
+
+_akari = akari()
+
 # ================================================================== FINAL BOSS: THE SOVEREIGN
 # 143 BPM, E Phrygian (the motif's own colour).  The motif turned into his riff: choir and
 # orchestra over a drone; the crushing riff; a half-time phase with the choir on every phrase
@@ -897,7 +953,7 @@ add("end_lose", end_lose())
 # a medley at each theme's own tempo: the main menu's hook, The Pit, Jack, Luna, Nalin, Vera,
 # Diego, Min-jae; then the motif resolved in E major with the full band.
 def credits():
-    order = ["menu", "pit", "caldera", "jack", "luna", "nalin", "vera", "diego", "minjae", "bjorn"]
+    order = ["menu", "pit", "caldera", "jack", "luna", "nalin", "vera", "diego", "minjae", "bjorn", "akari"]
     import re as _re
     pats, chans = {}, [[] for _ in range(5)]
     for k in order:
@@ -920,6 +976,7 @@ def credits():
 add("credits", credits())
 add("caldera", _caldera)            # (after the credits: the earlier songs keep their ids)
 add("bjorn", _bjorn)
+add("akari", _akari)
 
 # ================================================================== STINGERS (3 voices, over the ducked song)
 # a fighter's intro: the first phrase of their theme on its signature sound; their victory: the
@@ -939,19 +996,22 @@ STINGERS["minjae_intro"] = sting(21, ["@e:1 @i:pluck A4:2 C5:2 D5:4 E5:8", "@i:c
 STINGERS["minjae_win"] = sting(21, ["@e:1 @i:lead @vib:12,12,16 A4:8~A5:6 A5:16", "@i:choir A3:8 E4:16", "@i:kit k:4 s:4 c:16"])
 STINGERS["bjorn_intro"] = sting(22, ["@e:1 @i:brass @vib:6,10,16 A2:6 -:2 E3:4 A2:12", "@i:choir A3:24", "@i:kit t4:2 t4:2 t3:2 k:2 t4:2 t4:2 t2:2 c:10"])
 STINGERS["bjorn_win"] = sting(22, ["@e:1 @i:lead @vib:12,14,16 E5:2 A5:2 C6:4 B5:2 A5:2 E6:16", "@i:power A1:12 E2:16", "@i:kit k:2 k:2 s:4 k:2 s:2 c:16"])
+STINGERS["akari_intro"] = sting(21, ["@e:1 @i:reed @vib:8,8,16 D5:6 -:2 D#5:4 D5:12", "@i:pluck D4:2 G4:2 A4:2 D5:18", "@i:kit t4:2 t4:2 t3:2 k:2 t4:2 t4:2 t2:2 c:10"])
+STINGERS["akari_win"] = sting(21, ["@e:1 @i:lead @vib:12,12,16 A5:2 A#5:2 D6:4 A5:2 G5:2 D6:16", "@i:power D2:12 D2:16", "@i:kit k:2 k:2 s:4 k:2 s:2 c:16"])
 STINGERS["perfect"] = sting(18, ["@e:1 @i:lead @vib:12,12,12 E5:2 F#5:2 B5:2 A5:2 E6:16", "@i:power E2:8 E2:16", "@i:kit k:2 k s:4 c:16"])
 STINGERS["final_round"] = sting(20, ["@i:orch E3:4 F3:4 r:8", "@i:power E2:4 F2:4 r:8", "@i:kit s:1 s s s s s s s c:8"])
 STINGERS["game_over"] = sting(30, ["@e:1 @i:choir @vib:6,10,20 A4:8 B4:8 F4:8 E4:16", "@i:pad A3:8 B3:8 F3:8 E3:16", "@i:power r:24 E2:16"])
 
 # ------------------------------------------------------------------ sound test names (OPTIONS)
 TITLES = {"menu": "MAIN MENU", "select": "SELECT", "pit": "THE PIT", "caldera": "THE CALDERA", "diego": "DIEGO SANTOS", "jack": "JACK MERCER",
-          "vera": "VERA VOLKOVA", "luna": "LUNA REYES", "nalin": "NALIN SORAYA", "minjae": "MIN-JAE PARK", "bjorn": "BJORN HALVORSEN",
+          "vera": "VERA VOLKOVA", "luna": "LUNA REYES", "nalin": "NALIN SORAYA", "minjae": "MIN-JAE PARK", "bjorn": "BJORN HALVORSEN", "akari": "AKARI KENJI",
           "boss": "THE SOVEREIGN", "tourn_intro": "TOURNAMENT", "results": "RESULTS", "end_win": "VICTORY",
           "end_lose": "DEFEAT", "credits": "CREDITS",
           "diego_intro": "DIEGO INTRO", "diego_win": "DIEGO WINS", "jack_intro": "JACK INTRO", "jack_win": "JACK WINS",
           "vera_intro": "VERA INTRO", "vera_win": "VERA WINS", "luna_intro": "LUNA INTRO", "luna_win": "LUNA WINS",
           "nalin_intro": "NALIN INTRO", "nalin_win": "NALIN WINS", "minjae_intro": "MIN-JAE INTRO", "minjae_win": "MIN-JAE WINS",
           "bjorn_intro": "BJORN INTRO", "bjorn_win": "BJORN WINS",
+          "akari_intro": "AKARI INTRO", "akari_win": "AKARI WINS",
           "perfect": "PERFECT", "final_round": "FINAL ROUND", "game_over": "GAME OVER"}
 
 # ------------------------------------------------------------------ what plays where
