@@ -82,6 +82,14 @@ Bjorn has two mechanics of his own:
 - **Rage:** below a third of his health he goes **BERSERK!**: a roar, a red flash, and 25% more damage on
   everything for the rest of the round.
 
+### Voices
+
+Every fighter has their own voice: a cry on their strikes (every heavy one, about half the light ones), a yell
+on the heavy blows and when they win, and a cry when they go down. Jack grunts "HUH!", Luna calls "Ê-AH!", Nalin
+hisses out "TSS-HAH" the Muay Thai way, Vera barks "HAH!", Min-jae yells "HYAH!", Diego bellows "RAAH!", Bjorn
+growls "HRAAGH" and Akari gives a sharp kiai. Each is synthesized (a glottal buzz through vowel formants, with
+breath, hiss or rasp) into one short sample, played at three pitches (`voiceTab`, `spc.VOICES`).
+
 ### The Iron Lotus
 
 Akari carries a sai in each fist. The rear one usually lies reversed along her forearm, blocking and backing up
@@ -93,7 +101,6 @@ pulls back as it lands; every kick chambers the knee first.
   turned aside, and the rear sai drives straight back into the throat. Throws aren't caught.
 - **Punish:** a blow into an opponent who is still recovering from their own attack, whiffed or blocked, lands
   3/8 harder: **PUNISH!**
-- **Her voice:** a kiai on her strikes (every heavy one), a cry when she goes down, a shout when she wins.
 - **As the CPU** she fights like it: parries attacks as they start, kicks jump-ins out of the air with the Lotus
   Rising Kick, lunges into openings with Tetsuken, and presses harder once you're under a third of your health.
   The higher the difficulty, the more often she does all of it.

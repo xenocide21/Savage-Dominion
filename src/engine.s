@@ -1123,7 +1123,8 @@ startAttack:
         jmp     playSfx
 
 ; X = a fighter starting a move (mp: its record) -> C set and A = the SFX of their shout:
-; the heavy blows (damage 15+, enders) always, the rest every other one.  (voiceTab)
+; the heavy blows (damage 15+, enders) always, the rest every other one.  voiceTab is each
+; fighter's first voice SFX: +0 the cry, +1 the yell, +2 going down (0: no voice)
 voiceAttack:
         .a16
         lda     fChar,x
@@ -1132,6 +1133,7 @@ voiceAttack:
         lda     voiceTab,y
         and     #$00FF
         beq     @no
+        sta     vTmp
         ldy     #MR_DMG
         lda     [mp],y
         and     #$00FF
@@ -1145,29 +1147,30 @@ voiceAttack:
         lda     rng
         and     #$0100
         beq     @no
-        lda     #SFX_KIAI
+        lda     vTmp
         sec
         rts
-@hv:    lda     #SFX_KIAIHV
+@hv:    lda     vTmp
+        inc     a
         sec
         rts
 @no:    clc
         rts
 
-; X = a fighter: their voice's cry (A = SFX) if they have one (voiceTab)
+; X = a fighter, A = 1 (the yell) or 2 (going down): their voice, if they have one
 voiceSay:
         .a16
-        pha
+        sta     vTmp
         lda     fChar,x
         and     #$00FF
         tay
         lda     voiceTab,y
         and     #$00FF
         beq     :+
-        pla
+        clc
+        adc     vTmp
         jmp     playSfx
-:       pla
-        rts
+:       rts
 
 ; mp = this fighter's move record
 setMovePtr:
@@ -2480,7 +2483,7 @@ toDown:
         bne     @kst
         lda     #60
         sta     slowmo
-@kst:   lda     #SFX_KIAIKO             ; (a voiced fighter cries out going down)
+@kst:   lda     #2                      ; (a fighter cries out going down)
         jsr     voiceSay
         lda     #ST_KO
         sta     fState,x
@@ -3783,7 +3786,7 @@ phEnd:
         sta     fState,x
         lda     #AN_WIN
         jsr     setAnim
-        lda     #SFX_KIAIHV             ; (a voiced fighter's victory shout)
+        lda     #1                      ; (the victory shout)
         jsr     voiceSay
 :       rts
 @t2:    cmp     #130

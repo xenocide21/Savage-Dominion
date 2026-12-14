@@ -14,9 +14,9 @@ Roadmap (in order; details in `docs/audio-and-presentation.md`):
    Skull Splitter, theme and stingers.  Left: listen to his theme and the roar; tune armor (2 hits) and rage
    (+25% under 1/3 health) from play.
    Akari Kenji done: model with a sai in each fist (gun_joints "twin"), karate move set, Iron Lotus
-   Counter (MVF_PARRY), punish bonus (punishTab), CPU tactics (aiTacTab), her kiai (voiceTab, a
-   synthesized voice sample), Final Judgment, theme and stingers.  Left: listen to the theme and the
-   kiai; tune the punish bonus (3/8) and the CPU's counter rates from play.
+   Counter (MVF_PARRY), punish bonus (punishTab), CPU tactics (aiTacTab), Final Judgment, theme and
+   stingers.  Every fighter now has a synthesized voice (voiceTab, spc.VOICES).  Left: listen to the
+   theme and the voices; tune the punish bonus (3/8) and the CPU's counter rates from play.
 4. Endings (victory, defeat) and credits.
 5. Match statistics recorded during the fight.
 6. Tournament results screen (last fight's stats, next opponent's model, CONTINUE, progress).

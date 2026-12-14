@@ -495,7 +495,6 @@ fighter(name="AKARI", music=dict(theme="akari", intro="akari_intro", win="akari_
                     nhp=-14, nkn=12, fhp=18, fkn=20, nan=0, fan=10,
                     gunrot=170, gunrot2=-12),     # rear sai reversed along the forearm, the lead one pointing at you
         punish=True,                          # +3/8 damage into an opponent recovering from an attack
-        voice=True,                           # her kiai (spc KIAI, KIAIHV, KIAIKO)
         tactics=dict(counter="bX", antiair="bA", punish="fX", press=True),   # the CPU's counter-fighter
         speed=1.05, power=1.0, weight=0.9)
 
@@ -1385,7 +1384,12 @@ def roster_tables():
     table("radTab", [".byte %d" % ch.get("radius", 18) for ch in ROSTER])
     table("rageTab", [".byte %d" % (1 if ch.get("rage") else 0) for ch in ROSTER])      # berserker: rages under 1/3 HP
     table("defTab", [".byte %d" % ch.get("hide", 0) for ch in ROSTER])                  # damage taken * n / 256 (0 = all)
-    table("voiceTab", [".byte %d" % (1 if ch.get("voice") else 0) for ch in ROSTER])      # shouts on strikes, KO, victory (spc KIAI*)
+    import spc as _spc
+    _sfx = [n for n, *_ in _spc.SFX]
+    VOICE_OF = {"JACK": "VJACK", "LUNA": "VLUNA", "NALIN": "VNALIN", "VERA": "VVERA", "MIN-JAE": "VMINJAE",
+                "DIEGO": "VDIEGO", "BJORN": "VBJORN", "AKARI": "KIAI"}
+    # each fighter's voice: their first of three SFX (a cry, a yell, going down; 0 = none)
+    table("voiceTab", [".byte %d" % (_sfx.index(VOICE_OF[key(ch)]) if key(ch) in VOICE_OF else 0) for ch in ROSTER])
     table("punishTab", [".byte %d" % (1 if ch.get("punish") else 0) for ch in ROSTER])  # precision: +3/8 into an opponent's recovery
     # CPU tactics (opt-in): the pad bits of a parry to answer attacks with, an anti-air, a
     # punisher for an opponent's recovery, and 1 to press harder on a weakened opponent

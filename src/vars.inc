@@ -213,7 +213,8 @@ nmiLate: .res 1
 dbgEndV: .res 2
 dbgSrc: .res 1
 dbgStartV: .res 2
-dbgPun: .res 2         ; ... and vblank began meanwhile         ; a new frame went up: the NMI sets its stage scroll
+dbgPun: .res 2
+vTmp:   .res 2          ; (the voice routines' scratch)         ; ... and vblank began meanwhile         ; a new frame went up: the NMI sets its stage scroll
 fFlash: .res 4
 backSetBit: .res 2
 upState: .res 1
