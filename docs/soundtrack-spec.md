@@ -27,8 +27,9 @@ manager in `src/sound.s` (see `docs/audio-and-presentation.md`). Every track can
 | 18 | Akari Kenji | 143, D in-scale (D Eb G A Bb) | 54 s loop |
 | 19 | The Cathedral (arena) | 120, C harmonic minor | 64 s loop |
 | 20 | Kato | 150, A in-scale (A Bb D E F) | 51 s loop |
-| 21 | Vark | 158, E phrygian dominant | 58 s loop |
-| 22 | The Laboratory (arena) | 130, D minor | 66 s loop |
+| 21 | Vark | 158, E phrygian dominant | 49 s loop |
+| 22 | The Laboratory (arena) | 130, D minor | 59 s loop |
+| 23 | The Foundry (arena) | 111, C# minor (flat second) | 69 s loop |
 
 Stingers: intro and victory for Diego, Jack, Vera, Luna, Nalin, Min-jae, Bjorn, Akari, Kato and Vark; perfect, final round, game over.
 Still to write: the themes and stingers of the six fighters not yet built (Bjorn, Akari, Kato, Vark, AEGIS-09,
@@ -254,8 +255,12 @@ opening phrase up to a held high E.
   i - VI - iv - V; a power-down breakdown (a heartbeat kick, a bell pinging like a monitor, the choir in the
   dark); then everything slams back over double kick with the sequencer and the lead together.
 
-Future arenas get the same brief format when they are designed:
-- industrial facility: mechanical percussion
+**The Foundry** · 111 BPM · C# minor with the flat second
+- Mechanical industrial metal in a steelworks: toms and kicks hammering like a press, anvil clangs (the bell,
+  low) on the off-beats, a grinding half-time riff; the lead hot and wide over i - bII - VI - V; a breakdown
+  where only the press and the anvils keep time under the choir; the riff again over double kick.
+
+Future arenas get the same brief format when they are designed.
 
 ### Stingers
 

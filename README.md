@@ -6,7 +6,7 @@
 
 ![menu, fight and Fatality](preview/screens.png)
 
-- **In development.** Ten of the twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park, Diego Santos, Bjorn Halvorsen, Akari Kenji, Kato and Vark). Four arenas so far, **The Pit**, **The Caldera**, **The Cathedral** and **The Laboratory**.
+- **In development.** Ten of the twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park, Diego Santos, Bjorn Halvorsen, Akari Kenji, Kato and Vark). Five arenas so far, **The Pit**, **The Caldera**, **The Cathedral**, **The Laboratory** and **The Foundry**.
 - **Mature content:** every hit draws blood, and matches end in on-screen Fatalities.
 - Concept and direction by Xenocide21. Code, art, sound and documents written with
   [Claude](https://claude.ai), an AI model made by Anthropic.
@@ -274,6 +274,7 @@ hit just knocks them out.
 | **The Caldera** | A basalt shelf over a lava sea under an erupting volcano, fire braziers on basalt columns, a cracked floor | The lava runs down the volcano and rolls across the sea, the crater and the floor's cracks glow and breathe, the braziers flicker | Cinematic doom, 100 BPM: war drums, choir, a crushing riff |
 | **The Cathedral** | The roofless nave of a ruined gothic cathedral at night in a storm: clustered pillars broken off where the roof fell, iron candle stands, lancet windows and a rose window of stained glass, a cracked checkered marble floor with rain puddles | The rain falls through the broken roof and windows, lightning flashes over the whole nave (a double strike every five seconds) and catches the puddles, the candles flicker | Gothic metal, 120 BPM: organ and choir, a galloping riff with an organ toccata, tolling bells in the breakdown |
 | **The Laboratory** | A sealed sublevel research lab: steel wall panels, glass specimen tanks of glowing green fluid (one holds a dark clawed shape, one is smashed open and empty), monitor banks, hazard-striped columns with warning beacons, a diamond-plate floor with a coolant spill | Bubbles rise in the tanks and the fluid pulses, the monitors and status lights blink, the beacons turn, the spill glows; once every five seconds the power browns out and flickers back | Electronic industrial, 130 BPM: a sequencer arpeggio, a sixteenth-note bass pulse, four-on-the-floor kicks, a power-down breakdown |
+| **The Foundry** | A steelworks casting hall on the night shift: a blast furnace's glowing tapping hole and runner, a ladle on a gantry crane pouring molten steel into a mould, a conveyor of glowing ingots, smokestacks through the roof trusses, riveted I-beams with chains and hooks, a steam pipe, soot-black deck plates with a rail | The pour flows and throws sparks, the ingots roll along the conveyor, the furnace and the walls' warm light breathe, the steam pipe's joint glows, the heat flickers across the floor; every five seconds the furnace surges | Mechanical industrial metal, 110 BPM: toms and kicks hammering like a press, anvil clangs, a grinding half-time riff |
 
 ![The Caldera](preview/stage_caldera.png)
 
@@ -281,9 +282,11 @@ hit just knocks them out.
 
 ![The Laboratory](preview/laboratory.gif)
 
+![The Foundry](preview/foundry.gif)
+
 Each arena is a generator in `tools/stage_*.py` (procedural, original art) listed in `tools/gen_assets.py`
 `STAGES`; the build exports its tiles, maps, palette and palette animations, and the game loads the chosen one
-(`loadStage`, `src/main.s`).  Three more are planned, plus the boss arena.
+(`loadStage`, `src/main.s`).  Two more are planned, plus the boss arena.
 
 ## The roster
 
