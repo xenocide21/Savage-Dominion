@@ -52,8 +52,11 @@ Roadmap (in order; details in `docs/audio-and-presentation.md`):
   upload would need trimming (empty blocks skipped, or a deeper letterbox).
 - Combat milestone: authored chain lists per fighter (cancels only into specials), one special meter (enhanced
   specials, combo breaker), aerial follow-ups, grapple chains, true counters, one distinct mechanic per fighter.
-- Arenas: The Pit, The Caldera, The Cathedral, The Laboratory and The Foundry done; two more and the boss
-  arena, each with its own animation and music (`tools/stage_*.py`, `STAGES`).
+- Arenas: The Pit, The Caldera, The Cathedral, The Laboratory, The Foundry and The Rooftop done (the Rooftop
+  with its stage Fatality, the drop, and the hidden arena THE DROP); one more and the boss arena.  STAGE_BANKS
+  has one free entry left (THE DROP took one): add another bank pair before the last two arenas.  The drop's
+  pool is the Fatality pool drawn four times (`poolWide`); a real splash of its own would read better.
+  Each arena has its own animation and music (`tools/stage_*.py`, `STAGES`).
 - Modes: tournament ladder up to the boss with endings, 12-way select, full training options, damage stats.
 - New menu screens beyond the title (victory, defeat, endings) and a fight HUD with the meter.
 - Character select: done (`docs/character-select.md`). Left: preview turntable, the boss arena for the
