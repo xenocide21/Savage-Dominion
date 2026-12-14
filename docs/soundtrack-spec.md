@@ -26,8 +26,9 @@ manager in `src/sound.s` (see `docs/audio-and-presentation.md`). Every track can
 | 17 | Bjorn Halvorsen | 136, A minor with the Dorian sixth | 56 s loop |
 | 18 | Akari Kenji | 143, D in-scale (D Eb G A Bb) | 54 s loop |
 | 19 | The Cathedral (arena) | 120, C harmonic minor | 64 s loop |
+| 20 | Kato | 150, A in-scale (A Bb D E F) | 51 s loop |
 
-Stingers: intro and victory for Diego, Jack, Vera, Luna, Nalin, Min-jae, Bjorn and Akari; perfect, final round, game over.
+Stingers: intro and victory for Diego, Jack, Vera, Luna, Nalin, Min-jae, Bjorn, Akari and Kato; perfect, final round, game over.
 Still to write: the themes and stingers of the six fighters not yet built (Bjorn, Akari, Kato, Vark, AEGIS-09,
 Malachi), and future arenas. The credits run about 2 minutes, not 3; they grow as more themes are written.
 
@@ -216,6 +217,12 @@ Used in 1v1 and practice.
 and a shakuhachi call (the reed); a clipped riff with koto (the pluck) arpeggios over it; the hook on lead guitar
 over i - bII - i - bII - iv - bVI - V - i; the kata, half time, a koto run over the choir; the riff again with the
 call over it.  Intro stinger: the call over taiko.  Victory: a rising lead figure to a held high D.
+
+**Kato** · 150 BPM · A in-scale (A Bb D E F) · ninja industrial.  A reed call bending over a low drone and ticking
+hats; a skittering palm-muted riff with the koto pluck answering; the theme on lead over i - bII - iv - v; a
+near-silent breakdown (only the reed, a bell and circling toms: the phantom in the room); the riff over blast
+beats with a lead running the scale down.  Intro stinger: the reed call over a koto run.  Victory: a lead figure
+up to a held high E.
 
 **Bjorn Halvorsen** · 136 BPM · A minor with the Dorian sixth (F#) · Viking melodic death metal.  A war
 horn (low brass, A up to E) over war drums; a galloping riff under orchestra "hey" hits; the hook, a battle

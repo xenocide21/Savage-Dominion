@@ -1464,7 +1464,204 @@ def build_akari(ch, J, style):
     parts.append(sai_part("saif", 9, 19, J, sL, depth=0))
     return parts
 
-BUILDERS = {"JACK": build_jack, "VERA": build_vera, "LUNA": build_luna, "NALIN": build_nalin, "MIN-JAE": build_minjae, "DIEGO": build_diego, "BJORN": build_bjorn, "AKARI": build_akari}
+# ------------------------------------------------------------------ KATO
+# KATO, THE PHANTOM - ninjutsu and the kusarigama.  Lean, built for speed: a charcoal
+# jacket wrapped over a black under-layer and bound with a deep red sash, fitted trousers
+# bound at the shins, black split-toe tabi and gloves; a deep red hood over long
+# silver-white hair that spills out at his face and down his back; a black mask over the
+# nose and mouth, only the eyes showing.  The kama rides in the near fist; its chain runs
+# to the far fist and on to the weight (gun_joints "kusari").
+KATO = dict(
+    uarm=[(0.00, 4.6, 5.0), (0.18, 5.0, 4.6), (0.40, 4.2, 4.1), (0.60, 4.2, 3.8), (0.82, 3.6, 3.3), (1.00, 3.0, 3.0), (1.08, 2.9, 2.9)],
+    delt=(4.9, 5.2),
+    farm=[(-0.04, 3.2, 3.3), (0.14, 3.8, 3.5), (0.40, 3.4, 3.1), (0.70, 2.9, 2.7), (0.86, 2.9, 2.7)],
+    elbow=(3.2, 3.4),
+    thigh=[(0.00, 6.6, 7.2), (0.16, 7.0, 6.8), (0.36, 6.4, 6.0), (0.60, 5.6, 5.2), (0.82, 4.8, 4.6), (0.94, 4.4, 4.2), (1.04, 4.2, 4.0)],
+    hip=(6.0, 6.4),
+    calf=[(0.00, 4.2, 4.0), (0.12, 4.2, 4.6), (0.30, 3.9, 5.0), (0.50, 3.6, 4.4), (0.70, 3.4, 3.8), (0.88, 3.6, 3.8), (1.02, 3.8, 3.8)],
+    knee=(4.4, 4.2),
+)
+
+def chain_part(name, a, b, J, depth, sag, n):
+    """a length of chain on bone a -> b: n short links, alternately lit and dark steel,
+    hanging `sag` units off the straight line at its middle (a fixed shape along the bone,
+    so the run bows however long it is)"""
+    sv = lambda j: (J[j][0], J[j][1])
+    cb = Bone(sv(a), sv(b))
+    cp = new_part(name, a, b, cb, depth=depth)
+    w = 0.7
+    pts = [(i / n, -sag * math.sin(math.pi * i / n)) for i in range(n + 1)]
+    for i in range(n):
+        (s0, o0), (s1, o1) = pts[i], pts[i + 1]
+        cp.poly(A_L if i % 2 else A_D, [cb.along(s0, o0 + w), cb.along(s1, o1 + w), cb.along(s1, o1 - w), cb.along(s0, o0 - w)])
+        keep(cp)
+    return cp
+
+def build_kato(ch, J, style):
+    B = ch["body"]
+    D = KATO
+    sv = lambda j: (J[j][0], J[j][1])
+    parts = []
+    RED, RED_D, RED_L = B_M, B_D, B_L
+    STEEL, STEEL_D = A_L, A_D
+
+    tb = Bone(sv(0), sv(1)); L = tb.L
+    T = lambda u, v: tb.along(v * 0.96 / L, u * 0.92)
+
+    # ================= torso: the wrapped jacket, the black under-layer, the red sash
+    tor = new_part("torso", 0, 1, tb, depth=0)
+    tor.poly(A_M, [T(-9.2, 4.0), T(-9.8, -1.2), T(-9.4, -7.6), T(8.8, -7.6), T(9.4, -1.2), T(8.6, 4.0)], outline=True)   # trousers' seat
+    tor.poly(A_D, [T(-9.2, 4.0), T(-9.8, -1.2), T(-9.4, -7.6), T(-6.4, -7.6), T(-6.6, 4.0)])
+    jk = [T(-9.6, 25.0), T(-10.4, 20.4), T(-9.0, 14.6), T(-7.8, 8.4), T(-8.4, 2.6), T(8.4, 2.6), T(8.6, 8.6),
+          T(10.0, 13.4), T(11.4, 17.0), T(11.2, 20.2), T(9.8, 24.0), T(5.4, 27.6), T(-2.6, 28.4), T(-8.2, 27.0)]
+    tor.poly(A_M, jk, outline=True)
+    tor.poly(A_D, [T(-9.6, 25.0), T(-10.4, 20.4), T(-9.0, 14.6), T(-7.8, 8.4), T(-8.4, 2.6), T(-5.4, 2.6), T(-5.2, 9.0),
+                   T(-6.6, 15.4), T(-7.0, 21.0), T(-6.8, 26.4), T(-8.2, 27.0)])
+    tor.poly(A_D, [T(1.0, 28.4), T(8.8, 25.2), T(5.6, 18.6), T(1.2, 12.0), T(-0.8, 12.6)], outline=True); keep(tor)   # the black under-layer in the V
+    tor.poly(A_M, [T(5.0, 18.8), T(10.6, 18.4), T(10.4, 12.6), T(1.6, 3.0), T(-0.4, 3.0), T(4.8, 12.6)], outline=True); keep(tor)   # the wrap's crossing edge
+    tor.poly(A_D, [T(2.0, 9.4), T(8.4, 9.0), T(8.4, 10.0), T(2.4, 10.6)]); keep(tor)                             # the jacket blousing over the sash
+    # the red sash, wide, wound twice
+    tor.poly(RED, [T(-8.8, 1.6), T(8.8, 1.4), T(8.8, 7.4), T(-8.6, 7.6)], outline=True); keep(tor)
+    tor.poly(RED_D, [T(-8.8, 1.6), T(-6.0, 1.6), T(-6.0, 7.6), T(-8.6, 7.6)]); keep(tor)
+    tor.poly(RED_D, [T(-6.0, 4.2), T(8.8, 4.0), T(8.8, 4.8), T(-6.0, 5.0)]); keep(tor)
+    parts.append(tor)
+
+    # the jacket's skirt over the hips, the sash knotted at the back with its tails
+    hm = new_part("hem", 0, 1, tb, depth=2)
+    hm.poly(A_M, [T(-8.4, 3.0), T(8.4, 3.0), T(9.2, -2.4), T(8.6, -6.4), T(1.4, -7.2), T(-5.8, -7.0), T(-9.6, -5.6), T(-9.2, -1.0)], outline=True)
+    hm.poly(A_D, [T(-8.4, 3.0), T(-6.0, 3.0), T(-6.6, -7.1), T(-9.6, -5.6), T(-9.2, -1.0)])
+    hm.poly(A_D, [T(0.2, 3.0), T(1.8, 3.0), T(1.4, -7.2), T(-0.4, -7.1)], outline=True); keep(hm)               # the wrap's edge
+    hm.poly(RED, [T(-8.8, 1.6), T(8.8, 1.4), T(8.8, 7.4), T(-8.6, 7.6)], outline=True); keep(hm)
+    hm.poly(RED_D, [T(-8.8, 1.6), T(-6.0, 1.6), T(-6.0, 7.6), T(-8.6, 7.6)]); keep(hm)
+    hm.poly(RED_D, [T(-6.0, 4.2), T(8.8, 4.0), T(8.8, 4.8), T(-6.0, 5.0)]); keep(hm)
+    hm.poly(RED, [T(-9.8, 6.6), T(-7.6, 6.6), T(-8.8, -6.4), T(-11.0, -5.6)], outline=True); keep(hm)            # the tails, behind
+    hm.poly(RED_D, [T(-11.6, 5.6), T(-9.8, 6.4), T(-12.8, -3.0), T(-14.2, -2.0)], outline=True); keep(hm)
+    hm.poly(RED, [T(-11.2, 4.4), T(-7.6, 4.0), T(-7.4, 8.4), T(-11.0, 8.6)], outline=True); keep(hm)             # the knot
+    parts.append(hm)
+
+    # the hood's drape over the shoulders (a short red cowl), over the jacket
+    cw = new_part("cowl", 0, 1, tb, depth=1)
+    cw.poly(RED, [T(-10.6, 29.6), T(-11.4, 24.6), T(-8.4, 21.8), T(-1.0, 22.6), T(6.4, 22.8), T(9.6, 24.6), T(7.4, 28.6), T(2.0, 31.0), T(-5.6, 31.4)], outline=True)
+    cw.poly(RED_D, [T(-10.6, 29.6), T(-11.4, 24.6), T(-8.4, 21.8), T(-5.0, 22.2), T(-6.4, 27.0), T(-7.2, 30.8)])
+    cw.poly(RED_L, [T(3.4, 28.2), T(7.6, 26.2), T(7.0, 25.0), T(3.0, 26.8)]); keep(cw)
+    cw.poly(RED_D, [T(-2.0, 23.4), T(6.0, 23.6), T(6.0, 24.4), T(-2.0, 24.2)]); keep(cw)                          # its hem's fold
+    # the long silver hair, out from under the back of the hood and down to the sash
+    cw.poly(HAIR, [T(-6.0, 32.4), T(-11.6, 30.4), T(-14.6, 22.0), T(-15.4, 12.0), T(-13.6, 5.6), T(-11.4, 7.4), T(-10.6, 16.0), T(-8.8, 25.0)], outline=True); keep(cw)
+    cw.poly(HAIR_D, [T(-11.6, 30.4), T(-14.6, 22.0), T(-15.4, 12.0), T(-13.6, 5.6), T(-13.0, 13.0), T(-12.6, 24.0)]); keep(cw)
+    cw.poly(HAIR_L, [T(-8.4, 30.2), T(-10.4, 26.0), T(-11.6, 18.0), T(-10.8, 19.0), T(-9.2, 26.0)]); keep(cw)
+    cw.poly(HAIR_D, [T(-12.0, 21.0), T(-11.6, 12.0), T(-12.2, 11.6), T(-12.8, 20.0)]); keep(cw)                       # a parting between strands
+    parts.append(cw)
+
+    # ================= head: the deep red hood, silver hair spilling out at the face, the black mask
+    hb = Bone(sv(2), sv(3)); HL_ = hb.L
+    hd = new_part("head", 2, 3, hb, depth=2)
+    H = lambda x, y: hb.along(1.0 + y / HL_, x)
+    hood = [H(-8.6, -3.0), H(-8.8, 3.6), H(-6.8, 8.8), H(-2.4, 11.6), H(3.4, 11.4), H(7.0, 8.6), H(8.4, 4.4),
+            H(8.0, -1.0), H(6.2, -7.8), H(-1.0, -9.8), H(-6.8, -8.0)]
+    hd.poly(RED, hood, outline=True)
+    hd.poly(RED_D, [H(-8.6, -3.0), H(-8.8, 3.6), H(-6.8, 8.8), H(-3.6, 10.8), H(-4.4, 4.0), H(-4.6, -6.0), H(-6.8, -8.0)])
+    hd.poly(RED_L, [H(0.6, 10.6), H(4.8, 10.0), H(6.2, 8.0), H(2.4, 8.6)]); keep(hd)                              # the crown catching the light
+    hd.poly(RED_D, [H(-1.6, 6.8), H(1.6, 9.4), H(2.6, 8.8), H(-0.6, 6.2)]); keep(hd)                              # a fold
+    # the opening: the face in the hood's shadow, the black mask over the nose and mouth,
+    # silver hair across the brow and down past the jaw on both sides
+    hd.poly(INK, [H(0.8, 7.4), H(6.8, 7.2), H(8.0, 2.0), H(7.8, -4.0), H(5.8, -7.4), H(0.6, -6.6), H(0.0, 1.0)]); keep(hd)
+    hd.poly(SKIN_D, [H(2.6, 4.6), H(7.4, 4.4), H(8.0, 0.6), H(2.8, 0.8)]); keep(hd)                                # brow and eyes
+    hd.poly(SKIN, [H(4.4, 3.4), H(7.6, 3.2), H(7.8, 1.2), H(4.6, 1.4)]); keep(hd)
+    hd.poly(INK, [H(4.0, 4.2), H(7.8, 3.6), H(7.8, 3.0), H(4.0, 3.4)]); keep(hd)                                  # brow, drawn down hard
+    hd.poly(INK, [H(5.2, 2.6), H(7.8, 2.4), H(7.8, 1.6), H(5.2, 1.8)]); keep(hd)                                  # the eye, narrow
+    hd.poly(B_L, [H(6.4, 2.4), H(7.2, 2.3), H(7.2, 1.8), H(6.4, 1.9)]); keep(hd)                                  # a red glint
+    hd.poly(A_D, [H(2.4, 0.8), H(8.4, 0.6), H(8.8, -1.4), H(7.4, -5.8), H(5.0, -7.6), H(1.6, -6.6), H(1.4, -1.6)], outline=True); keep(hd)   # the mask
+    hd.poly(A_M, [H(6.4, 0.2), H(8.4, 0.0), H(8.2, -1.4), H(6.6, -1.2)]); keep(hd)                                # the nose's ridge under it
+    hd.poly(A_M, [H(4.0, -3.4), H(7.4, -3.6), H(7.2, -4.2), H(4.0, -4.0)]); keep(hd)                              # a fold
+    hd.poly(HAIR, [H(0.6, 7.6), H(5.6, 7.8), H(8.2, 5.6), H(7.0, 4.6), H(4.6, 5.6), H(2.6, 4.4), H(1.0, 4.8)], outline=True); keep(hd)   # bangs
+    hd.poly(HAIR_D, [H(4.6, 5.6), H(7.0, 4.6), H(7.6, 5.2), H(5.4, 6.4)]); keep(hd)
+    hd.poly(HAIR, [H(0.4, 5.0), H(2.0, 4.6), H(2.2, -3.0), H(1.4, -9.4), H(0.2, -8.4), H(-0.2, -2.0)], outline=True); keep(hd)   # a lock down past the jaw
+    hd.poly(HAIR_D, [H(0.2, -8.4), H(1.4, -9.4), H(1.6, -4.0), H(0.6, -2.0)]); keep(hd)
+    parts.append(hd)
+
+    # ================= arms: charcoal sleeves, red-and-black wraps on the forearms, black gloves
+    for sh_j, el, hn, side in ((4, 5, 6, "n"), (7, 8, 9, "f")):
+        ub = Bone(sv(sh_j), sv(el)); fb = Bone(sv(el), sv(hn))
+        ua = new_part("uarm" + side, sh_j, el, ub, side=side)
+        st = [(t, f + 0.8, b + 0.8) for t, f, b in D["uarm"]]
+        ua.poly(A_M, dome(ub, 0.0, *D["delt"], n=6) + prof(ub, st, 0.0), outline=True, near_only=True)
+        ua.poly(A_M, dome(ub, 0.0, *D["delt"], n=2) + prof(ub, st, 0.2), outline=True, far_only=True)
+        band(ua, A_D, ub, st, 0.0, 1.05, 0.0, 0.34, near_only=True)
+        keep(ua)
+        parts.append(ua)
+
+        fa = new_part("farm" + side, el, hn, fb, side=side)
+        wst = [(t, f + 0.4, b + 0.4) for t, f, b in D["farm"]]
+        fa.poly(A_M, prof(fb, wst, 0.0, 0.90), outline=True)
+        cap(fa, A_M, fb, 0.0, *[e + 0.6 for e in D["elbow"]], 0.16, *W(wst, 0.16))
+        band(fa, A_D, fb, wst, 0.0, 0.90, 0.0, 0.32, near_only=True)
+        for t0 in (0.36, 0.52, 0.68):                                                                              # the wraps, red over black
+            band(fa, RED, fb, wst, t0, t0 + 0.08, 0.0, 1.0)
+            band(fa, RED_D, fb, wst, t0, t0 + 0.08, 0.0, 0.34, near_only=True)
+        keep(fa)
+        k = 1.0 / fb.L; g0 = 0.88
+        G = lambda d, a: fb.along(g0 + d * k, a)
+        if side == "n":
+            # the kama, gripped near the end of its handle: the haft rises out of the fist (the
+            # thumb's side), the blade set across its head, curving forward and down to the point
+            fa.poly(RED_D, [G(1.2, -1.8), G(3.8, -1.8), G(5.8, -15.6), G(3.2, -15.6)], outline=True); keep(fa)        # the haft, wrapped red
+            fa.poly(RED, [G(2.4, -4.0), G(3.6, -4.0), G(5.0, -14.6), G(3.8, -14.6)]); keep(fa)
+            fa.poly(RED_L, [G(2.6, -7.0), G(3.4, -7.0), G(3.8, -9.6), G(3.0, -9.6)]); keep(fa)
+            fa.poly(STEEL, [G(1.0, 1.4), G(3.8, 1.4), G(3.8, 3.4), G(1.0, 3.4)], outline=True); keep(fa)            # the ring at its butt (the chain's end)
+            fa.poly(STEEL_D, [G(2.8, -14.6), G(6.4, -14.4), G(6.4, -17.4), G(3.0, -17.6)], outline=True); keep(fa)   # the collar at its head
+            blade = [G(5.8, -17.0), G(10.0, -17.6), G(14.6, -16.4), G(18.2, -13.6), G(20.0, -9.8), G(17.8, -11.8), G(14.2, -13.8), G(9.8, -14.8), G(6.0, -15.0)]
+            fa.poly(STEEL, blade, outline=True); keep(fa)
+            fa.poly(STEEL_D, [G(6.0, -16.8), G(10.0, -17.4), G(14.6, -16.2), G(18.2, -13.4), G(14.6, -15.2), G(10.0, -16.2)]); keep(fa)   # its back
+            fa.poly(WHITE, [G(9.8, -15.0), G(14.2, -14.0), G(17.4, -11.8), G(14.4, -13.4), G(10.0, -14.4)]); keep(fa)    # the edge
+        fist = [G(0.0, 2.6), G(1.8, 3.0), G(4.6, 2.8), G(5.8, 1.3), G(5.8, -1.3), G(4.6, -2.8), G(1.8, -2.8), G(0.0, -2.6)]
+        fa.poly(A_D, fist, outline=True)                                                                              # gloved
+        fa.poly(A_M, [G(2.0, 2.6), G(4.4, 2.4), G(4.4, 1.4), G(2.0, 1.6)], near_only=True)
+        fa.poly(SKIN, [G(4.6, 0.6), G(5.6, 0.4), G(5.6, -1.0), G(4.6, -1.2)], near_only=True)                         # bare knuckles past the glove's cut
+        parts.append(fa)
+
+    # ================= legs: fitted trousers, bound at the shin, split-toe tabi
+    for hp, kn, ft, toe, side in ((10, 11, 12, 20, "n"), (13, 14, 15, 21, "f")):
+        tbn = Bone(sv(hp), sv(kn)); sb = Bone(sv(kn), sv(ft)); fob = Bone(sv(ft), sv(toe))
+        th = new_part("thigh" + side, hp, kn, tbn, side=side)
+        st = D["thigh"]
+        th.poly(A_M, prof(tbn, st, 0.06), outline=True)
+        cap(th, A_M, tbn, 0.0, *D["hip"], 0.14, *W(st, 0.14)); th.nearonly.add(len(th.polys) - 1)
+        band(th, A_D, tbn, st, 0.0, 1.0, 0.0, 0.32, near_only=True)
+        band(th, A_L, tbn, st, 0.26, 0.50, 0.76, 0.82, near_only=True); keep(th)
+        parts.append(th)
+
+        sh_ = new_part("shin" + side, kn, ft, sb, side=side)
+        st = D["calf"]
+        sh_.poly(A_M, prof(sb, st, 0.04, 0.96), outline=True)
+        cap(sh_, A_M, sb, 0.0, *D["knee"], 0.16, *W(st, 0.16))
+        band(sh_, A_D, sb, st, 0.30, 0.96, 0.0, 1.0)                                                               # the black shin binding
+        band(sh_, A_D, sb, st, 0.04, 0.30, 0.0, 0.32, near_only=True)
+        for t0 in (0.38, 0.58, 0.78):
+            band(sh_, RED_D, sb, st, t0, t0 + 0.05, 0.0, 1.0)                                                       # its red cords
+        keep(sh_)
+        parts.append(sh_)
+
+        fo = new_part("foot" + side, ft, toe, fob, side=side)
+        A = sv(ft); ah = B.get("ankle", 3.0)
+        Fp = lambda x, y: (A[0] + x, A[1] - ah + y)
+        foot = [Fp(-3.0, 0.0), Fp(7.0, 0.0), Fp(7.6, 0.8), Fp(7.0, 1.8), Fp(4.4, 2.8), Fp(1.6, 4.4), Fp(-1.6, 4.8), Fp(-3.2, 3.8), Fp(-3.6, 1.4)]
+        fo.poly(A_D, foot, outline=True)
+        fo.poly(A_M, [Fp(1.6, 4.2), Fp(4.2, 2.8), Fp(3.8, 2.2), Fp(1.4, 3.4)], near_only=True)
+        fo.poly(INK, [Fp(5.0, 0.2), Fp(5.6, 0.2), Fp(5.2, 2.2), Fp(4.6, 2.2)], near_only=True)                       # the split toe
+        parts.append(fo)
+
+    # ================= the chain: near fist -> far fist (slack) -> the weight; the weight itself
+    parts.append(chain_part("chainA", 6, 9, J, depth=1, sag=3.0, n=10))
+    parts.append(chain_part("chainB", 9, 18, J, depth=1, sag=1.2, n=12))
+    wb = Bone(sv(18), sv(19))
+    wt = new_part("weight", 18, 19, wb, depth=1)
+    wt.poly(STEEL_D, [wb.along(-0.15, 0.0), wb.along(0.2, 1.4), wb.along(0.75, 1.9), wb.along(1.05, 0.9), wb.along(1.05, -0.9),
+                      wb.along(0.75, -1.9), wb.along(0.2, -1.4)], outline=True)
+    wt.poly(STEEL, [wb.along(0.2, 0.9), wb.along(0.7, 1.4), wb.along(0.9, 0.6), wb.along(0.4, 0.2)]); keep(wt)
+    parts.append(wt)
+    return parts
+
+BUILDERS = {"JACK": build_jack, "VERA": build_vera, "LUNA": build_luna, "NALIN": build_nalin, "MIN-JAE": build_minjae, "DIEGO": build_diego, "BJORN": build_bjorn, "AKARI": build_akari, "KATO": build_kato}
 
 def build(ch, J, style):
     parts = BUILDERS[ch.get("model", ch["name"])](ch, J, style)

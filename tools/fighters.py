@@ -43,7 +43,8 @@ POSE_KEYS = ["py", "px", "pz", "lean", "twist", "head",
              "nhp", "nhr", "nkn", "fhp", "fhr", "fkn", "spin",
              "nan", "fan",      # ankle: extra toe-down angle on top of the automatic rule
              "gun", "gunrot",           # sidearm: 0 in the thigh holster .. 1 in the near (rear) hand
-             "gunrot2"]                 # twin weapons: the far hand's grip (gunrot is the near hand's)
+             "gunrot2",                 # twin weapons: the far hand's grip (gunrot is the near hand's)
+             "chain"]                   # Kato's kusarigama: how far the weight is out past its rest length
 def pose(**kw):
     p = {k: 0.0 for k in POSE_KEYS}
     p.update(kw)
@@ -110,6 +111,23 @@ def gun_joints(ch, p, J):
     def unit(a, b):
         d = v_add(b, v_mul(a, -1.0)); L = math.sqrt(sum(c * c for c in d)) or 1.0
         return v_mul(d, 1.0 / L)
+    if G.get("kusari"):
+        # Kato's kusarigama: the kama is part of the near forearm (it rides in the fist); the
+        # chain runs from the near fist to the far fist and on to the weight.  18 is the
+        # weight, out from the far hand at p["gunrot"] degrees from the far forearm in the
+        # side view (+ clockwise facing +x), G["rest"] + p["chain"] units away; 19 is the
+        # weight's far end, G["weight"] units on in the same direction (a fixed-length bone,
+        # so the weight keeps its size however long the chain runs)
+        el, hn = J[8], J[9]
+        fx, fy = hn[0] - el[0], hn[1] - el[1]; fl = math.hypot(fx, fy)
+        if fl < 1e-6: fx, fy, fl = 1.0, 0.0, 1.0
+        fx, fy = fx / fl, fy / fl
+        r = math.radians(p.get("gunrot", 0.0))
+        dx, dy = fx * math.cos(r) + fy * math.sin(r), fy * math.cos(r) - fx * math.sin(r)
+        L = G["rest"] + max(0.0, p.get("chain", 0.0))
+        z = min(hn[2], J[6][2]) - 1.0                       # (behind the near arm: the near fist's kama stays in front)
+        w0 = (hn[0] + dx * L, hn[1] + dy * L, z)
+        return w0, (w0[0] + dx * G["weight"], w0[1] + dy * G["weight"], z)
     if G.get("twin"):
         # a weapon in each fist (Akari's sai): 18 is the near one's tip, 19 the far one's,
         # their bones running from the hand (6, 9).  Each leaves the fist at p["gunrot"] /
@@ -498,13 +516,40 @@ fighter(name="AKARI", music=dict(theme="akari", intro="akari_intro", win="akari_
         tactics=dict(counter="bX", antiair="bA", punish="fX", press=True),   # the CPU's counter-fighter
         speed=1.05, power=1.0, weight=0.9)
 
+# KATO - THE PHANTOM: ninjutsu and the kusarigama.  Lean and low: a black jacket wrapped
+# and bound at the waist with a deep red sash, fitted trousers bound at the shins, split-toe
+# tabi; a deep red hood over long silver-white hair that spills out at the front and down
+# his back, a black mask over his nose and mouth.  The kama rides in his near fist (part of
+# the forearm); its chain runs to the far fist and on to the weight (gun_joints "kusari":
+# joint 18 the weight, 19 its far end)
+fighter(name="KATO", music=dict(theme="kato", intro="kato_intro", win="kato_win"),
+        info=dict(full="KATO", origin="IGA, JAPAN", style="NINJUTSU", weapon="KUSARIGAMA",
+                  bio="THE PHANTOM.|THE CHAIN STRIKES|FROM THE SHADOWS."),
+        caption="NINJUTSU", styleName="Ninjutsu", mats=dict(top=2, hip=2, thigh=2, shin=2, feet=2, uarm=2, farm=2, hand=0), male=True,
+        body=dict(leg=24.0, ankle=2.6, footl=7.2, torso=23.0, neck=4.6, headr=7.2, shw=10.0, hipw=6.2, uarm=14.0, farm=12.6, chestr=9.6, headsz=7.6, hipr=8.0, waist=6.0),
+        colors=[((138, 96, 78), (204, 160, 130), (236, 200, 170)),     # skin: what little shows (eyes, hands)
+                ((112, 116, 134), (192, 196, 212), (244, 246, 252)),   # hair: silver-white
+                ((16, 16, 22), (50, 50, 60), (178, 182, 198)),         # cloth: black and charcoal; the light shade is the steel
+                ((66, 8, 14), (138, 20, 30), (212, 62, 58))],          # the hood, sash, wraps, the kama's grip: deep red
+        alt=[((138, 96, 78), (204, 160, 130), (236, 200, 170)),
+             ((18, 16, 22), (46, 42, 50), (96, 92, 104)),              # mirror match: black hair
+             ((16, 16, 22), (50, 50, 60), (178, 182, 198)),
+             ((14, 36, 70), (30, 74, 140), (92, 146, 210))],           # ... and a deep blue hood
+        extra=[],
+        gun=dict(kusari=True, rest=9.0, weight=4.4),
+        style=dict(hair="none", acc="none"),
+        radius=19,
+        stance=pose(py=-9, spin=-40, twist=-10, lean=16, head=-8, fsh=48, fel=36, fsr=10, nsh=28, nel=58, nsr=30,
+                    nhp=-22, nkn=30, fhp=34, fkn=44, nan=4, fan=14, gunrot=84),   # low: the kama raised before his chin, the weight hanging from the lead hand
+        frail=19, evade=5,                    # takes 19/16 damage; his dashes are Shadow Steps (they slip attacks early on)
+        tactics=dict(counter="fX", antiair="bA", punish="fA"),   # the CPU: the weight stops a charge, the sky hook takes jumpers
+        speed=1.2, power=0.9, weight=0.85)
+
 # ---------------------------------------------------------------- character select
 # The twelve-fighter select grid, in screen order (two rows of six).  Finished fighters
 # carry their select-screen text in fighter(info=...); the ones still to be built keep
 # theirs here until they get a fighter() entry, and show as locked "coming soon" slots.
 PLANNED = {
-    "KATO": dict(full="KATO", origin="IGA, JAPAN", style="NINJUTSU", weapon="KUSARIGAMA",
-                 bio="A SHADOW FOR HIRE. THE CHAIN STRIKES FIRST."),
     "VARK": dict(full="VARK", origin="UNKNOWN WORLD", style="PREDATOR", weapon="BONE BLADES",
                  bio="ALIEN HUNTER. IT GROWS BLADES OF BONE."),
     "AEGIS-09": dict(full="AEGIS-09", origin="PROTOTYPE LAB", style="COMBAT ANDROID", weapon="PLASMA BLADE",
@@ -933,6 +978,15 @@ VICTIM["v_judged"] = [(0, "knees", dict(V_KNEEL, **V_HANG, lean=12, head=28)),
                       (8, "knees", dict(V_KNEEL, **dict(V_HANG, nsh=-30, fsh=-40), lean=40, head=30)),
                       (6, "body", dict(V_PRONE, lean=78, head=6, nhp=-50, nkn=40, fhp=-46, fkn=46, nsh=-50, fsh=-46, rise=3)),
                       (30, "body", dict(V_PRONE, lean=92, head=-4))]
+
+# PHANTOM'S LAST DANCE (Kato): the chain round the throat, both hands clawing at it as
+# they are dragged in, staggering; the cuts land on them held like that
+VICTIM["v_snared"] = [(0, "feet", dict(lean=6, head=-24, twist=-10, nsh=56, nsr=10, nel=128, fsh=52, fsr=10, fel=132,
+                                       nhp=-10, nkn=14, fhp=16, fkn=18)),
+                      (3, "feet", dict(lean=26, head=-30, twist=-6, px=4, nsh=62, nsr=10, nel=124, fsh=58, fsr=10, fel=128,
+                                       nhp=-34, nkn=10, fhp=40, fkn=30)),
+                      (6, "feet", dict(lean=16, head=-20, twist=-10, px=2, nsh=56, nsr=10, nel=128, fsh=52, fsr=10, fel=132,
+                                       nhp=-16, nkn=20, fhp=24, fkn=26))]
 
 def victim_keys(ch, name):
     """-> keyframes (dur, delta) for a Fatality victim anim, fitted to this fighter"""
@@ -1387,10 +1441,12 @@ def roster_tables():
     import spc as _spc
     _sfx = [n for n, *_ in _spc.SFX]
     VOICE_OF = {"JACK": "VJACK", "LUNA": "VLUNA", "NALIN": "VNALIN", "VERA": "VVERA", "MIN-JAE": "VMINJAE",
-                "DIEGO": "VDIEGO", "BJORN": "VBJORN", "AKARI": "KIAI"}
+                "DIEGO": "VDIEGO", "BJORN": "VBJORN", "AKARI": "KIAI", "KATO": "VKATO"}
     # each fighter's voice: their first of three SFX (a cry, a yell, going down; 0 = none)
     table("voiceTab", [".byte %d" % (_sfx.index(VOICE_OF[key(ch)]) if key(ch) in VOICE_OF else 0) for ch in ROSTER])
     table("punishTab", [".byte %d" % (1 if ch.get("punish") else 0) for ch in ROSTER])  # precision: +3/8 into an opponent's recovery
+    table("fragTab", [".byte %d" % ch.get("frail", 0) for ch in ROSTER])                # damage taken * n / 16 (0 = as is): fragile fighters
+    table("evadeTab", [".byte %d" % ch.get("evade", 0) for ch in ROSTER])               # Shadow Step: a dash slips attacks while its timer > n (0 = never)
     # CPU tactics (opt-in): the pad bits of a parry to answer attacks with, an anti-air, a
     # punisher for an opponent's recovery, and 1 to press harder on a weakened opponent
     def pad(inp): return "0" if not inp else "%s|%s" % (BTNPAD[inp[-1]], DIRPAD[inp[:-1]])
@@ -1418,6 +1474,8 @@ ANIMS_BY["DIEGO"], MOVESETS["DIEGO"], _ = anim_diego.build(sys.modules[__name__]
 ANIMS_BY["BJORN"], MOVESETS["BJORN"], _ = anim_bjorn.build(sys.modules[__name__])
 import anim_akari
 ANIMS_BY["AKARI"], MOVESETS["AKARI"], _ = anim_akari.build(sys.modules[__name__])
+import anim_kato
+ANIMS_BY["KATO"], MOVESETS["KATO"], _ = anim_kato.build(sys.modules[__name__])
 for _c in ROSTER:
     for _m in MOVESETS.get(key(_c), []):
         if "grab" in _m: GRABS["g_" + _m["name"]] = (_c["name"], _m["name"])
@@ -1502,6 +1560,13 @@ FINISHERS["AKARI"] = dict(title="FINAL JUDGMENT", seq="F B F X", steps=[("name",
                      ("pose", "fat_raise", 30), ("vdeath", "v_judged"), ("vjoint", 2), ("freeze", 16), ("spray", 2), ("song", 0),
                      ("fanim", "fat_stab", 40, 3), ("wait", 6), ("pose", "fat_pull", 30), ("sfx", "DRAW"),
                      ("wait", 20), ("dim", 4, 90), ("pose", "win", 110), ("ko",)])
+FINISHERS["KATO"] = dict(title="PHANTOM'S LAST DANCE", seq="B F B Y", steps=[("name",), ("dim", 7, 60),
+                     ("kback", 40), ("pose", "fat_spin", 34),
+                     ("pose", "fat_snare", 6), ("sfx", "CLANG"), ("vanim", "v_snared"), ("vpush", 14), ("wait", 14),
+                     ("vhit", "v_snared")] + flurry(["slash", "reverse", "hookcut"], 9, 6) +
+                    [("vhit", "v_kneel"), ("anim", "descend", 26),
+                     ("pose", "fat_raise", 28), ("vdeath", "v_decap"), ("vjoint", 2), ("freeze", 16), ("spray", 2), ("song", 0),
+                     ("fanim", "fat_reap", 44, 3), ("wait", 30), ("dim", 4, 90), ("pose", "win", 110), ("ko",)])
 
 def main():
     os.makedirs(OUT, exist_ok=True); os.makedirs(PREV, exist_ok=True)

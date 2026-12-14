@@ -6,7 +6,7 @@
 
 ![menu, fight and Fatality](preview/screens.png)
 
-- **In development.** Eight of the twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park, Diego Santos, Bjorn Halvorsen and Akari Kenji). Three arenas so far, **The Pit**, **The Caldera** and **The Cathedral**.
+- **In development.** Nine of the twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park, Diego Santos, Bjorn Halvorsen, Akari Kenji and Kato). Three arenas so far, **The Pit**, **The Caldera** and **The Cathedral**.
 - **Mature content:** every hit draws blood, and matches end in on-screen Fatalities.
 - Concept and direction by Xenocide21. Code, art, sound and documents written with
   [Claude](https://claude.ai), an AI model made by Anthropic.
@@ -105,8 +105,25 @@ Bjorn has two mechanics of his own:
 Every fighter has their own voice: a cry on their strikes (every heavy one, about half the light ones), a yell
 on the heavy blows and when they win, and a cry when they go down. Jack grunts "HUH!", Luna calls "Ê-AH!", Nalin
 hisses out "TSS-HAH" the Muay Thai way, Vera barks "HAH!", Min-jae yells "HYAH!", Diego bellows "RAAH!", Bjorn
-growls "HRAAGH" and Akari gives a sharp kiai. Each is synthesized (a glottal buzz through vowel formants, with
+growls "HRAAGH", Akari gives a sharp kiai and Kato only breathes out a short, hissed "TSSH". Each is synthesized (a glottal buzz through vowel formants, with
 breath, hiss or rasp) into one short sample, played at three pitches (`voiceTab`, `spc.VOICES`).
+
+### The Phantom
+
+Kato is the fastest fighter and the most fragile: he takes 19/16 of every blow. The kusarigama works at three
+ranges. The kama in his rear fist cuts up close (Kama Slash, Reverse Cut, Hook Cut, Descending Moon, Ground Cut,
+Rising Crescent). The chain runs from it to his lead fist and on to an iron weight, which reaches a step out
+(Chain Swing, Fundo Snap) or two arms' length when thrown (Phantom Reaper, Iron Rain, Sky Hook, Shadow Snare,
+Phantom Sweep). The chain bows as it runs between his fists and out to the weight, and the weight clangs when
+it lands.
+
+- **Shadow Step:** his dashes (double-tap forward or back) are a quarter faster than anyone's, and for their
+  first part he slips through attacks and throws, flickering as he goes. The end of the step can be hit.
+- **Linkers:** Thousand Cuts (-> Y: kama, weight, kama) and Crescent Execution (<- Y: three kama cuts).
+  Reaper's Return (-> A) throws the weight into the body and comes in behind it with a rising cut that launches.
+- **CPU:** the weight stops a charge (Phantom Reaper), the Sky Hook takes jumpers, Reaper's Return punishes.
+
+![Kato](preview/kato_model.png)
 
 ### The Iron Lotus
 
@@ -176,6 +193,12 @@ Akari's:
 |---|---|---|
 | Sai Trap | L | The lead sai's prongs catch the wrist; she steps in, reaps the leg (kosoto gari) and follows them down with a reverse punch to the face |
 
+Kato's:
+
+| Grapple | Input | What happens |
+|---|---|---|
+| Chain Strangle | L | The chain round the throat, both fists drawing it tight; he drags them down onto their knees, then hauls them up and over onto their back |
+
 ### Blood
 
 Every hit draws blood from where it lands: the head, chest or legs depending on the attack height. Heavy hits
@@ -196,12 +219,15 @@ hit just knocks them out.
 | Nalin Soraya | The Eighth Limb | Down Down -> B | A head kick drops them to their knees, the plum clinch drives knee after knee into the face, then a leaping elbow comes down through the skull |
 | Diego Santos | Steel Chair Decapitation | -> <- -> X | A headbutt drops them to their knees. He steps back, opens his hand and the steel chair is in it; he winds it back over his shoulder and swings the edge of the seat through the neck. The head flies off and rolls away across the floor, the neck fountains straight up, the body sags back and goes over. The chair drops from his hand and is gone; he raises both arms over them |
 | Akari Kenji | Final Judgment | -> <- -> X | She lets them rise and gives them one last attack. The crossed sai catch it and turn it aside; the Iron Fist folds them, the roundhouse drops them to their knees. Both sai turn point-down in her raised fists and come down together above the collarbones; blood sprays up and the body pitches forward. She draws them out and bows |
+| Kato | Phantom's Last Dance | <- -> <- Y | He sets the weight circling over his head and throws it; the chain wraps the throat and he hauls them in, choking, cutting with the kama from one side and the other until they drop to their knees. He sets the kama's point behind the neck and reaps it through; the head comes away |
 | Bjorn Halvorsen | Skull Splitter | Down Down <- X | A boot to the gut drops them to their knees. He pulls the axe from his belt, raises it high over his head and brings it straight down through the skull; blood fountains up and the body topples forward. He raises the axe in triumph |
 | Min-jae Park | The Last Lesson | <- <- -> X | He steps back, draws and gives them one last chance. They charge; a flick of the sword knocks the blow aside, one thrust to the throat and time stands still, the blood hanging in the air. He draws the sword out, they fall, and he bows to them before sheathing it |
 
 ![Bjorn's Skull Splitter](preview/bjorn_fatality.gif)
 
 ![Akari's Final Judgment](preview/akari_fatality.gif)
+
+![Kato's Phantom's Last Dance](preview/kato_fatality.gif)
 
 ## Arenas
 
@@ -233,7 +259,7 @@ style and a permanent signature weapon.
 | **Akari Kenji, The Iron Lotus** | Traditional karate | Twin sai | Done: a sai in each fist that flip between grips, chambered karate strikes and kicks, the Iron Lotus Counter parry, a punish bonus, counter-fighter CPU tactics, her own voice, Final Judgment Fatality, a theme in the Japanese in-scale |
 | **Diego Santos** | Pro wrestling | Steel folding chair (summoned) | Done: heavyweight model, slow heavy strikes, four real grapples (body slam, vertical suplex, spinebuster, bear hug), the chair summoned for the Chair Shot and the Fatality |
 | **Nalin Soraya, The Eight Limbs** | Muay Thai | Reinforced forearm guards | Done: model, move set with guard-loaded elbows, Fatality |
-| Kato | | Kusarigama | To build |
+| **Kato, The Phantom** | Ninjutsu | Kusarigama | Done: the kama in his fist, the chain and weight thrown out to two arms' length, Shadow Step dashes that slip attacks, the fastest and most fragile fighter, Chain Strangle, Phantom's Last Dance Fatality, his own voice, a ninja metal theme |
 | Vark | | Bone blades from his own body | To build |
 | AEGIS-09 | Android | Integrated plasma blade | To build |
 | **Min-jae Park, The Last Lesson** | Taekwondo and Korean Gumdo | Hwando (Korean sword) | Done: model, kick-based move set with the sword drawn and sheathed in his moves, a parrying sword counter, Fatality |

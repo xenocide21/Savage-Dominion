@@ -1226,7 +1226,10 @@ buildOAM:
 ; X = fighter slot: up to six 32x32 sprites over its box
 fighterSprites:
         .a16
-        stx     tmp5
+        jsl     phantomHide             ; (flickers through a Shadow Step: inter.s)
+        bcc     :+
+        rts
+:       stx     tmp5
         ldy     #0
 @b:     sty     tmp6                ; logical block b
         ; bx, by for this layout

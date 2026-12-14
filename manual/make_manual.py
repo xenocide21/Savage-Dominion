@@ -135,6 +135,7 @@ def parse_moves():
 ROSTER = parse_moves()
 BLURB = {
  "AKARI": "Akari Kenji, The Iron Lotus. Karate with a sai in each fist: exact, patient and hard to break. Chambered punches and kicks at every height, the Iron Lotus Counter that catches a blow on crossed sai and answers down the line, and a precision that punishes any opening: her blows land harder into an opponent still recovering.",
+ "KATO": "Kato, The Phantom. Ninjutsu and the kusarigama: the fastest fighter and the most fragile. The kama cuts up close; the chain and its iron weight reach a step out or two arms' length, to stop a charge, sweep the legs or knock jumpers down. His dashes are Shadow Steps that slip attacks for an instant.",
  "BJORN": "Bjorn Halvorsen, The Berserker. The biggest man in the tournament: slow, deliberate and brutal. Elbows, headbutts and a boot, grapples that toss, trip and break you, and a bearded axe off his belt for handle strikes, chops, a low sweep and the overhead Ragnarok. His heavy moves shrug off hits, and below a third of his health he goes berserk.",
  "DIEGO": "Diego Santos, the heavyweight champion. Slow and enormous: heavy jabs, haymakers, a clothesline and a big boot, and grapples that lift you, turn you over and slam you down. His steel chair is never in his hands until he needs it.",
  "JACK": "Jack Mercer, a dirty boxer with weighted brass knuckles. Fast hands, strings that flow jab, cross, hook, uppercut, and elbows and knees when the referee isn't looking.",
@@ -145,7 +146,7 @@ BLURB = {
 }
 ROSTER12 = [("Jack Mercer", "Brass knuckles", "Done"), ("Vera Volkova", "SIG P226-style pistol", "Done"), ("Luna Reyes", "Navalha", "Done"),
             ("Bjorn Halvorsen", "Bearded battle axe", "Done"), ("Akari Kenji", "Twin sai", "Done"), ("Diego Santos", "Steel folding chair", "Done"),
-            ("Nalin Soraya", "Muay Thai forearm guards", "Done"), ("Kato", "Kusarigama", "Coming"), ("Vark", "Bone blades", "Coming"),
+            ("Nalin Soraya", "Muay Thai forearm guards", "Done"), ("Kato", "Kusarigama", "Done"), ("Vark", "Bone blades", "Coming"),
             ("AEGIS-09", "Plasma blade", "Coming"), ("Min-jae Park", "Hwando (Korean sword)", "Done"), ("Malachi", "Executioner's flail", "Coming"),
             ("The Sovereign (boss)", "Dominion Greatblade", "Coming")]
 

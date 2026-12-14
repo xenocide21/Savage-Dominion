@@ -400,7 +400,9 @@ def movelist_text(ch):
     def put(t): rows.append(t[:32].ljust(32))
     title = "%s - %s" % (ch["name"], ch.get("styleName", "").upper())
     put(title.center(32))
-    put(" MOVE              INPUT")
+    nlist = sum(1 for m in ms if m["inputs"] and not m["inputs"][0].startswith("a") and not all(i.startswith("j") for i in m["inputs"]))
+    tight = nlist > 17                          # a long list: the header and the footers squeeze up
+    if not tight: put(" MOVE              INPUT")
     air = []
     for m in ms:
         if not m["inputs"]: continue            # script-only (Fatality pieces)
@@ -420,17 +422,23 @@ def movelist_text(ch):
         if m["lvl"] == 9: mark = ""
         if m.get("kind") == F.KIND_LINK: mark = "+"
         put(" " + (m["label"][:16] + mark).ljust(18) + inp)
-    if air:
-        put(" AIR ATTACKS       " + icon("up") + "".join(icon(b) for b in "YXBA" if b in air))
-    put(" AUTO-DOUBLE       " + "".join(icon(b) for b in "YXBA") + " AFTER")
+    if tight:
+        put(" AIR " + icon("up") + "".join(icon(b) for b in "YXBA" if b in air) + "  AUTO-DOUBLE " + "".join(icon(b) for b in "YXBA") + " AFTER")
+    else:
+        if air:
+            put(" AIR ATTACKS       " + icon("up") + "".join(icon(b) for b in "YXBA" if b in air))
+        put(" AUTO-DOUBLE       " + "".join(icon(b) for b in "YXBA") + " AFTER")
     fin = F.FINISHERS[F.key(ch)]
     code = "".join({"F": icon("right"), "B": icon("left"), "D": icon("down"), "U": icon("up"), "Y": icon("Y"), "X": icon("X"),
                     "Bk": icon("B"), "A": icon("A"), "L": icon("L"), "R": icon("R")}[t] for t in fin["seq"].split())
-    while len(rows) < 21: put("")
+    while len(rows) < (23 if tight else 21): put("")
     put(" FATALITY: " + fin["title"])
     put("   " + code + "  (ON DIZZY FOE)")
-    put("+LINKER *DOWN ^LAUNCH  %s>%s CHAIN" % (icon("X"), icon("Y")))
-    put(" %s BREAKER VS DOUBLES, LINKERS" % icon("L"))
+    if tight:
+        put("+LINK *DOWN ^LAUNCH %s BREAKER" % icon("L"))
+    else:
+        put("+LINKER *DOWN ^LAUNCH  %s>%s CHAIN" % (icon("X"), icon("Y")))
+        put(" %s BREAKER VS DOUBLES, LINKERS" % icon("L"))
     while len(rows) < ML_ROWS: put("")
     assert len(rows) == ML_ROWS, (ch["name"], len(rows))
     out = bytearray()
@@ -540,7 +548,7 @@ def main():
            'logo_map: .incbin "logo_map.bin"', 'menu_pal: .incbin "menu_pal.bin"',
            '    .word %s' % ", ".join(str(c5(*c)) for c in [(0, 0, 0), (200, 60, 20), (255, 150, 40), (255, 240, 160)] + [(0, 0, 0)] * 12),
            'menu_sky: .incbin "menu_sky.bin"', 'menu_obj: .incbin "menu_obj.bin"', 'movelists: .incbin "movelist.bin"',
-           '.segment "RODATA"', '.export fadeTab', 'fadeTab:']
+           '.segment "BANK30"', '.export fadeTab', 'fadeTab:']   # (read long: bank 0 is full)
     for lv in range(33):
         row = []
         for v in range(32):

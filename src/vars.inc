@@ -274,6 +274,7 @@ iT:     .res 2          ; its ticks
 iSel:   .res 2          ; 0 continue / retry, 1 forfeit
 iCount: .res 2          ; countdown ticks
 iY:     .res 2          ; the player's marker, screen y
+iWs:    .res 2          ; the pole's window: its lowest cell's ladder slot
 isTime: .res 2          ; this fight's stats: time, combos, best combo, damage dealt / taken,
 isCombos: .res 2        ;   perfect rounds, rounds won (player, CPU)
 isBest: .res 2
