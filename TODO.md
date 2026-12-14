@@ -13,13 +13,17 @@ Roadmap (in order; details in `docs/audio-and-presentation.md`):
    Bjorn Halvorsen done too: model, axe from the belt in seven moves, four held grapples, armor and rage,
    Skull Splitter, theme and stingers.  Left: listen to his theme and the roar; tune armor (2 hits) and rage
    (+25% under 1/3 health) from play.
+   Akari Kenji done: model with a sai in each fist (gun_joints "twin"), karate move set, Iron Lotus
+   Counter (MVF_PARRY), punish bonus (punishTab), CPU tactics (aiTacTab), Final Judgment, theme and
+   stingers.  Every fighter now has a synthesized voice (voiceTab, spc.VOICES).  Left: listen to the
+   theme and the voices; tune the punish bonus (3/8) and the CPU's counter rates from play.
 4. Endings (victory, defeat) and credits.
 5. Match statistics recorded during the fight.
 6. Tournament results screen (last fight's stats, next opponent's model, CONTINUE, progress).
 
 - Grapples for the other fighters on the held-grapple system (Vera's hip throw and ankle lock are the first
   candidates); Vark and AEGIS-09's blades use the summoned-weapon mechanism.
-- The remaining five fighters, each to the Jack / Vera standard: sculpted
+- The remaining four fighters, each to the Jack / Vera standard: sculpted
   model, full move set, signature weapon in the chains, Fatality and victory pose.
 - The Sovereign: fighter boxes now go up to 64×160 (letterbox upload, `fxUpload`); a boss wider than 64 px
   standing needs a 3-wide tall box: 96×160 is 240 tiles, so his strip takes the effects' rows and the

@@ -6,7 +6,7 @@
 332 334 a
 540 556 R
 poke 560 gmode 1
-poke 560 p2Human 1
+poke 541 p2Human 1
 poke 560 fWins 1
 poke 560 fHP+2 3
 562 564 y

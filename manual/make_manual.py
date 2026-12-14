@@ -134,6 +134,7 @@ def parse_moves():
     return out
 ROSTER = parse_moves()
 BLURB = {
+ "AKARI": "Akari Kenji, The Iron Lotus. Karate with a sai in each fist: exact, patient and hard to break. Chambered punches and kicks at every height, the Iron Lotus Counter that catches a blow on crossed sai and answers down the line, and a precision that punishes any opening: her blows land harder into an opponent still recovering.",
  "BJORN": "Bjorn Halvorsen, The Berserker. The biggest man in the tournament: slow, deliberate and brutal. Elbows, headbutts and a boot, grapples that toss, trip and break you, and a bearded axe off his belt for handle strikes, chops, a low sweep and the overhead Ragnarok. His heavy moves shrug off hits, and below a third of his health he goes berserk.",
  "DIEGO": "Diego Santos, the heavyweight champion. Slow and enormous: heavy jabs, haymakers, a clothesline and a big boot, and grapples that lift you, turn you over and slam you down. His steel chair is never in his hands until he needs it.",
  "JACK": "Jack Mercer, a dirty boxer with weighted brass knuckles. Fast hands, strings that flow jab, cross, hook, uppercut, and elbows and knees when the referee isn't looking.",
@@ -143,7 +144,7 @@ BLURB = {
  "VERA": "Vera Volkova, The Red Wolf. A combat soldier: Sambo strikes, throws and an ankle lock, with her pistol drawn mid-combo and holstered again in a blink.",
 }
 ROSTER12 = [("Jack Mercer", "Brass knuckles", "Done"), ("Vera Volkova", "SIG P226-style pistol", "Done"), ("Luna Reyes", "Navalha", "Done"),
-            ("Bjorn Halvorsen", "Bearded battle axe", "Done"), ("Akari Kenji", "Twin sai", "Coming"), ("Diego Santos", "Steel folding chair", "Done"),
+            ("Bjorn Halvorsen", "Bearded battle axe", "Done"), ("Akari Kenji", "Twin sai", "Done"), ("Diego Santos", "Steel folding chair", "Done"),
             ("Nalin Soraya", "Muay Thai forearm guards", "Done"), ("Kato", "Kusarigama", "Coming"), ("Vark", "Bone blades", "Coming"),
             ("AEGIS-09", "Plasma blade", "Coming"), ("Min-jae Park", "Hwando (Korean sword)", "Done"), ("Malachi", "Executioner's flail", "Coming"),
             ("The Sovereign (boss)", "Dominion Greatblade", "Coming")]
@@ -264,7 +265,7 @@ def weapons(c, n):
              P("Bjorn's axe", H2),
              P("Bjorn pulls his axe off his belt for the <b>Axe Handle</b>, <b>Axe Chop</b>, <b>Low Axe Sweep</b>, <b>Axe Flurry</b>, <b>Axe Drop</b>, <b>Axe Trip</b> and <b>Ragnarok</b> (← X). His heavy moves take two hits without flinching, and under a third of his health he goes <b>BERSERK!</b>: 25% harder.", body),
              P("Blood", H2),
-             P("Every hit draws blood from where it lands: the head, chest or legs, by the height of the attack. Heavy hits leave splatter that stays on the fighter for the rest of the round, and a pool of blood spreads under a Fatality victim.", body)])
+             P("Every hit draws blood where it lands. Heavy hits leave splatter for the rest of the round, and a pool spreads under a Fatality victim.", body)])
 
 @page("Fatalities")
 def finish(c, n):
@@ -281,7 +282,7 @@ def finish(c, n):
 @page("The roster")
 def roster(c, n):
     rows = [[th("Fighter"), th("Weapon"), th("In this build")]] + [[P("<b>%s</b>" % a, cell), P(b, cell), P(st, cell)] for a, b, st in ROSTER12]
-    flow(c, [P("Twelve fighters and The Sovereign. This build has seven finished fighters; the rest are on the way.", body),
+    flow(c, [P("Twelve fighters and The Sovereign. This build has eight finished fighters; the rest are on the way.", body),
              tbl(rows, [1.35 * inch, 1.6 * inch, W - 2.95 * inch])])
 
 def fighter_page(i):

@@ -1001,8 +1001,14 @@ fighterBox:
         lda     #6
         sta     boxNB,x
         bra     @org
-@tall:  ; 2 blocks wide, 3 to 5 tall (64x96 .. 64x160): as tall as the pose needs
-        lda     tmp3
+@tall:  ; 2 blocks wide, 3 to 5 tall (64x96 .. 64x160): as tall as the pose needs, in a
+        ; fight (the select screen and the title have no letterbox to upload more under)
+        lda     scene
+        and     #$00FF
+        beq     :+
+        lda     #96
+        bra     @th
+:       lda     tmp3
         sec
         sbc     tmp2                ; height - 1
         cmp     #96

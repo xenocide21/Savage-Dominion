@@ -313,13 +313,72 @@ def clang():
         out.append(clip(v))
     return out
 
+# Fighters' voices: a shout synthesized from a glottal buzz through three vowel formants
+# gliding from one vowel to another, a breathy (or hissed) onset, the pitch snapping up and
+# falling away; "rasp" roughens a man's yell with jitter and a growl an octave down.  Each
+# fighter has one sample, played at three pitches (voiceTab): a cry on their strikes, a yell
+# on the heavy ones and their victory, and the cry going down, lower.
+VOICES = {   # name: f0 (Hz), rise, fall, vowel from -> to ((F1, F2, F3)), breath, hiss onset (s), rasp, length (s)
+    "kiai":  dict(f0=300, rise=70, fall=60, va=(800, 1250, 2750), vb=(500, 2150, 2950), breath=0.12, hiss=0.0, rasp=0.0, dur=0.24),   # Akari: "HAI!"
+    "vjack": dict(f0=128, rise=18, fall=26, va=(620, 1180, 2400), vb=(600, 1150, 2400), breath=0.30, hiss=0.0, rasp=0.35, dur=0.18),  # "HUH!"
+    "vluna": dict(f0=290, rise=50, fall=50, va=(480, 1900, 2700), vb=(820, 1320, 2800), breath=0.10, hiss=0.0, rasp=0.0, dur=0.22),   # "E-AH!"
+    "vnalin": dict(f0=250, rise=30, fall=50, va=(780, 1250, 2750), vb=(760, 1220, 2700), breath=0.25, hiss=0.07, rasp=0.0, dur=0.24), # "TSS-HAH"
+    "vvera": dict(f0=205, rise=25, fall=40, va=(780, 1250, 2700), vb=(740, 1200, 2650), breath=0.18, hiss=0.0, rasp=0.10, dur=0.17),  # "HAH!"
+    "vminjae": dict(f0=160, rise=40, fall=45, va=(300, 2200, 2900), vb=(720, 1200, 2500), breath=0.12, hiss=0.0, rasp=0.12, dur=0.22),  # "HYAH!"
+    "vdiego": dict(f0=104, rise=14, fall=20, va=(700, 1100, 2400), vb=(720, 1120, 2420), breath=0.22, hiss=0.0, rasp=0.50, dur=0.27),  # "RAAH!"
+    "vbjorn": dict(f0=90, rise=12, fall=18, va=(700, 1100, 2400), vb=(520, 860, 2300), breath=0.28, hiss=0.0, rasp=0.70, dur=0.30),   # "HRAAGH"
+}
+
+def voice(v):
+    n = int(SR * v["dur"]); out = []
+    F = [(fa, fb, bw, g) for fa, fb, bw, g in zip(v["va"], v["vb"], (90, 110, 160), (1.0, 0.55, 0.28))]
+    st = [[0.0, 0.0] for _ in F]
+    ph = 0.0; sub = 0.0; jit = 0.0
+    hz = v["hiss"]; t_on = hz + 0.012
+    rnd = random.Random(hash(v["f0"] * 1000 + v["dur"] * 7))
+    hp = 0.0
+    for i in range(n):
+        ts = i / SR
+        tv = max(0.0, ts - hz)
+        f0 = v["f0"] + v["rise"] * math.sin(math.pi * min(1.0, tv / 0.07)) - v["fall"] * max(0.0, (tv - 0.07) / max(0.01, v["dur"] - hz - 0.07))
+        if v["rasp"]:
+            jit = jit * 0.9 + rnd.uniform(-1, 1) * 0.1
+            f0 *= 1 + jit * 0.08 * v["rasp"]
+        ph = (ph + f0 / SR) % 1.0
+        sub = (sub + f0 / 2 / SR) % 1.0
+        voiced = (2 * ph - 1) - 0.6 * math.sin(2 * math.pi * ph)
+        if v["rasp"]:
+            voiced += v["rasp"] * 0.7 * math.sin(2 * math.pi * sub) * (0.6 + 0.4 * rnd.random())
+        breath = rnd.uniform(-1, 1)
+        vmix = min(1.0, max(0.0, (ts - t_on) / 0.02))
+        x = voiced * vmix + breath * (0.9 * (1 - vmix) + v["breath"])
+        if ts < hz:                                                         # a hiss: high noise through the teeth
+            hp = 0.6 * hp + 0.4 * breath
+            x = (breath - hp) * 1.6
+        k = min(1.0, max(0.0, (ts - t_on - 0.02) / 0.08))
+        y = 0.0
+        for j, (fa, fb, bw, g) in enumerate(F):
+            f = fa + (fb - fa) * k
+            r = math.exp(-math.pi * bw / SR); c = 2 * r * math.cos(2 * math.pi * f / SR)
+            vv = x * (1 - r) * 2 + c * st[j][0] - r * r * st[j][1]
+            st[j][1], st[j][0] = st[j][0], vv
+            y += vv * g
+        if ts < hz: y = x * 0.5
+        tail = v["dur"] - 0.09
+        env = min(1.0, ts / 0.012) * (1.0 if ts < tail else math.exp(-(ts - tail) / 0.035))
+        out.append(clip(math.tanh(y * 1.4) * 20000 * env))
+    return out
+
+def kiai():
+    return voice(VOICES["kiai"])
+
 import sound_bank
 SAMPLES = [  # name, data, loop start (None: one-shot)
     ("saw", wave_saw(), 0), ("square", wave_square(), 0), ("tri", wave_tri(), 0),
     ("hit", hit(False), None), ("hithv", hit(True), None), ("block", block(), None),
     ("swish", swish(), None), ("thud", thud(), None), ("splash", splash(), None), ("gong", gong(), None),
     ("shot", shot(), None), ("blade", blade(), None), ("clang", clang(), None),
-] + sound_bank.samples()
+] + [(nm, voice(v), None) for nm, v in VOICES.items()] + sound_bank.samples()
 SIDX = {s[0]: i for i, s in enumerate(SAMPLES)}
 
 
@@ -342,6 +401,16 @@ SFX = [
     ("CLANG", "clang", 0x0800, 120, 7),
     ("DRAW", "blade", 0x0600, 80, 7),       # the sword leaving or entering the scabbard: a lower ring
     ("ROAR", "growl", 0x0300, 127, 7, (0xDF, 0xB3)),  # a berserker's rage: the growl voice, down low, fading
+    # fighters' voices (voiceTab: the first of each three): a cry, a yell (heavy blows, the
+    # victory), going down.  Akari's first: KIAI, KIAIHV, KIAIKO
+    ("KIAI", "kiai", 0x0880, 96, 5), ("KIAIHV", "kiai", 0x0700, 118, 5), ("KIAIKO", "kiai", 0x0560, 104, 5),
+    ("VJACK", "vjack", 0x0880, 104, 5), ("VJACKHV", "vjack", 0x0760, 122, 5), ("VJACKKO", "vjack", 0x0600, 110, 5),
+    ("VLUNA", "vluna", 0x0880, 96, 5), ("VLUNAHV", "vluna", 0x0700, 118, 5), ("VLUNAKO", "vluna", 0x0560, 104, 5),
+    ("VNALIN", "vnalin", 0x0880, 96, 5), ("VNALINHV", "vnalin", 0x0720, 118, 5), ("VNALINKO", "vnalin", 0x0580, 104, 5),
+    ("VVERA", "vvera", 0x0880, 100, 5), ("VVERAHV", "vvera", 0x0740, 120, 5), ("VVERAKO", "vvera", 0x0580, 106, 5),
+    ("VMINJAE", "vminjae", 0x0880, 100, 5), ("VMINJAEHV", "vminjae", 0x0740, 120, 5), ("VMINJAEKO", "vminjae", 0x0600, 108, 5),
+    ("VDIEGO", "vdiego", 0x0880, 108, 5), ("VDIEGOHV", "vdiego", 0x0760, 124, 5), ("VDIEGOKO", "vdiego", 0x0600, 112, 5),
+    ("VBJORN", "vbjorn", 0x0880, 108, 5), ("VBJORNHV", "vbjorn", 0x0760, 124, 5), ("VBJORNKO", "vbjorn", 0x0600, 112, 5),
 ]
 
 # ------------------------------------------------------------------ pitches

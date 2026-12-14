@@ -437,6 +437,7 @@ STYLES = {
     # (his stance swings the far arm toward the camera: the parts are sculpted with both
     #  arms side-on, at full length, or they balloon when the arm swings out in a move)
     "BJORN": dict(sculpt=True, simplify=0.8, far_simplify=1.6, sculpt_pose=dict(fsr=0, nsr=0)),
+    "AKARI": dict(sculpt=True, simplify=0.8, far_simplify=1.6, sculpt_pose=dict(fsr=0, nsr=0)),
 }
 
 def parts_for(ch, F):
