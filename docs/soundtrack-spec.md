@@ -25,6 +25,7 @@ manager in `src/sound.s` (see `docs/audio-and-presentation.md`). Every track can
 | 16 | The Caldera (arena) | 100, D harmonic minor | 77 s loop |
 | 17 | Bjorn Halvorsen | 136, A minor with the Dorian sixth | 56 s loop |
 | 18 | Akari Kenji | 143, D in-scale (D Eb G A Bb) | 54 s loop |
+| 19 | The Cathedral (arena) | 120, C harmonic minor | 64 s loop |
 
 Stingers: intro and victory for Diego, Jack, Vera, Luna, Nalin, Min-jae, Bjorn and Akari; perfect, final round, game over.
 Still to write: the themes and stingers of the six fighters not yet built (Bjorn, Akari, Kato, Vark, AEGIS-09,
@@ -226,9 +227,14 @@ opening phrase up to a held high E.
 - Cinematic doom over a lava sea: war drums and the choir's Dominion motif (D - Eb - A - G), a slow crushing
   riff, the theme over i - VI - VII - V, a tom-and-orchestra breakdown, the riff again over double kick.
 
+**The Cathedral** · 120 BPM · C harmonic minor
+- Gothic metal in a ruined nave: the choir sings the Dominion motif (C - Db - G - F) over the organ; a
+  galloping riff with an organ toccata over its second half; the theme on lead guitar over i - VI - III - VII;
+  a half-time breakdown where the organ takes the motif and bells toll; the riff over double kick with a
+  lead through the harmonic minor.
+
 Future arenas get the same brief format when they are designed:
 - industrial facility: mechanical percussion
-- ruined cathedral: gothic, choir
 - futuristic laboratory: electronic industrial
 
 ### Stingers

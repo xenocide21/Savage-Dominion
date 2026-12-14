@@ -353,6 +353,69 @@ def caldera():
 
 _caldera = caldera()
 
+# ================================================================== THE CATHEDRAL (arena theme)
+# 120 BPM, C minor (harmonic): gothic metal in a ruined nave.  The choir sings the Dominion
+# motif (C - Db - G - F) over the organ; a galloping riff with an organ toccata over its second
+# half; the theme on lead guitar over i - VI - III - VII; a half-time breakdown, the organ
+# taking the motif while the bells toll; the riff over double kick with a lead through the
+# harmonic minor.  Fight layers: drums and bass (0), rhythm (1), lead (2), colour (3).
+def cathedral():
+    pats = {
+        "ra": "@i:chug C2:1 C2 C2 C2 @i:power D#2:2 @i:chug C2:1 C2 @i:power G2:2 @i:chug C2:1 C2 @i:power F2:2 D#2:2",
+        "rb": "@i:chug C2:1 C2 C2 C2 @i:power C#2:2 C2:2 @i:chug C2:1 C2 @i:power G#1:2 G1:4",
+        "ba": "C1:1 C1 C1 C1 D#1:2 C1:1 C1 G1:2 C1:1 C1 F1:2 D#1:2",
+        "bb": "C1:1 C1 C1 C1 C#1:2 C1:2 C1:1 C1 G#1:2 G1:4",
+    }
+    riff_g = "[ra] [rb] [ra] [rb]"
+    riff_b = "[ba] [bb] [ba] [bb]"
+    run = lambda *n: " ".join("%s:1" % t for t in n)
+    arp = lambda a, b, c, d: run(a, b, c, d, c, b, a, b) + " " + run(a, b, c, d, c, b, a, b)
+    # intro (4 bars): the choir's motif over the organ, a roll into the riff
+    i_d = J("@i:kit r:48", D["roll"])
+    i_b = "C1:64"
+    i_g = "r:64"
+    i_l = "@i:choir @vib:6,10,30 C4:16 C#4:16 G4:16 F4:16"
+    i_c = "@i:organ C3:16 G#2:16 F2:16 G2:16"
+    # main riff (8 bars), the organ toccata over its second half
+    m_d = drums("gallop", "gallop", "gallop", "fill", "gallop", "gallop", "gallop", "fill")
+    m_g, m_b = J(riff_g, riff_g), J(riff_b, riff_b)
+    m_l = J("@i:organ r:64", arp("C5", "D#5", "G5", "C6"), arp("C5", "D#5", "G#5", "C6"),
+            arp("C5", "F5", "G#5", "C6"), arp("B4", "D5", "G5", "B5"))
+    m_c = "@i:pad C3:32 G#2:32 F2:32 G2:32"
+    # the theme (8 bars): i - VI - III - VII, two bars each
+    chord = lambda r: "@i:power %s:4 @i:chug %s:2 %s:2 @i:power %s:8" % (r, r, r, r)
+    t_g = J(*[chord(r) for r in "C2 C2 G#1 G#1 D#2 D#2 A#1 A#1".split()])
+    t_b = eighths("C1 C1 G#1 G#1 D#1 D#1 A#1 A#1")
+    t_d = drums("crashk", "beat", "beat", "beat", "crashk", "beat", "beat", "fill")
+    t_l = J("@i:lead @vib:12,14,20", "G4:8 C5:4 D#5:4", "D5:8 C5:4 G4:4", "G#4:12 G4:2 F4:2", "G4:16",
+            "D#5:8 G5:4 A#5:4", "G#5:8 G5:4 F5:4", "D5:4 D#5:4 F5:4 D5:4", "B4:8 D5:8")
+    t_c = "@i:choir @v:110 C4:32 C4:32 D#4:32 D4:32"
+    # breakdown (8 bars): half time, the organ sings the motif, the bells toll
+    b_d = drums("half", "half", "halfb", "half", "half", "half", "halfb", "fill")
+    b_g = "@i:power C2:16 r:16 C#2:16 r:16 C2:16 r:16 G1:16 F1:16"
+    b_b = "C1:16 r:16 C#1:16 r:16 C1:16 r:16 G1:16 F1:16"
+    b_l = "@i:organ @vib:4,8,30 C5:16 C#5:16 G5:16 F5:16 C5:16 C#5:16 G4:32"
+    b_c = J("@i:bell", x("C5:8 r:8 G4:8 r:8", 4))
+    # return (8 bars): the riff over double kick, a lead through the harmonic minor
+    r_d = drums("dbl", "dbl", "dbl", "dbl2", "dbl", "dbl", "blast", "fill")
+    r_g, r_b = J(riff_g, riff_g), J(riff_b, riff_b)
+    r_l = J("@i:lead @vib:16,16,10", run("C5", "D#5", "G5", "C6", "G5", "D#5", "C5", "D#5"), "G5:8",
+            "G#5:4 G5:4 F5:8", run("C6", "B5", "G#5", "G5", "F5", "D#5", "D5", "C5"), "D5:8",
+            "D#5:4 D5:4 C5:8", run("G5", "G#5", "B5", "C6", "D6", "D#6", "D6", "C6"), "B5:8",
+            "C6:4 G#5:4 G5:4 F5:4", "D#5:2 F5:2 G5:2 B5:2 D6:8", "C6:16")
+    r_c = "@i:organ C4:32 G#3:32 F3:32 G3:32"
+    ch = [
+        (J(i_d, "@loop", m_d, t_d, b_d, r_d), 0),
+        (J("@i:bass", i_b, "@loop", m_b, t_b, b_b, r_b), 0),
+        (J(i_g, "@loop", m_g, t_g, b_g, r_g), 1),
+        (J("@e:1", i_l, "@loop", m_l, t_l, b_l, r_l), 2),
+        (J("@e:1", i_c, "@loop", m_c, t_c, b_c, r_c), 3),
+    ]
+    PARTS["cathedral"] = (25, [t_d, t_b, t_g, t_l, t_c], pats, "lead")
+    return song(25, ch, pats, echo=30)
+
+_cathedral = cathedral()
+
 # ================================================================== BJORN HALVORSEN
 # 136 BPM, A minor with the Dorian sixth (F#): Viking melodic death metal.  Signature: a war
 # horn (low brass, A - E) and a galloping riff under a chanted choir.  Horn call over war
@@ -953,7 +1016,7 @@ add("end_lose", end_lose())
 # a medley at each theme's own tempo: the main menu's hook, The Pit, Jack, Luna, Nalin, Vera,
 # Diego, Min-jae; then the motif resolved in E major with the full band.
 def credits():
-    order = ["menu", "pit", "caldera", "jack", "luna", "nalin", "vera", "diego", "minjae", "bjorn", "akari"]
+    order = ["menu", "pit", "caldera", "cathedral", "jack", "luna", "nalin", "vera", "diego", "minjae", "bjorn", "akari"]
     import re as _re
     pats, chans = {}, [[] for _ in range(5)]
     for k in order:
@@ -977,6 +1040,7 @@ add("credits", credits())
 add("caldera", _caldera)            # (after the credits: the earlier songs keep their ids)
 add("bjorn", _bjorn)
 add("akari", _akari)
+add("cathedral", _cathedral)
 
 # ================================================================== STINGERS (3 voices, over the ducked song)
 # a fighter's intro: the first phrase of their theme on its signature sound; their victory: the
@@ -1003,7 +1067,7 @@ STINGERS["final_round"] = sting(20, ["@i:orch E3:4 F3:4 r:8", "@i:power E2:4 F2:
 STINGERS["game_over"] = sting(30, ["@e:1 @i:choir @vib:6,10,20 A4:8 B4:8 F4:8 E4:16", "@i:pad A3:8 B3:8 F3:8 E3:16", "@i:power r:24 E2:16"])
 
 # ------------------------------------------------------------------ sound test names (OPTIONS)
-TITLES = {"menu": "MAIN MENU", "select": "SELECT", "pit": "THE PIT", "caldera": "THE CALDERA", "diego": "DIEGO SANTOS", "jack": "JACK MERCER",
+TITLES = {"menu": "MAIN MENU", "select": "SELECT", "pit": "THE PIT", "caldera": "THE CALDERA", "cathedral": "THE CATHEDRAL", "diego": "DIEGO SANTOS", "jack": "JACK MERCER",
           "vera": "VERA VOLKOVA", "luna": "LUNA REYES", "nalin": "NALIN SORAYA", "minjae": "MIN-JAE PARK", "bjorn": "BJORN HALVORSEN", "akari": "AKARI KENJI",
           "boss": "THE SOVEREIGN", "tourn_intro": "TOURNAMENT", "results": "RESULTS", "end_win": "VICTORY",
           "end_lose": "DEFEAT", "credits": "CREDITS",
@@ -1017,5 +1081,5 @@ TITLES = {"menu": "MAIN MENU", "select": "SELECT", "pit": "THE PIT", "caldera": 
 # ------------------------------------------------------------------ what plays where
 CONTEXT_SONG = {"MENU": "menu", "SELECT": "select", "TOURN_INTRO": "tourn_intro", "RESULTS": "results", "BOSS": "boss",
                 "END_WIN": "end_win", "END_LOSE": "end_lose", "CREDITS": "credits"}
-ARENA_THEME = ["pit", "caldera"]
+ARENA_THEME = ["pit", "caldera", "cathedral"]
 DEFAULT_MUSIC = dict(theme="pit", intro="final_round", win="perfect")
