@@ -160,11 +160,14 @@ Standing still she never quite is still: her head makes tiny, exact adjustments 
 then a blade emitter cycles. A plasma blade projects from each forearm housing past the fist, red light
 with a white-hot core; the blades deploy one at a time or both together and retract after every cut.
 
-Her rhythm alternates precision and force: fast, exact blade work (Deploy Slash, Return Cut, Twin Cut,
-Extended Thrust - thrusters drive her forward the length of the arm - Low Blade Sweep, Spinning Sweep,
-Rising Blades, a Blade Parry) broken by sudden hydraulic blows, each wound up with a visible hitch and
-released all at once (Piston Jab, Hydraulic Cross, the knockback Piston Fist, the Piston Uppercut launcher,
-Piston Gut, Piston Kick, Axe Kick, Ram Drive).
+Her rhythm alternates precision and force: fast, exact blade work (Deploy Slash, Twin Cut, Extended
+Thrust - thrusters drive her forward the length of the arm - Low Blade Sweep, Spinning Sweep, Rising Blades,
+a Blade Parry) broken by sudden hydraulic blows, each wound up with a visible hitch and released all at once
+(Piston Jab, the knockback Piston Fist, the Piston Uppercut launcher, Piston Gut, Piston Kick, Axe Kick).
+Her combos run on two linkers, one of each kind: **Blade Cascade (-> B)**, far blade, near blade, both
+crossed, and **Piston Barrage (-> Y)**, lead, rear, lead pistons - between auto-doubles on all four buttons,
+e.g. Y, Y, -> B, X, -> Y, B, -> B, A, -> Y ... then an ender (Piston Uppercut, Rising Blades, Piston Fist,
+Low Blade Sweep).
 
 - **System Override (<- A):** she locks rigid, arms spread, and the energy floods through her: her whole
   body glows red, pulsing. For about 7 seconds her animations run a third faster, her dashes a quarter

@@ -328,22 +328,21 @@ strikes a victory pose.  Any normal hit just knocks them out.
 | Move | Input | Hits | Notes |
 |---|---|---|---|
 | Deploy Slash | Y | high |  |
-| Return Cut | after Deploy Slash: Y | high |  |
-| Piston Fist | after Return Cut: X / after Piston Jab: B | mid | ender: knockdown (4+ hit combo) |
+| Piston Fist | ->A / after Piston Jab: B | mid | ender: knockdown (4+ hit combo) |
 | Piston Jab | X | high |  |
-| Hydraulic Cross | after Piston Jab: X | high |  |
-| Twin Cut | after Hydraulic Cross: Y | mid |  |
+| Twin Cut | after Deploy Slash: X / after Piston Jab: Y | mid |  |
+| Blade Cascade | ->B | mid | LINKER, 3 hits |
+| Piston Barrage | ->Y | mid | LINKER, 3 hits |
 | Piston Kick | B | mid |  |
 | Axe Kick | A | high |  |
 | Extended Thrust | ->X | mid |  |
-| Ram Drive | ->A | mid | ender: knockdown (4+ hit combo) |
 | Piston Uppercut | <-X | high | ender: launcher (4+ hit combo) |
 | Rising Blades | <-Y | high | ender: launcher (4+ hit combo) |
 | Blade Parry | <-B | high |  |
 | System Override | <-A | high | SPECIAL: faster, heavier hydraulics, extra follow-ups |
 | Low Blade Sweep | Down+Y | low | knockdown |
 | Piston Gut | Down+X | mid |  |
-| Spinning Sweep | Down+A / Down+B | low | knockdown |
+| Spinning Sweep | Down+A | low | knockdown |
 | Compression Slam | L | throw | throw (unblockable, close) |
 | Piston Breaker | ->L | throw | throw (unblockable, close) |
 | Overload Strike | after Piston Fist: X | high | during System Override only; ender: launcher (4+ hit combo) |
@@ -352,6 +351,7 @@ strikes a victory pose.  Any normal hit just knocks them out.
 | Double Slash | Auto-double: Y | high | auto-double, 2 hits |
 | Double Jab | Auto-double: X | high | auto-double, 2 hits |
 | Double Kick | Auto-double: B | mid | auto-double, 2 hits |
+| Double Axe Kick | Auto-double: A | high | auto-double, 2 hits |
 | Aerial Cut | Air Y | mid |  |
 | Diving Piston | Air X | mid |  |
 | Aerial Kick | Air B / Air A | mid |  |
