@@ -142,6 +142,8 @@ def build(F):
     tc0 = bl(arm(arm(at(lean=-4), "f", 30, 90, bend=60), "n", 24, 88, z=12, bend=60), 1.0, 40, 40)
     tc1 = bl(arm(arm(at(lean=14, px=4), "f", 44, 52, bend=10), "n", 40, 50, z=10, bend=10), 1.0, -20, -20)
     KV["twincut"] = keys((2, tc0), (2, tc1), (2, tc1), (9, bl(ST, 0.0)))
+    # BLADE CASCADE (linker): the far blade across, the near one back, then both crossed through
+    KV["cascade"] = keys((1, ds0), (2, ds1), (1, rc0), (2, rc1), (1, tc0), (2, tc1), (8, bl(ST, 0.0)))
     # EXTENDED THRUST: the signature - thrusters in her back fire, she shoots forward the length
     # of the arm and the far blade drives straight through
     et0 = bl(arm(at(py=-6, lean=10, twist=-10, nkn=40, fkn=50), "f", 14, 70, bend=100), 0.3, AWAY, 0)
@@ -173,6 +175,9 @@ def build(F):
     hc0 = arm(at(twist=-20, lean=-4), "n", 0, 72, z=12, bend=120)
     hc1 = arm(at(twist=30, lean=8, px=4, spin=10), "n", 48, 72, z=6, bend=0)
     KV["cross"] = keys((3, hc0), (1, hc1), (3, hc1), (8, ST))
+    # PISTON BARRAGE (linker): lead piston, rear piston, lead again - each one snapped out
+    # straight and back, exact and even
+    KV["barrage"] = keys((1, pj0), (2, pj1), (1, hc0), (2, hc1), (1, pj0), (2, pj1), (8, ST))
     # PISTON FIST: the heavy one - a held windup, the arm drawn right back, then a straight
     # piston punch that knocks them across the arena; the blades flick in for it
     pf0 = bl(arm(at(twist=-30, lean=-8, px=-2, nkn=20), "n", -10, 70, z=12, bend=110), 0.0)
@@ -311,22 +316,23 @@ def build(F):
     FOOT = (8, 8, 8, 8)
     moves = [
         M("slash",     "Y",               KV["slash"],     19, 0,  6, 0,  3, 3, "DEPLOY SLASH", box=BLADE, blade=True),
-        M("rcut",      "slash>Y",         KV["rcut"],      18, 0,  8, 0,  1, 3, "RETURN CUT", box=BLADE, blade=True),
-        M("pfist",     "rcut>X jab>B",    KV["pfist"],      6, 1, 15, 1, -8, 8, "PISTON FIST", box=FIST),
+        M("pfist",     "fA jab>B",        KV["pfist"],      6, 1, 15, 1, -8, 8, "PISTON FIST", box=FIST),
         M("jab",       "X",               KV["jab"],        9, 0,  5, 0,  3, 2, "PISTON JAB", box=FIST),
-        M("cross",     "jab>X",           KV["cross"],      6, 0, 10, 0, -1, 4, "HYDRAULIC CROSS", box=FIST),
-        M("twincut",   "cross>Y",         KV["twincut"],   19, 1, 12, 0, -4, 5, "TWIN CUT", box=BLADE, blade=True, hits=[1, 2], joints=[19, 18]),
+        M("twincut",   "slash>X jab>Y",   KV["twincut"],   19, 1, 12, 0, -4, 5, "TWIN CUT", box=BLADE, blade=True, hits=[1, 2], joints=[19, 18]),
+        M("cascade",   "fB",              KV["cascade"],   19, 1,  5, 0, -2, 4, "BLADE CASCADE", box=BLADE, blade=True, kind=F.KIND_LINK,
+          hits=[1, 3, 5], joints=[19, 18, 19]),
+        M("barrage",   "fY",              KV["barrage"],    9, 1,  5, 0, -2, 3, "PISTON BARRAGE", box=FIST, kind=F.KIND_LINK,
+          hits=[1, 3, 5], joints=[9, 6, 9]),
         M("kick",      "B",               KV["kick"],      15, 1,  9, 0, -2, 3, "PISTON KICK", box=FOOT),
         M("axe",       "A",               KV["axe"],       15, 0, 11, 0, -5, 3, "AXE KICK", box=FOOT),
         M("thrust",    "fX",              KV["thrust"],    19, 1, 14, 0, -10, 18, "EXTENDED THRUST", box=BLADE, blade=True),
-        M("ram",       "fA",              KV["ram"],        9, 1, 13, 1, -8, 18, "RAM DRIVE", box=(10, 10, 12, 12)),
         M("upper",     "bX",              KV["upper"],      6, 0, 13, 2, -12, 2, "PISTON UPPERCUT", box=(8, 8, 8, 14)),
         M("rising",    "bY",              KV["rising"],    19, 0, 12, 2, -12, 2, "RISING BLADES", box=(12, 8, 8, 14), blade=True, hits=[1, 2], joints=[19, 18]),
         M("parry",     "bB",              KV["parry"],     19, 0, 10, 0, -6, 2, "BLADE PARRY", box=BLADE, blade=True, parry=True),
         M("override",  "bA",              KV["override"],   0, 0,  0, 0, -20, 0, "SYSTEM OVERRIDE"),
         M("sweep",     "dY",              KV["sweep"],     19, 2,  9, 3, -10, 4, "LOW BLADE SWEEP", box=(14, 8, 6, 6), blade=True),
         M("gut",       "dX",              KV["gut"],        6, 1, 10, 0, -3, 3, "PISTON GUT", box=FIST),
-        M("spin",      "dA dB",           KV["spin"],      19, 2, 11, 3, -12, 0, "SPINNING SWEEP", box=(16, 10, 6, 6), blade=True, hits=[1, 2], joints=[19, 18]),
+        M("spin",      "dA",              KV["spin"],      19, 2, 11, 3, -12, 0, "SPINNING SWEEP", box=(16, 10, 6, 6), blade=True, hits=[1, 2], joints=[19, 18]),
         M("slam",      "L",               KV["slam"],       9, 9, 20, 1, 0, 0, "COMPRESSION SLAM"),
         M("breaker",   "fL",              KV["breaker"],    9, 9, 22, 1, 0, 6, "PISTON BREAKER"),
         # System Override follow-ups: only in the override input table (ovr)
@@ -338,6 +344,7 @@ def build(F):
         F.AD("Y", KV["slash"],  19, 0, 4, "DOUBLE SLASH", box=BLADE, blade=True),
         F.AD("X", KV["jab"],     9, 0, 3, "DOUBLE JAB", box=FIST),
         F.AD("B", KV["kick"],   15, 1, 6, "DOUBLE KICK", box=FOOT),
+        F.AD("A", KV["axe"],    15, 0, 7, "DOUBLE AXE KICK", box=FOOT),
         # air
         M("jcut",      "jY",              KV["jcut"],      19, 1, 11, 0, 0, 0, "AERIAL CUT", box=BLADE, blade=True),
         M("jpiston",   "jX",              KV["jpiston"],    9, 1, 12, 0, 0, 0, "DIVING PISTON", box=FIST),
@@ -353,7 +360,7 @@ def build(F):
     by["breaker"]["grab"] = dict(vkeys=v_pb, impacts=[1, 3, 5])
     by["override"]["override"] = True
     for nm in ("overload", "burst", "flash"): by[nm]["ovr"] = True
-    for nm in ("pfist", "cross", "upper", "gut", "ram", "kick", "axe", "overload", "jpiston", "slam", "breaker"):
+    for nm in ("pfist", "barrage", "upper", "gut", "kick", "axe", "overload", "jpiston", "slam", "breaker"):
         by[nm]["hydraulic"] = True
     for m in moves:
         if "grab" in m: assert len(m["grab"]["vkeys"]) == len(m["keys"]) - 1, m["name"]
