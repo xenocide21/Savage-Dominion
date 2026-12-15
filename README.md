@@ -6,7 +6,7 @@
 
 ![menu, fight and Fatality](preview/screens.png)
 
-- **In development.** Ten of the twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park, Diego Santos, Bjorn Halvorsen, Akari Kenji, Kato and Vark). Six arenas so far, **The Pit**, **The Caldera**, **The Cathedral**, **The Laboratory**, **The Foundry** and **The Rooftop**.
+- **In development.** Eleven of the twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park, Diego Santos, Bjorn Halvorsen, Akari Kenji, Kato, Vark and AEGIS-09). Six arenas so far, **The Pit**, **The Caldera**, **The Cathedral**, **The Laboratory**, **The Foundry** and **The Rooftop**.
 - **Mature content:** every hit draws blood, and matches end in on-screen Fatalities.
 - Concept and direction by Xenocide21. Code, art, sound and documents written with
   [Claude](https://claude.ai), an AI model made by Anthropic.
@@ -152,6 +152,34 @@ Kato is still the fastest fighter.
 
 ![Vark's Hunter's Ambush](preview/vark_ambush.gif)
 
+### The Machine
+
+AEGIS-09 is a purpose-built combat android: slim, upright and almost human at rest, with long silver-white
+hair, a white synthetic shell over black mechanics, red optical sensors, a red core and energy channels.
+Standing still she never quite is still: her head makes tiny, exact adjustments between holds and now and
+then a blade emitter cycles. A plasma blade projects from each forearm housing past the fist, red light
+with a white-hot core; the blades deploy one at a time or both together and retract after every cut.
+
+Her rhythm alternates precision and force: fast, exact blade work (Deploy Slash, Return Cut, Twin Cut,
+Extended Thrust - thrusters drive her forward the length of the arm - Low Blade Sweep, Spinning Sweep,
+Rising Blades, a Blade Parry) broken by sudden hydraulic blows, each wound up with a visible hitch and
+released all at once (Piston Jab, Hydraulic Cross, the knockback Piston Fist, the Piston Uppercut launcher,
+Piston Gut, Piston Kick, Axe Kick, Ram Drive).
+
+- **System Override (<- A):** she locks rigid, arms spread, and the energy floods through her: her whole
+  body glows red, pulsing. For about 7 seconds her animations run a third faster, her dashes a quarter
+  faster, hydraulic blows do 1.5x damage and blade work 1.2x, and three strings gain follow-ups: Overload
+  Strike after the Piston Fist, Burst Cuts after the Extended Thrust, Flash Rise after the Low Blade Sweep.
+  Then she vents for 2 seconds (grey and dimmed; blows on her do 1.25x) and needs 10 more before she can
+  override again. Getting hit during the activation cancels it.
+- **Grapples:** Compression Slam (L: lifts them by the throat at arm's length and slams them down), Piston
+  Breaker (-> L: two piston knees to the body, then over her hip).
+- **CPU:** parries a read attack, uppercuts jumpers, thrusts into a whiffed move, and overrides.
+
+![AEGIS-09](preview/aegis_model.png)
+
+![AEGIS-09's System Override](preview/aegis_override.gif)
+
 ### The Iron Lotus
 
 Akari carries a sai in each fist. The rear one usually lies reversed along her forearm, blocking and backing up
@@ -233,6 +261,13 @@ Vark's:
 | Savage Hurl | L | Claws hooked into the shoulders, he heaves them up over his head and hurls them down behind him |
 | Predator's Feast | -> L | A lunge: the claws catch the shoulders, the blades rake the chest twice, the jaws close on the neck and he throws them down |
 
+AEGIS-09's:
+
+| Grapple | Input | What happens |
+|---|---|---|
+| Compression Slam | L | The hydraulic hand closes on the throat and lifts them off the floor at arm's length, holds, and slams them down |
+| Piston Breaker | -> L | Both shoulders seized; two piston knees to the body; thrown away over her hip |
+
 ### Blood
 
 Every hit draws blood from where it lands: the head, chest or legs depending on the attack height. Heavy hits
@@ -254,6 +289,7 @@ hit just knocks them out.
 | Diego Santos | Steel Chair Decapitation | -> <- -> X | A headbutt drops them to their knees. He steps back, opens his hand and the steel chair is in it; he winds it back over his shoulder and swings the edge of the seat through the neck. The head flies off and rolls away across the floor, the neck fountains straight up, the body sags back and goes over. The chair drops from his hand and is gone; he raises both arms over them |
 | Akari Kenji | Final Judgment | -> <- -> X | She lets them rise and gives them one last attack. The crossed sai catch it and turn it aside; the Iron Fist folds them, the roundhouse drops them to their knees. Both sai turn point-down in her raised fists and come down together above the collarbones; blood sprays up and the body pitches forward. She draws them out and bows |
 | Kato | Phantom's Last Dance | <- -> <- Y | He sets the weight circling over his head and throws it; the chain wraps the throat and he hauls them in, choking, cutting with the kama from one side and the other until they drop to their knees. He sets the kama's point behind the neck and reaps it through; the head comes away |
+| AEGIS-09 | Termination Protocol | -> Down -> X | The blades slide out with a precise head tilt. One glide in, the hydraulic hand on the throat, piston blows to the body, a blade through it; then she takes them apart where they stand: the near arm off at the shoulder, the far arm, a low cut through both hips drops the trunk while the legs stand a moment and topple, and last the head off the fallen trunk. She retracts the blades and turns her head a few exact degrees toward the pieces |
 | Vark | Predator's Dominion | Down -> Down Y | He circles low on all fours, the blades sliding out, then springs onto them and drives them to their knees. The blades rake them through, he takes the head in both claws, and he bites it off: the jaws close with a crunch, he wrenches back and the head is gone, blood fountaining from the neck. He rears up to his full height and roars |
 | Bjorn Halvorsen | Skull Splitter | Down Down <- X | A boot to the gut drops them to their knees. He pulls the axe from his belt, raises it high over his head and brings it straight down through the skull; blood fountains up and the body topples forward. He raises the axe in triumph |
 | Min-jae Park | The Last Lesson | <- <- -> X | He steps back, draws and gives them one last chance. They charge; a flick of the sword knocks the blow aside, one thrust to the throat and time stands still, the blood hanging in the air. He draws the sword out, they fall, and he bows to them before sheathing it |
@@ -265,6 +301,8 @@ hit just knocks them out.
 ![Kato's Phantom's Last Dance](preview/kato_fatality.gif)
 
 ![Vark's Predator's Dominion](preview/vark_fatality.gif)
+
+![AEGIS-09's Termination Protocol](preview/aegis_fatality.gif)
 
 ## Arenas
 
@@ -314,7 +352,7 @@ style and a permanent signature weapon.
 | **Nalin Soraya, The Eight Limbs** | Muay Thai | Reinforced forearm guards | Done: model, move set with guard-loaded elbows, Fatality |
 | **Kato, The Phantom** | Ninjutsu | Kusarigama | Done: the kama in his fist, the chain and weight thrown out to two arms' length, Shadow Step dashes that slip attacks, the fastest and most fragile fighter, Chain Strangle, Phantom's Last Dance Fatality, his own voice, a ninja metal theme |
 | **Vark, The Apex Predator** | Primal combat | Bone blades from his own body | Done: an alien hunter with a tail, blades that slide out of his forearms, claws, bites and all-fours movement, Hunter's Ambush (vanish, drop in behind) and a 1.25x bonus for rear hits, Savage Hurl and Predator's Feast, Predator's Dominion Fatality, a growl for a voice, an alien industrial theme |
-| AEGIS-09 | Android | Integrated plasma blade | To build |
+| **AEGIS-09, The Machine** | Mechanical combat system | Integrated plasma blades | Done: a combat android, almost human at rest; independent plasma blades, hydraulic blows, System Override (a palette-glow power state with speed, damage and extra follow-ups, a vent and a recharge), Compression Slam and Piston Breaker, the dismembering Termination Protocol, a synthetic voice, a machine-metal theme |
 | **Min-jae Park, The Last Lesson** | Taekwondo and Korean Gumdo | Hwando (Korean sword) | Done: model, kick-based move set with the sword drawn and sheathed in his moves, a parrying sword counter, Fatality |
 | Malachi | | Executioner's flail | To build |
 | The Sovereign (boss) | | Dominion Greatblade | To build |

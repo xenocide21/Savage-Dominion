@@ -1,0 +1,19 @@
+# AEGIS-09: System Override (<- A) then the Extended Thrust and Y: Burst Cuts, a follow-up only the override's input table has
+220 222 S
+280 280 S
+320 320 S
+340 342 D
+350 352 R
+358 360 R
+364 366 R
+376 378 a
+540 556 R
+poke 560 gmode 1
+poke 541 p2Human 1
+poke 560 gmode 1
+540 550 R
+600 604 L
+602 604 a
+660 666 R
+664 666 x
+684 686 y

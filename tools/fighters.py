@@ -145,7 +145,7 @@ def gun_joints(ch, p, J):
         g = max(0.0, min(1.0, p.get("gun", 0.0)))
         out = []
         for el, hn, key in ((J[5], J[6], "gunrot"), (J[8], J[9], "gunrot2")):
-            if g <= 0.0: out.append(hn); continue
+            if g <= 0.0 or abs(p.get(key, 0.0)) >= 160.0: out.append(hn); continue   # (turned right back: that one stays in)
             fx, fy = hn[0] - el[0], hn[1] - el[1]; fl = math.hypot(fx, fy)
             if fl < 1e-6: fx, fy, fl = 1.0, 0.0, 1.0
             fx, fy = fx / fl, fy / fl
@@ -600,13 +600,52 @@ fighter(name="VARK", music=dict(theme="vark", intro="vark_intro", win="vark_win"
         tactics=dict(counter="bA", antiair="bX", punish="fX", press=True),   # the CPU: vanishes from a read attack (Hunter's Ambush), rakes jumpers, lunges into a whiff
         speed=1.08, power=1.12, weight=1.2)
 
+# AEGIS-09, THE MACHINE: a purpose-built combat android.  Almost human at rest - slim, upright,
+# elegant, long silver-white hair - and frighteningly mechanical once she moves.  A white
+# synthetic shell over black mechanics, red optical sensors, a red core and energy channels;
+# heavy forearm housings that project a plasma blade each past the fist (gun_joints "blades",
+# like Vark's: "gun" 0 retracted .. 1 out).  Her hair hangs from joints 16-17 (style vtail).
+fighter(name="AEGIS-09", hud="AEGIS", music=dict(theme="aegis", intro="aegis_intro", win="aegis_win"),
+        info=dict(full="AEGIS-09", origin="PROTOTYPE LAB", style="COMBAT SYSTEM", weapon="PLASMA BLADES",
+                  bio="THE MACHINE.|NO LIMITS.|NO MISTAKES."),
+        caption="ANDROID", styleName="Mechanical Combat", mats=dict(top=0, hip=0, thigh=0, shin=0, feet=0, uarm=2, farm=0, hand=2), male=False,
+        body=dict(leg=24.4, ankle=2.8, footl=7.4, torso=22.0, neck=5.2, headr=7.0, shw=9.0, hipw=6.2, uarm=14.0, farm=13.2, chestr=8.4, headsz=7.4, hipr=8.4, waist=5.4),
+        colors=[((140, 140, 150), (216, 216, 222), (252, 252, 255)),   # the white synthetic shell (and her face)
+                ((92, 96, 130), (164, 170, 206), (226, 232, 252)),    # silver-white hair, cool and lavender against the white shell
+                ((12, 12, 16), (34, 36, 44), (84, 88, 104)),           # the black mechanics: joints, waist, neck, hands
+                ((112, 8, 14), (226, 30, 40), (255, 150, 136))],       # red light: optics, core, channels, the plasma blades
+        alt=[((40, 42, 50), (78, 82, 94), (138, 144, 160)),            # mirror match: a gunmetal shell
+             ((18, 18, 22), (40, 40, 48), (90, 92, 104)),              # ... black hair
+             ((12, 12, 16), (34, 36, 44), (84, 88, 104)),
+             ((8, 70, 110), (30, 170, 230), (170, 240, 255))],         # ... and cyan light
+        extra=[(3, (-5.0, 0.0, -1.0)), (3, (-8.0, -28.0, -1.0)), (0, (0, 0, 0)), (0, (0, 0, 0))],   # the hair: behind the head, its ends down her back
+        gun=dict(blades=True, barrel=18.0),
+        # System Override (inter.s ovr*): the energy flaring through her - two alternating glows,
+        # then the vent after it.  Each (player 1, mirror match), ramps as colors.
+        ovrpal=[([((176, 120, 128), (240, 196, 202), (255, 238, 236)), ((120, 92, 120), (196, 160, 190), (246, 222, 236)),
+                  ((60, 6, 10), (120, 16, 22), (220, 56, 56)), ((200, 30, 30), (255, 96, 80), (255, 230, 214))],
+                 [((60, 70, 90), (98, 120, 150), (160, 200, 230)), ((24, 30, 40), (50, 60, 80), (110, 140, 170)),
+                  ((6, 40, 60), (16, 90, 120), (60, 190, 230)), ((30, 170, 220), (110, 230, 255), (220, 252, 255))]),
+                ([((190, 110, 116), (250, 182, 186), (255, 232, 228)), ((134, 90, 116), (210, 156, 184), (252, 220, 232)),
+                  ((84, 8, 12), (160, 20, 26), (250, 80, 70)), ((240, 60, 50), (255, 140, 120), (255, 250, 240))],
+                 [((70, 84, 106), (110, 140, 170), (180, 220, 245)), ((28, 34, 46), (60, 72, 96), (130, 160, 190)),
+                  ((8, 56, 80), (20, 120, 160), (90, 220, 250)), ((60, 200, 240), (150, 245, 255), (240, 255, 255))]),
+                ([((108, 108, 116), (170, 170, 176), (214, 214, 220)), ((80, 82, 104), (140, 144, 172), (196, 200, 220)),
+                  ((12, 12, 16), (34, 36, 44), (84, 88, 104)), ((60, 10, 12), (100, 22, 26), (150, 64, 64))],
+                 [((32, 34, 40), (62, 66, 76), (110, 116, 130)), ((16, 16, 20), (36, 36, 44), (80, 82, 94)),
+                  ((12, 12, 16), (34, 36, 44), (84, 88, 104)), ((8, 40, 60), (20, 80, 110), (70, 130, 160))])],
+        style=dict(hair="vtail", acc="blades"),
+        radius=19,
+        stance=pose(py=-3, spin=-34, twist=-6, lean=4, head=-2, fsh=72, fel=64, fsr=8, nsh=30, nel=108, nsr=10,
+                    nhp=-10, nkn=10, fhp=20, fkn=22, nan=4, gunrot=170, gunrot2=170),   # (the blades in: turned right back)   # upright and still: the lead arm out, the rear guarding the body
+        tactics=dict(counter="bB", antiair="bX", punish="fX", press=False),   # the CPU: parries a read attack, uppercuts jumpers, thrusts into a whiff
+        speed=1.04, power=1.06, weight=1.1)
+
 # ---------------------------------------------------------------- character select
 # The twelve-fighter select grid, in screen order (two rows of six).  Finished fighters
 # carry their select-screen text in fighter(info=...); the ones still to be built keep
 # theirs here until they get a fighter() entry, and show as locked "coming soon" slots.
 PLANNED = {
-    "AEGIS-09": dict(full="AEGIS-09", origin="PROTOTYPE LAB", style="COMBAT ANDROID", weapon="PLASMA BLADE",
-                     bio="A WAR MACHINE. ITS BLADE OPENS FROM ITS ARM."),
     "MALACHI": dict(full="MALACHI", origin="ANCIENT GREECE", style="PANKRATION", weapon="EXECUTION FLAIL",
                     bio="AN UNDEAD GLADIATOR. THE ARENA KEPT HIM."),
 }
@@ -724,6 +763,8 @@ def build_balls(ch):
         bl += [(6, 6, 0, 6.2, 3), (9, 9, 0, 6.2, 3), (19, 19, 0, 2.6, 2)]   # shades = small dark ball
     if a == "sidearm":                 # the pistol, wherever it is
         bl += [(18, 19, 0.5, 3.2, 2), (18, 18, 0, 2.6, 2)]
+    if a == "blades":                  # AEGIS-09: the plasma blades' tips and her hair's ends, so the
+        bl += [(18, 18, 0, 0.1, 3), (19, 19, 0, 0.1, 3), (17, 17, 0, 0.1, 1), (16, 16, 0, 0.1, 1)]   # render box takes them in (radius ~0: not drawn)
     if a == "scarf":
         bl += [(2, 19, 0.5, 3.6, 3), (19, 19, 0, 3.4, 3), (1, 1, 0, 0.1, 3)]
     return bl
@@ -1058,6 +1099,16 @@ CRUSHED = {"v_dead", "v_cleave"}
 
 DECAP = {"v_decap"}
 
+# TERMINATION PROTOCOL (AEGIS-09): cut to pieces where they stand.  The body stays on its
+# feet with its arms hanging; one by one the blades take it apart: the near arm off at the
+# shoulder, the far arm, then a cut through both hips drops the trunk while the legs stand
+# a moment and topple, and last the head comes off the fallen trunk.  Each severed piece is
+# a rigid group of joints flung clear (chop_pieces); CHOP gives the frames of the cuts.
+VICTIM["v_chop"] = [(0, "feet", dict(V_HANG, lean=6, head=12, nsh=-4, fsh=-10)),
+                    (12, "feet", dict(V_HANG, lean=2, head=6, twist=-10, nsh=-4, fsh=-10)),
+                    (90, "feet", dict(V_HANG, lean=4, head=10, twist=-6, nsh=-4, fsh=-10))]
+CHOP = dict(narm=6, farm=16, trunk=28, head=44)
+
 def decap_head(ch, J):
     """the head (and anything hung on it) leaves the body on the first frame: thrown up
     and back off the neck, spinning; it lands, bounces, and rolls away along the floor
@@ -1084,8 +1135,49 @@ def decap_head(ch, J):
         out.append(fr)
     return out
 
+def fly_piece(J, joints, f0, vx, vy, w, floor, damp=0.35):
+    """joints leave the body at frame f0 as one rigid piece: flung (vx, vy units a frame),
+    spinning w degrees a frame, falling, bouncing off the floor and coming to rest"""
+    if f0 >= len(J): return J
+    c0 = tuple(sum(J[f0][j][i] for j in joints) / len(joints) for i in range(3))
+    rel = {j: tuple(J[f0][j][i] - c0[i] for i in range(3)) for j in joints}
+    x, y, z = c0; ang = 0.0; rest = False
+    out = list(J)
+    for f in range(f0, len(J)):
+        if f > f0 and not rest:
+            vy -= 0.5; x += vx; y += vy; ang += w
+        a = math.radians(ang); ca, sa = math.cos(a), math.sin(a)
+        pts = {j: (x + rx * ca - ry * sa, y + rx * sa + ry * ca, z + rz) for j, (rx, ry, rz) in rel.items()}
+        low = min(p[1] for p in pts.values())
+        if low < floor:                                  # on the floor: lift it out, bounce, settle
+            y += floor - low
+            pts = {j: (p[0], p[1] + floor - low, p[2]) for j, p in pts.items()}
+            if vy < -1.4: vy = -vy * damp; vx *= 0.6; w *= 0.5
+            else: vy = 0.0; vx *= 0.8; w *= 0.6
+            if abs(vx) < 0.05 and abs(w) < 0.5: rest = True
+        fr = list(out[f])
+        for j, p in pts.items(): fr[j] = p
+        out[f] = fr
+    return out
+
+def chop_pieces(ch, J):
+    floor = min(j[1] for j in fk(ch, ch["stance"])) + 1.0
+    n_ex = len(ch["extra"])
+    head = [2, 3] + [16 + i for i, (a, _) in enumerate(ch["extra"]) if a == 3]
+    trunk_x = [j for j in (16, 17) if j not in head]                       # a tail, a sash: they go with the trunk
+    weap = [18, 19] if "gun" in ch else []
+    C = CHOP
+    J = fly_piece(J, [4, 5, 6] + weap, C["narm"], -2.2, 3.4, -24.0, floor)    # the near arm, at the shoulder
+    J = fly_piece(J, [7, 8, 9], C["farm"], -2.8, 2.8, 20.0, floor)            # the far arm
+    J = fly_piece(J, [0, 1] + head + trunk_x, C["trunk"], -1.5, 1.4, -11.0, floor)  # the trunk drops off the hips, back
+    J = fly_piece(J, [10, 11, 12, 20], C["trunk"] + 4, 0.8, 0.4, 9.0, floor)   # the legs stand, then topple
+    J = fly_piece(J, [13, 14, 15, 21], C["trunk"] + 7, -0.4, 0.4, -9.0, floor)
+    J = fly_piece(J, head, C["head"], -2.6, 3.8, -18.0, floor)                # and the head off the fallen trunk
+    return J
+
 def post_anim(ch, name, J):
     if name in DECAP: return decap_head(ch, J)
+    if name == "v_chop": return chop_pieces(ch, J)
     if name not in CRUSHED: return J
     out = []
     for fr in J:
@@ -1425,13 +1517,16 @@ MVF_PARRY = 8        # move flag: a sword counter: parries any strike that reach
 MVF_STEEL = 16       # move flag: a steel weapon blow (a clang when it lands)
 MVF_ARMOR = 32       # move flag: heavy armor: takes blows (damage, no reaction) up to the end of its active window
 MVF_AMBUSH = 64      # move flag: Hunter's Ambush: the move hands over to the ambush state (inter.s); the next move is its opener
+MVF_HYD = 128        # move flag: a hydraulic blow (AEGIS-09): System Override makes it much heavier (inter.s dmgScale)
 
-def move_table(ch):
-    """-> list of (button, dir, from-move or 255, move) input entries; chains first"""
+def move_table(ch, ovr=False):
+    """-> list of (button, dir, from-move or 255, move) input entries; chains first.
+    Moves marked ovr (System Override follow-ups) only go in the ovr=True table"""
     ms = moves_for(ch)
     ids = {m["name"]: i for i, m in enumerate(ms)}
     chains, plain = [], []
     for i, m in enumerate(ms):
+        if m.get("ovr") and not ovr: continue
         for inp in m["inputs"]:
             if ">" in inp:
                 fr, bt = inp.split(">")
@@ -1490,12 +1585,25 @@ def roster_tables():
     table("finSeqTab", [".byte %d, %d, %d, %d" % (hi >> 8, hi & 255, lo >> 8, lo & 255) for lo, hi in seqs])
     table("styleTab", [".word .loword(%s_caption)" % c for c in labels])
     table("radTab", [".byte %d" % ch.get("radius", 18) for ch in ROSTER])
+    out.append('.segment "BANK3"')
+    table("inTabO", [".word .loword(%s_ovrin)" % c for c in labels])                   # the inputs under System Override
+    ovr = []
+    for ch in ROSTER:
+        ms = moves_for(ch)
+        ovr.append(next((i for i, m in enumerate(ms) if m.get("override")), 255))
+    table("ovrTab", [".byte %d" % v for v in ovr])                                     # the System Override move, or 255
+    masks = []
+    for ch in ROSTER:
+        mk = sum(1 << i for i, m in enumerate(moves_for(ch)) if m.get("ovr"))
+        masks.append(".word %d, %d" % (mk & 0xFFFF, mk >> 16))
+    table("ovrMask", masks)                                                            # its follow-ups: a bit per move
+    out.append('.segment "RODATA"')
     table("rageTab", [".byte %d" % (1 if ch.get("rage") else 0) for ch in ROSTER])      # berserker: rages under 1/3 HP
     table("defTab", [".byte %d" % ch.get("hide", 0) for ch in ROSTER])                  # damage taken * n / 256 (0 = all)
     import spc as _spc
     _sfx = [n for n, *_ in _spc.SFX]
     VOICE_OF = {"JACK": "VJACK", "LUNA": "VLUNA", "NALIN": "VNALIN", "VERA": "VVERA", "MIN-JAE": "VMINJAE",
-                "DIEGO": "VDIEGO", "BJORN": "VBJORN", "AKARI": "KIAI", "KATO": "VKATO", "VARK": "VVARK"}
+                "DIEGO": "VDIEGO", "BJORN": "VBJORN", "AKARI": "KIAI", "KATO": "VKATO", "VARK": "VVARK", "AEGIS-09": "VAEGIS"}
     # each fighter's voice: their first of three SFX (a cry, a yell, going down; 0 = none)
     table("voiceTab", [".byte %d" % (_sfx.index(VOICE_OF[key(ch)]) if key(ch) in VOICE_OF else 0) for ch in ROSTER])
     table("punishTab", [".byte %d" % (1 if ch.get("punish") else 0) for ch in ROSTER])  # precision: +3/8 into an opponent's recovery
@@ -1532,6 +1640,8 @@ import anim_kato
 ANIMS_BY["KATO"], MOVESETS["KATO"], _ = anim_kato.build(sys.modules[__name__])
 import anim_vark
 ANIMS_BY["VARK"], MOVESETS["VARK"], _ = anim_vark.build(sys.modules[__name__])
+import anim_aegis
+ANIMS_BY["AEGIS-09"], MOVESETS["AEGIS-09"], _ = anim_aegis.build(sys.modules[__name__])
 for _c in ROSTER:
     for _m in MOVESETS.get(key(_c), []):
         if "grab" in _m: GRABS["g_" + _m["name"]] = (_c["name"], _m["name"])
@@ -1635,6 +1745,19 @@ FINISHERS["VARK"] = dict(title="PREDATOR'S DOMINION", seq="D F D Y", steps=[("na
                     [("vhit", "v_kneel"), ("pose", "fat_grip", 22), ("sfx", "VVARKHV"),
                      ("pose", "fat_bite", 8), ("sfx", "HITHV"), ("vdeath", "v_decap"), ("vjoint", 2), ("freeze", 16), ("spray", 2), ("song", 0),
                      ("fanim", "fat_bite", 40, 2), ("wait", 20), ("sfx", "ROAR"), ("dim", 4, 90), ("pose", "fat_roar", 110), ("ko",)])
+# TERMINATION PROTOCOL: the blades slide out and she tilts her head - precisely - at the beaten
+# fighter.  One glide in; the hydraulic hand locks on the throat; piston blows to the body;
+# then she lets go and takes them apart where they stand: the near arm off at the shoulder,
+# the far arm, both legs through the hips - the trunk drops and the legs topple - and last
+# the head off the fallen trunk (v_chop).  She retracts the blades and turns her head a few
+# exact degrees toward the pieces.
+FINISHERS["AEGIS-09"] = dict(title="TERMINATION PROTOCOL", seq="F D F X", steps=[("name",), ("dim", 7, 60),
+                     ("kback", 36), ("pose", "fat_deploy", 34), ("sfx", "DRAW"),
+                     ("pose", "fat_seize", 8), ("sfx", "BLOCK"), ("vhit", "v_snared"), ("vpush", 14), ("wait", 6)] +
+                    flurry(["gut", "pfist"], 10, 4) +
+                    [("vhit", "v_snared"), ("pose", "fat_impale", 10), ("sfx", "SLASH"), ("vhit", "v_gut"), ("spray", 1), ("wait", 10),
+                     ("vdeath", "v_chop"), ("vjoint", 4), ("spray", 2), ("song", 0),
+                     ("fanim", "fat_chop", 210, 0), ("wait", 20), ("ko",)])
 
 def main():
     os.makedirs(OUT, exist_ok=True); os.makedirs(PREV, exist_ok=True)
@@ -1644,7 +1767,7 @@ def main():
     assert 2 <= len(ROSTER) <= 32
     names_ = [c["name"] for c in ROSTER]
     consts = {"DEF_P1": names_.index("JACK"), "DEF_P2": names_.index("NALIN"), "SEL_N": len(SELECT_GRID), "SEL_COLS": 6, "NJOINT": NJ, "JBASE": NJ * 2, "NFIGHTER": len(ROSTER), "LADDER_LEN": len(ROSTER), "NBASEANIM": len(base),
-              "MAXMOVES": MAXMOVES, "MVF_CANCEL": MVF_CANCEL, "MVF_SHOT": MVF_SHOT, "MVF_BLADE": MVF_BLADE, "MVF_PARRY": MVF_PARRY, "MVF_STEEL": MVF_STEEL, "MVF_ARMOR": MVF_ARMOR, "MVF_AMBUSH": MVF_AMBUSH,
+              "MAXMOVES": MAXMOVES, "MVF_CANCEL": MVF_CANCEL, "MVF_SHOT": MVF_SHOT, "MVF_BLADE": MVF_BLADE, "MVF_PARRY": MVF_PARRY, "MVF_STEEL": MVF_STEEL, "MVF_ARMOR": MVF_ARMOR, "MVF_AMBUSH": MVF_AMBUSH, "MVF_HYD": MVF_HYD,
               "FRAMESZ": FRAMESZ}
     for i, n in enumerate(base): consts["AN_" + n.upper()] = i
     banks = Packer()
@@ -1709,7 +1832,7 @@ def main():
                         1 if air else 0, mv["adv"] & 0xFF, mv["step"], mv["hj"] * 3, total,
                     (MVF_CANCEL if mv["lvl"] != 9 and not air else 0) | (MVF_SHOT if mv.get("shot") else 0)
                     | (MVF_BLADE if mv.get("blade") else 0) | (MVF_PARRY if mv.get("parry") else 0)
-                    | (MVF_STEEL if mv.get("steel") else 0) | (MVF_ARMOR if mv.get("armor") else 0) | (MVF_AMBUSH if mv.get("ambush") else 0))
+                    | (MVF_STEEL if mv.get("steel") else 0) | (MVF_ARMOR if mv.get("armor") else 0) | (MVF_AMBUSH if mv.get("ambush") else 0) | (MVF_HYD if mv.get("hydraulic") else 0))
                        + tuple(v & 0xFF for v in hit_box(mv, J, a0s, a1s, air))
                        + tuple(v for w in (wins + [(0, 0)] * (3 - len(wins))) for v in w)
                        + (len(wins), mv.get("kind", 0))
@@ -1753,6 +1876,8 @@ def main():
             asm.append('    .byte %d, %d, %d, %d, %d' % (a * 2, b * 2, min(255, int(t * 256)), int(r * 4 * SCALE), m))
         p1, p2 = palettes(ch)
         asm.append('%s_pal: .word %s' % (name, ", ".join(str(c) for c in p1 + p2)))
+        for v in ch.get("ovrpal", []):                   # System Override: its palette variants, each (p1, mirror)
+            asm.append('    .word %s' % ", ".join(str(c) for c in fxpal(v[0]) + fxpal(v[1])))
         # moves: anim, active start/end, level, damage, reaction, air flag, block adv, step, hit joint*3, total,
         # flags, hitbox x0, x1, y0, y1
         asm.append('%s_move:' % name)
@@ -1765,6 +1890,13 @@ def main():
         tab = move_table(ch)
         for e in tab: asm.append('    .byte %d, %d, %d, %d' % e)
         asm.append('    .byte 0, 0, 0, 0')
+        asm.append('.export %s_ovrin' % name)
+        if any(m.get("ovr") for m in ms):                 # System Override: the table with its follow-ups
+            asm.append('%s_ovrin:' % name)
+            for e in move_table(ch, True): asm.append('    .byte %d, %d, %d, %d' % e)
+            asm.append('    .byte 0, 0, 0, 0')
+        else:
+            asm.append('%s_ovrin = %s_inputs' % (name, name))
         asm.append('.segment "RODATA"')
         ground = [(m, inp) for m in ms for inp in m["inputs"] if ">" not in inp and inp[:-1] in ("", "f", "b", "d")]
         pool = [ground[i % len(ground)] for i in range(16)]
@@ -1789,6 +1921,8 @@ def main():
             if m.get("kind") == KIND_LINK: note = "LINKER, 3 hits" + (" (low, mid, high)" if m.get("levels") == [2, 1, 0] else "")
             if m["lvl"] == 9: note = "throw (unblockable, close)"
             if m.get("shot"): note = ("pistol, medium-close range; " + note).rstrip("; ")
+            if m.get("override"): note = "SPECIAL: faster, heavier hydraulics, extra follow-ups"
+            if m.get("ovr"): note = ("during System Override only; " + note).rstrip("; ")
             if m.get("ambush"):
                 op = ms[ms.index(m) + 1]
                 note = "vanish; drop in behind (%s)" % op["label"].title()
@@ -1807,7 +1941,7 @@ def main():
         print("%-7s base %5d  moves %5d  (%d moves, %d input entries)" % (ch["name"], base_size, len(frames) - base_size, len(ms), len(tab)))
     sheet.save(os.path.join(PREV, "roster.png"))
     asm.append('.segment "RODATA"\n.export fighterNames, animLoop')
-    asm.append('fighterNames: ' + "\n".join('    .byte "%-7s"' % c["name"] for c in ROSTER))
+    asm.append('fighterNames: ' + "\n".join('    .byte "%-7s"' % c.get("hud", c["name"]) for c in ROSTER))   # (7 characters: hud= for a longer name)
     asm.append('animLoop: .byte ' + ", ".join("1" if n in LOOPING else "0" for n in base))
     # grapples: for each (grapple, victim): victim anim, frame count, up to 4 impact frames,
     # then the victim's root per frame: forward of the thrower, up (half-texels)

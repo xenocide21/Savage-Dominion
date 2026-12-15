@@ -415,6 +415,10 @@ SFX = [
     ("VKATO", "vkato", 0x0880, 84, 5), ("VKATOHV", "vkato", 0x0700, 104, 5), ("VKATOKO", "vkato", 0x0580, 100, 5),
     # Vark has no words: the growl, pitched up for a snarl, down for the heavy blows and the KO
     ("VVARK", "growl", 0x0700, 104, 5), ("VVARKHV", "growl", 0x0500, 124, 5), ("VVARKKO", "growl", 0x0380, 118, 5),
+    # AEGIS-09: Vera's voice pitched up and thinned for a synthetic one; System Override's
+    # power-up (the blade ring dropped low) and its vent (a long low hiss of the splash)
+    ("VAEGIS", "vvera", 0x0A00, 92, 5), ("VAEGISHV", "vvera", 0x0900, 108, 5), ("VAEGISKO", "vvera", 0x0700, 104, 5),
+    ("OVRUP", "blade", 0x0300, 124, 7), ("VENT", "splash", 0x0500, 96, 7),
 ]
 
 # ------------------------------------------------------------------ pitches

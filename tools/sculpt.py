@@ -1836,7 +1836,204 @@ def build_vark(ch, J, style):
     parts.append(bone_blade("bladef", 9, 19, J, bL, depth=0))
     return parts
 
-BUILDERS = {"JACK": build_jack, "VERA": build_vera, "LUNA": build_luna, "NALIN": build_nalin, "MIN-JAE": build_minjae, "DIEGO": build_diego, "BJORN": build_bjorn, "AKARI": build_akari, "KATO": build_kato, "VARK": build_vark}
+# ------------------------------------------------------------------ AEGIS-09
+# AEGIS-09, THE MACHINE - a purpose-built combat android.  At rest almost human: a slim,
+# elegant female figure, upright and still, long silver-white hair falling down her back.
+# Up close, unmistakably artificial: a white synthetic shell over black mechanics, seams
+# between the plates, an exposed black spine-and-rib section at the waist with red
+# energy channels, black joints with hydraulic pistons behind the elbows and knees, a
+# cranial unit over the ear, red optical sensors for eyes, a red core in the chest.  Her
+# forearms are heavy black-and-white housings with a red emitter strip along the top: the
+# plasma blades project out of them past the fist (gun_joints "blades", the bone running
+# 18 / 19), red light with a white-hot core.
+# Ramps: SKIN the white shell (and her face), HAIR the silver hair, A the black
+# mechanics, B the red light (eyes, core, channels, the blades).
+AEGIS = dict(
+    uarm=[(0.00, 3.9, 4.2), (0.18, 4.1, 3.8), (0.40, 3.5, 3.5), (0.60, 3.5, 3.2), (0.82, 3.0, 2.8), (1.00, 2.7, 2.7), (1.08, 2.6, 2.6)],
+    delt=(4.3, 4.5),
+    farm=[(-0.04, 3.0, 3.0), (0.14, 4.0, 3.6), (0.40, 4.2, 3.6), (0.70, 3.8, 3.2), (0.86, 3.2, 2.8)],   # the blade housings: heavier than a human forearm
+    elbow=(2.9, 3.1),
+    thigh=[(0.00, 5.2, 6.2), (0.14, 5.4, 5.8), (0.32, 5.0, 5.0), (0.56, 4.3, 4.0), (0.78, 3.5, 3.3), (0.94, 3.0, 3.0), (1.04, 3.1, 3.0)],
+    hip=(4.9, 5.6),
+    calf=[(0.00, 3.2, 3.1), (0.10, 3.2, 3.8), (0.28, 3.0, 4.2), (0.46, 2.6, 3.7), (0.66, 2.1, 2.6), (0.84, 1.9, 2.0), (1.04, 2.1, 2.2)],
+    knee=(3.3, 3.1),
+)
+
+def plasma_blade(name, a, b, J, L, depth):
+    """a plasma blade projected from the forearm housing on bone hand (a) -> tip (b),
+    authored on its full length L: a straight, slightly curved edge of red light with a
+    white-hot core, rooted in the emitter above the fist"""
+    sv = lambda j: (J[j][0], J[j][1])
+    g0, g1 = sv(a), sv(b); dx, dy = g1[0] - g0[0], g1[1] - g0[1]; dl = math.hypot(dx, dy)
+    if dl < 1e-3: dx, dy, dl = 1.0, 0.0, 1.0
+    sb = Bone(g0, (g0[0] + dx / dl * L, g0[1] + dy / dl * L))
+    S = lambda d, w: sb.along(d / L, w)
+    bp = new_part(name, a, b, sb, depth=depth)
+    glow = [S(-3.0, 4.2), S(4.0, 4.6), S(L * 0.6, 4.0), S(L * 0.9, 2.8), S(L + 1.0, 1.2), S(L * 0.8, 0.0), S(0.0, 0.4), S(-3.0, 1.0)]
+    bp.poly(B_D, glow); keep(bp)                                                       # the outer glow (no ink: light)
+    bp.poly(B_M, [S(-2.0, 3.6), S(4.0, 3.9), S(L * 0.6, 3.4), S(L * 0.9, 2.4), S(L, 1.4), S(L * 0.6, 1.4), S(-2.0, 1.6)]); keep(bp)
+    bp.poly(B_L, [S(-1.0, 3.0), S(L * 0.6, 2.8), S(L * 0.9, 2.0), S(L * 0.6, 2.2), S(-1.0, 2.2)]); keep(bp)   # the edge
+    bp.poly(WHITE, [S(0.0, 2.6), S(L * 0.55, 2.5), S(L * 0.55, 2.3), S(0.0, 2.4)]); keep(bp)                    # the white-hot core
+    return bp
+
+def build_aegis(ch, J, style):
+    B = ch["body"]
+    D = AEGIS
+    sv = lambda j: (J[j][0], J[j][1])
+    parts = []
+    SH, SH_D, SH_L = SKIN, SKIN_D, SKIN_L          # the white shell
+    MK, MK_D, MK_L = A_M, A_D, A_L                 # the black mechanics
+    RD, RD_D, RD_L = B_M, B_D, B_L                 # the red light
+
+    # ================= hair: long, straight, silver-white, down her back (joints 16-17)
+    for a_, b_, t0, t1, w0, w1, nm in ((3, 16, 0.10, 1.04, 4.6, 3.6, "hair0"), (16, 17, -0.04, 1.0, 3.6, 1.2, "hair1")):
+        hb_ = Bone(sv(a_), sv(b_))
+        hp = new_part(nm, a_, b_, hb_, depth=0)
+        st = [(t0, w0, w0), ((t0 + t1) / 2, (w0 + w1) / 2 + 0.4, (w0 + w1) / 2 + 0.4), (t1, w1, w1)]
+        hp.poly(HAIR, prof(hb_, st, t0, t1), outline=True)
+        band(hp, HAIR_D, hb_, st, t0, t1, 0.0, 0.26)
+        band(hp, HAIR_L, hb_, st, t0, t1, 0.62, 0.74); keep(hp)                           # sheen running down it, strand by strand
+        band(hp, HAIR_L, hb_, st, t0 + 0.1, t1, 0.36, 0.44); keep(hp)
+        band(hp, HAIR_D, hb_, st, t0 + 0.2, t1, 0.50, 0.54); keep(hp)
+        if nm == "hair1":                                                                  # the ends, cut straight and fine
+            hp.poly(HAIR, [hb_.along(0.96, -w1), hb_.along(1.16, -w1 * 0.6), hb_.along(1.08, 0.2), hb_.along(1.22, w1 * 0.6), hb_.along(0.96, w1)], outline=True)   # the ends, in fine points
+        parts.append(hp)
+
+    # ================= torso: the white chest shell, the exposed mechanical waist, the hip plates
+    tb = Bone(sv(0), sv(1)); L = tb.L
+    tor = new_part("torso", 0, 1, tb, depth=0)
+    T = lambda u, v: tb.along(v / L, u)
+    waist = [T(-4.6, 12.0), T(-4.0, 7.0), T(-5.4, 2.6), T(5.0, 2.6), T(4.0, 7.0), T(4.6, 12.0)]
+    tor.poly(MK, waist, outline=True)                                                     # the black mechanical waist
+    for v0 in (4.2, 6.8, 9.4):                                                             # its segments, like ribs
+        tor.poly(MK_L, [T(-3.0, v0), T(3.6, v0), T(3.4, v0 + 0.8), T(-2.8, v0 + 0.8)]); keep(tor)
+    tor.poly(RD, [T(1.0, 3.6), T(1.8, 3.6), T(1.8, 11.2), T(1.0, 11.2)]); keep(tor)       # an energy channel up the front
+    chest = [T(-8.0, 22.4), T(-8.6, 18.6), T(-6.8, 13.6), T(-4.8, 11.0), T(5.2, 11.0), T(9.2, 12.0), T(12.0, 13.8),
+             T(12.8, 16.2), T(11.8, 19.0), T(7.8, 21.6), T(3.2, 23.6), T(-2.8, 24.2), T(-7.0, 23.4)]
+    tor.poly(SH, chest, outline=True)
+    tor.poly(SH_D, [T(-8.0, 22.4), T(-8.6, 18.6), T(-6.8, 13.6), T(-4.8, 11.0), T(-3.0, 11.0), T(-4.4, 15.4), T(-5.6, 22.0)])
+    tor.poly(SH_L, [T(2.8, 17.0), T(7.2, 19.2), T(11.6, 18.6), T(12.4, 16.4), T(8.2, 15.6)]); keep(tor)          # the bust's curve lit
+    tor.poly(SH_D, [T(4.0, 11.6), T(10.0, 12.6), T(11.6, 14.0), T(4.8, 13.2)]); keep(tor)
+    tor.poly(MK, [T(-2.4, 23.6), T(3.6, 23.0), T(3.2, 20.4), T(0.4, 19.4), T(-1.6, 20.8)]); keep(tor)            # the black collar
+    tor.poly(MK_D, [T(-7.6, 17.4), T(-1.2, 16.0), T(-1.0, 15.4), T(-7.4, 16.8)]); keep(tor)                      # plate seams
+    tor.poly(MK_D, [T(0.4, 19.2), T(1.0, 12.0), T(0.4, 12.0), T(-0.2, 19.0)]); keep(tor)
+    tor.poly(RD, [T(4.6, 19.0), T(6.4, 20.2), T(7.6, 18.8), T(5.8, 17.6)]); keep(tor)                            # the core
+    tor.poly(RD_L, [T(5.4, 19.0), T(6.4, 19.6), T(6.8, 18.8), T(5.8, 18.4)]); keep(tor)
+    tor.poly(RD, [T(-7.4, 21.0), T(-6.4, 21.0), T(-5.8, 13.4), T(-6.8, 13.4)]); keep(tor)                        # a channel down the spine
+    hips = [T(-7.6, 3.0), T(-8.8, -0.8), T(-8.4, -4.4), T(-6.8, -6.8), T(-3.0, -7.4), T(3.2, -6.6), T(6.6, -4.4), T(7.8, -1.0), T(7.0, 3.0)]
+    tor.poly(SH, hips, outline=True)                                                      # the hip shell
+    tor.poly(SH_D, [T(-7.6, 3.0), T(-8.8, -0.8), T(-8.4, -4.4), T(-6.8, -6.8), T(-4.6, -7.2), T(-5.2, -1.0), T(-5.0, 3.0)])
+    tor.poly(SH_L, [T(3.6, 1.6), T(6.8, 1.0), T(6.6, -2.4), T(4.0, -1.8)]); keep(tor)
+    tor.poly(MK_D, [T(-1.0, 3.0), T(3.8, -5.6), T(3.0, -6.0), T(-1.8, 2.6)]); keep(tor)                           # a seam across it
+    parts.append(tor)
+
+    # ================= head: a calm, almost human face in white synthetic skin; red optics; the cranial unit
+    hb = Bone(sv(2), sv(3)); HL_ = hb.L
+    hd = new_part("head", 2, 3, hb, depth=2)
+    H = lambda x, y: hb.along(1.0 + y / HL_, x)
+    hd.poly(MK, [H(-4.2, -5.0), H(1.6, -6.6), H(3.0, -8.0), H(3.2, -12.4), H(-4.6, -12.4), H(-5.2, -8.0)], outline=True)   # the black mechanical neck
+    for y0 in (-11.0, -9.0, -7.0):
+        hd.poly(MK_L, [H(-3.6, y0), H(2.4, y0), H(2.4, y0 + 0.6), H(-3.6, y0 + 0.6)]); keep(hd)                   # cables
+    face = [H(-5.4, 0.6), H(-4.6, 5.4), H(-0.6, 7.6), H(4.0, 6.6), H(6.0, 3.2), H(6.8, 0.0), H(6.4, -2.6),
+            H(5.4, -4.8), H(3.2, -6.8), H(0.4, -6.6), H(-2.6, -4.2), H(-5.0, -2.2)]
+    hd.poly(SH, face, outline=True)
+    hd.poly(SH_D, [H(-5.0, -2.2), H(-2.6, -4.2), H(0.4, -6.6), H(1.2, -5.4), H(-1.2, -2.2), H(-3.4, 0.2)])
+    hd.poly(SH_L, [H(3.0, 2.2), H(5.6, 1.6), H(6.2, -0.6), H(4.0, -0.4)]); keep(hd)                           # cheekbone
+    hd.poly(MK_D, [H(3.0, -1.8), H(5.8, -1.8), H(5.8, -2.2), H(3.0, -2.2)]); keep(hd)                          # a seam along the jaw
+    hair = [H(-6.6, 0.4), H(-5.8, 6.0), H(-1.4, 8.6), H(3.6, 8.0), H(6.4, 5.0), H(6.0, 3.4), H(2.6, 5.0),
+            H(-0.6, 4.8), H(-2.4, 1.0), H(-4.4, -4.0), H(-6.2, -2.4)]
+    hd.poly(HAIR, hair, outline=True)
+    hd.poly(HAIR_D, [H(-6.6, 0.4), H(-6.2, -2.4), H(-4.4, -4.0), H(-2.4, 1.0), H(-3.4, 2.4), H(-5.4, 4.0)])
+    hd.poly(HAIR_L, [H(-2.2, 7.8), H(2.8, 7.6), H(5.2, 5.6), H(1.4, 6.0), H(-1.8, 6.4)]); keep(hd)
+    hd.poly(HAIR, [H(4.0, 6.6), H(6.4, 5.0), H(7.0, 1.6), H(5.8, 3.4)], outline=True); keep(hd)              # a lock framing the face
+    hd.poly(HAIR, [H(-4.8, 3.0), H(-2.6, 2.6), H(-2.0, -3.4), H(-3.0, -7.0), H(-5.0, -6.0), H(-5.8, -1.0)], outline=True); keep(hd)   # hair falling past the ear
+    hd.poly(HAIR_D, [H(-5.8, -1.0), H(-5.0, -6.0), H(-4.2, -6.4), H(-4.6, -0.8)]); keep(hd)
+    hd.poly(SH, [H(-3.6, 3.4), H(-0.6, 3.6), H(0.0, -0.4), H(-3.4, -0.8), H(-4.4, 1.4)], outline=True); keep(hd)   # the cranial unit over the ear
+    hd.poly(MK, [H(-2.8, 2.6), H(-0.8, 2.6), H(-0.6, 0.2), H(-2.8, 0.0)]); keep(hd)
+    hd.poly(RD, [H(-2.2, 1.8), H(-1.2, 1.8), H(-1.2, 0.8), H(-2.2, 0.8)]); keep(hd)
+    hd.poly(INK, [H(3.8, 1.8), H(6.0, 1.4), H(6.0, 0.2), H(3.8, 0.4)]); keep(hd)                              # the eye socket
+    hd.poly(RD_L, [H(4.4, 1.4), H(5.8, 1.1), H(5.8, 0.6), H(4.4, 0.8)]); keep(hd)                             # the red optic
+    hd.poly(RD, [H(3.6, -0.6), H(4.0, -0.6), H(3.4, -3.6), H(3.0, -3.6)]); keep(hd)                           # a circuit line down the cheek
+    hd.poly(SH_D, [H(5.0, -3.4), H(6.4, -3.0), H(6.2, -3.8), H(5.0, -4.0)]); keep(hd)                          # lips
+    parts.append(hd)
+
+    # ================= arms: white shells over black joints, a hydraulic piston behind each elbow,
+    # the heavy blade housings with the red emitter strip, black articulated hands
+    for sh_j, el, hn, side in ((4, 5, 6, "n"), (7, 8, 9, "f")):
+        ub = Bone(sv(sh_j), sv(el)); fb = Bone(sv(el), sv(hn))
+        ua = new_part("uarm" + side, sh_j, el, ub, side=side)
+        st = D["uarm"]
+        ua.poly(MK, dome(ub, 0.0, *D["delt"], n=6) + prof(ub, st, 0.0), outline=True, near_only=True)
+        ua.poly(MK, dome(ub, 0.0, *D["delt"], n=2) + prof(ub, st, 0.2), outline=True, far_only=True)
+        ua.poly(SH, dome(ub, 0.0, 3.8, 4.0, n=5) + [ub.along(0.28, 3.2), ub.along(0.28, -3.2)], outline=True, near_only=True)   # the shoulder shell
+        ua.poly(SH_L, [ub.along(-0.12, 3.2), ub.along(0.02, 4.4), ub.along(0.20, 3.6), ub.along(0.06, 2.6)], near_only=True); keep(ua)
+        band(ua, SH, ub, st, 0.40, 0.84, 0.50, 1.0, outline=True)                        # the upper-arm plate
+        band(ua, SH_D, ub, st, 0.40, 0.84, 0.50, 0.62, near_only=True)
+        band(ua, MK_L, ub, st, 0.40, 1.04, 0.04, 0.18, near_only=True); keep(ua)        # the piston rod behind the arm
+        band(ua, RD, ub, st, 0.20, 0.26, 0.40, 1.0, near_only=True); keep(ua)          # a channel round the shoulder
+        parts.append(ua)
+
+        fa = new_part("farm" + side, el, hn, fb, side=side)
+        st = D["farm"]
+        fa.poly(MK, prof(fb, st, 0.0, 0.88), outline=True)
+        cap(fa, MK, fb, 0.0, *D["elbow"], 0.16, *W(st, 0.16))
+        band(fa, SH, fb, st, 0.14, 0.82, 0.0, 0.70, outline=True)                         # the white housing
+        band(fa, SH_D, fb, st, 0.14, 0.82, 0.0, 0.24, near_only=True)
+        band(fa, SH_L, fb, st, 0.20, 0.70, 0.52, 0.64); keep(fa)
+        band(fa, MK_D, fb, st, 0.14, 0.82, 0.72, 1.0); keep(fa)                           # the emitter rail along the top
+        band(fa, RD, fb, st, 0.22, 0.80, 0.82, 0.94); keep(fa)                            # ... its red strip
+        band(fa, MK_L, fb, st, 0.02, 0.12, 0.10, 0.90); keep(fa)                          # the elbow piston's end
+        k = 1.0 / fb.L; g0 = 0.86
+        G = lambda d, a: fb.along(g0 + d * k, a)
+        hand = [G(0.0, 2.8), G(1.6, 3.2), G(4.8, 3.0), G(6.2, 1.4), G(6.2, -1.6), G(4.8, -2.8), G(1.6, -3.0), G(0.0, -2.8)]
+        fa.poly(MK, hand, outline=True)                                                   # the black mechanical hand
+        fa.poly(SH, [G(1.2, 3.0), G(4.6, 2.8), G(4.6, 1.6), G(1.2, 1.8)]); keep(fa)       # knuckle plate
+        fa.poly(MK_L, [G(4.8, 1.2), G(6.0, 1.0), G(6.0, 0.4), G(4.8, 0.6)]); keep(fa)    # finger joints
+        fa.poly(MK_L, [G(4.8, -0.8), G(6.0, -1.0), G(6.0, -1.6), G(4.8, -1.4)]); keep(fa)
+        parts.append(fa)
+
+    # ================= legs: long, white-shelled, black knees with pistons, pointed armoured feet
+    for hp, kn, ft, toe, side in ((10, 11, 12, 20, "n"), (13, 14, 15, 21, "f")):
+        tbn = Bone(sv(hp), sv(kn)); sb = Bone(sv(kn), sv(ft)); fob = Bone(sv(ft), sv(toe))
+        th = new_part("thigh" + side, hp, kn, tbn, side=side)
+        st = D["thigh"]
+        th.poly(MK, prof(tbn, st, 0.06), outline=True)
+        cap(th, SH, tbn, 0.0, *D["hip"], 0.14, *W(st, 0.14)); th.nearonly.add(len(th.polys) - 1)
+        band(th, SH, tbn, st, 0.06, 0.82, 0.42, 1.0, outline=True)                       # the thigh shell, the black frame behind it
+        band(th, SH_D, tbn, st, 0.06, 0.82, 0.42, 0.56, near_only=True)
+        band(th, SH_L, tbn, st, 0.14, 0.60, 0.76, 0.88, near_only=True); keep(th)
+        band(th, RD, tbn, st, 0.50, 0.80, 0.08, 0.14, near_only=True); keep(th)        # a channel down the back of the thigh
+        parts.append(th)
+
+        sh_ = new_part("shin" + side, kn, ft, sb, side=side)
+        st = D["calf"]
+        sh_.poly(MK, prof(sb, st, 0.02, 0.96), outline=True)
+        cap(sh_, MK, sb, 0.0, *D["knee"], 0.16, *W(st, 0.16))
+        band(sh_, SH, sb, st, 0.14, 0.96, 0.46, 1.0, outline=True)                        # the shin shell, into the boot
+        band(sh_, SH_D, sb, st, 0.14, 0.96, 0.46, 0.60, near_only=True)
+        band(sh_, SH_L, sb, st, 0.14, 0.60, 0.80, 0.92); keep(sh_)
+        band(sh_, MK_L, sb, st, 0.04, 0.60, 0.04, 0.16, near_only=True); keep(sh_)     # the calf piston
+        sh_.poly(SH, [sb.along(-0.14, 1.6), sb.along(-0.16, 4.6), sb.along(-0.02, 5.2), sb.along(0.14, 4.4), sb.along(0.18, 1.8)], outline=True); keep(sh_)   # the knee cap
+        sh_.poly(RD, [sb.along(-0.04, 3.4), sb.along(0.02, 3.8), sb.along(0.06, 3.4), sb.along(0.0, 3.0)], near_only=True); keep(sh_)
+        parts.append(sh_)
+
+        fo = new_part("foot" + side, ft, toe, fob, side=side)
+        A = sv(ft); ah = B.get("ankle", 3.0)
+        Fp = lambda x, y: (A[0] + x, A[1] - ah + y)
+        foot = [Fp(-2.6, 0.0), Fp(8.4, 0.0), Fp(8.8, 0.8), Fp(6.0, 2.4), Fp(2.6, 4.4), Fp(0.0, 6.0), Fp(-2.8, 5.6), Fp(-3.2, 2.0)]
+        fo.poly(SH, foot, outline=True)                                                  # the armoured foot, a long pointed toe
+        fo.poly(SH_D, [Fp(-2.6, 0.0), Fp(8.4, 0.0), Fp(8.6, 0.8), Fp(-3.0, 1.0)])
+        fo.poly(MK, [Fp(-2.6, 0.0), Fp(-0.6, 0.0), Fp(-0.8, -0.0), Fp(-1.6, 2.0), Fp(-2.8, 2.0)], outline=True); keep(fo)   # the heel spur
+        fo.poly(RD, [Fp(1.6, 3.4), Fp(5.2, 1.8), Fp(5.0, 1.4), Fp(1.4, 2.8)], near_only=True); keep(fo)
+        parts.append(fo)
+
+    # ================= the plasma blades (gun_joints "blades": zero length when retracted, not drawn)
+    bL = ch["gun"]["barrel"]
+    parts.append(plasma_blade("bladen", 6, 18, J, bL, depth=3))
+    parts.append(plasma_blade("bladef", 9, 19, J, bL, depth=0))
+    return parts
+
+BUILDERS = {"JACK": build_jack, "VERA": build_vera, "LUNA": build_luna, "NALIN": build_nalin, "MIN-JAE": build_minjae, "DIEGO": build_diego, "BJORN": build_bjorn, "AKARI": build_akari, "KATO": build_kato, "VARK": build_vark, "AEGIS-09": build_aegis}
 
 def build(ch, J, style):
     parts = BUILDERS[ch.get("model", ch["name"])](ch, J, style)

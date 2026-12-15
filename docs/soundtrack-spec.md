@@ -31,10 +31,10 @@ manager in `src/sound.s` (see `docs/audio-and-presentation.md`). Every track can
 | 22 | The Laboratory (arena) | 130, D minor | 59 s loop |
 | 23 | The Foundry (arena) | 111, C# minor (flat second) | 69 s loop |
 | 24 | The Rooftop (arena) | 143, F minor | 54 s loop |
+| 25 | AEGIS-09 | 136, B minor (flat second) | 56 s loop |
 
-Stingers: intro and victory for Diego, Jack, Vera, Luna, Nalin, Min-jae, Bjorn, Akari, Kato and Vark; perfect, final round, game over.
-Still to write: the themes and stingers of the six fighters not yet built (Bjorn, Akari, Kato, Vark, AEGIS-09,
-Malachi), and future arenas. The credits run about 2 minutes, not 3; they grow as more themes are written.
+Stingers: intro and victory for Diego, Jack, Vera, Luna, Nalin, Min-jae, Bjorn, Akari, Kato, Vark and AEGIS-09; perfect, final round, game over.
+Still to write: Malachi's theme and stingers, the boss's, and the last arenas'. The credits run about 2 minutes, not 3; they grow as more themes are written.
 
 ## 1. Identity
 
@@ -204,7 +204,7 @@ section.)
 | **Kato** | 188 | F# minor, hirajoshi | tremolo-picked riff out of silence | fast, tense, stealthy; sudden stops, blast-beat bursts |
 | **Vera Volkova** | 143 | D harmonic minor | mechanical marching snare and a metal impact | cold, militaristic industrial; a stern, anthem-like lead |
 | **Vark** | 120, in 7/8 | B♭ Locrian, tritones | dissonant pitch-bent synth growl | predatory, alien, unsettling; lurching riffs |
-| **AEGIS-09** | 150 | E minor | pulse-wave arpeggio, machine-tight chugs | electronic industrial; precise, inhuman; robotic call-and-response lead |
+| **AEGIS-09** | 136 | B minor (flat second) | a bell arpeggio in threes against the bar, staccato sixteenth bass, stop-start chugs locked to the kick | cold, precise machine metal; a clean high lead with almost no vibrato; the override section in double time (built) |
 | **Min-jae Park** | 143 | A minor, Korean pentatonic (gugak) | calm pluck phrase on its own | composed at first, building to explosive; the lead enters like a drawn sword |
 | **Malachi** | 91, with double-time bursts | C minor, gothic | funeral bell and organ-like pad | slow, unsettling, undead; choir, crawling doom riffs, a sudden thrash burst |
 

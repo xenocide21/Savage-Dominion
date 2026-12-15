@@ -605,6 +605,69 @@ def rooftop():
 
 _rooftop = rooftop()
 
+# ================================================================== AEGIS-09 (fighter theme)
+def aegis():
+    """AEGIS-09: cold, precise machine metal.  B minor (with the flat second), ~136 BPM:
+    a bell arpeggio cycling in groups of three against the four of the bar like a machine
+    out of phase with the music, staccato sixteenth bass, stop-start chugs locked to the kick,
+    a clean high lead with almost no vibrato; the override section: double time, everything
+    at once"""
+    pats = {
+        "ra": "@i:chug B1:1 B1 r:2 B1:1 r B1 B1 @i:power C2:2 r:2 @i:chug B1:1 B1 B1 B1",
+        "rb": "@i:chug B1:1 B1 r:2 B1:1 r B1 B1 @i:power G1:2 F#1:2 @i:power D2:4",
+        "ba": "B0:1 B0 r:2 B0:1 r B0 B0 C1:2 r:2 B0:1 B0 B0 B0".replace("B0", "B1").replace("C1", "C2"),
+        "bb": "B0:1 B0 r:2 B0:1 r B0 B0 G0:2 F#0:2 D1:4".replace("B0", "B1").replace("G0", "G1").replace("F#0", "F#1").replace("D1", "D2"),
+    }
+    riff_g = "[ra] [rb] [ra] [rb]"
+    riff_b = "[ba] [bb] [ba] [bb]"
+    run = lambda *n: " ".join("%s:1" % t for t in n)
+    three = lambda a, b, c: run(*([a, b, c] * 5 + [a]))          # threes against the bar: 16 steps
+    cyc = [three("B4", "F#5", "D5"), three("C5", "G5", "E5"), three("G4", "D5", "B4"), three("F#4", "C#5", "A4")]
+    # intro (4 bars): the bell machine alone, then the kick locks on
+    i_d = J("@i:kit r:32", x("k:4", 4), D["roll"])
+    i_b = "r:48 " + x("B1:1", 16)
+    i_g = "r:64"
+    i_l = J("@i:bell", *cyc)
+    i_c = "@i:pad B2:32 C3:32"
+    # main (8 bars): the riff, the bell machine running over it
+    m_d = drums("beat", "beat", "beat", "fill", "beat2", "beat2", "beat2", "fill")
+    m_g, m_b = J(riff_g, riff_g), J(riff_b, riff_b)
+    m_l = J("@i:bell", *[c for c in cyc for _ in (0, 1)])
+    m_c = "@i:pad B2:32 C3:32 G2:32 F#2:32"
+    # theme (8 bars): i - bII - VI - V, the lead clean and exact
+    chord = lambda r: "@i:power %s:4 @i:chug %s:1 %s r:2 @i:power %s:8" % (r, r, r, r)
+    t_g = J(*[chord(r) for r in "B1 B1 C2 C2 G1 G1 F#1 F#1".split()])
+    t_b = " ".join(x("%s:1" % r, 16) for r in "B1 B1 C2 C2 G1 G1 F#1 F#1".split())
+    t_d = drums("crashk", "beat", "beat", "beat", "crashk", "beat", "beat2", "fill")
+    t_l = J("@i:lead @vib:4,30,10", "F#5:4 B5:4 C6:8", "B5:4 F#5:4 D5:8", "E5:4 G5:4 C6:8", "B5:2 C6:2 B5:4 G5:8",
+            "D5:4 G5:4 B5:8", "A5:4 G5:4 D5:8", "C#5:4 F#5:4 A#5:4 C#6:4", "B5:16")
+    t_c = "@i:choir @v:100 B3:32 C4:32 B3:32 A#3:32"
+    # system override (8 bars): double time - blast and double kick, the bell machine and the lead together
+    r_d = drums("blast", "blast", "dbl", "dbl2", "blast", "blast", "dbl", "fill")
+    r_g, r_b = J(riff_g, riff_g), J(riff_b, riff_b)
+    r_l = J("@i:lead @vib:4,30,10", run("B5", "C6", "D6", "F#6", "D6", "C6", "B5", "F#5"), "B5:8",
+            "C6:4 B5:4 G5:8", run("G5", "B5", "D6", "G6", "D6", "B5", "G5", "D5"), "G5:8",
+            "F#5:4 G5:4 A#5:8", run("B5", "D6", "F#6", "B6", "F#6", "D6", "B5", "F#5"), "D6:8",
+            "C#6:4 D6:4 E6:4 F#6:4", "F#6:4 C#6:4 A#5:4 F#5:4", "B5:16")
+    r_c = J("@i:bell", *[c for c in cyc for _ in (0, 1)])
+    # breakdown (8 bars): systems idle - a heartbeat kick and the machine ticking
+    b_d = J("@i:kit", x("k:2 r:14", 6), D["roll"], D["fill"])
+    b_g = "r:112 @i:power B1:8 F#1:8"
+    b_b = "B1:64 r:48 F#1:16"
+    b_l = J("@i:bell", x("B5:1 r:7", 8), x("F#5:1 r:3", 16))
+    b_c = "@i:choir @v:96 B3:32 C4:32 D4:32 C#4:32"
+    ch = [
+        (J(i_d, "@loop", m_d, t_d, b_d, r_d), 0),
+        (J("@i:bass", i_b, "@loop", m_b, t_b, b_b, r_b), 0),
+        (J(i_g, "@loop", m_g, t_g, b_g, r_g), 1),
+        (J("@e:1", i_l, "@loop", m_l, t_l, b_l, r_l), 2),
+        (J("@e:1", i_c, "@loop", m_c, t_c, b_c, r_c), 3),
+    ]
+    PARTS["aegis"] = (22, [t_d, t_b, t_g, t_l, t_c], pats, "lead")
+    return song(22, ch, pats, echo=24)
+
+_aegis = aegis()
+
 # ================================================================== KATO (fighter theme)
 # 150 BPM, A in-scale (A Bb D E F): ninja industrial.  A shakuhachi-like reed bends over a
 # low drone and ticking hats; a skittering palm-muted riff, the koto pluck answering; the
@@ -1325,7 +1388,7 @@ add("end_lose", end_lose())
 # a medley at each theme's own tempo: the main menu's hook, The Pit, Jack, Luna, Nalin, Vera,
 # Diego, Min-jae; then the motif resolved in E major with the full band.
 def credits():
-    order = ["menu", "pit", "caldera", "cathedral", "lab", "foundry", "rooftop", "jack", "luna", "nalin", "vera", "diego", "minjae", "bjorn", "akari", "kato", "vark"]
+    order = ["menu", "pit", "caldera", "cathedral", "lab", "foundry", "rooftop", "jack", "luna", "nalin", "vera", "diego", "minjae", "bjorn", "akari", "kato", "vark", "aegis"]
     import re as _re
     pats, chans = {}, [[] for _ in range(5)]
     for k in order:
@@ -1355,6 +1418,7 @@ add("vark", _vark)
 add("lab", _lab)
 add("foundry", _foundry)
 add("rooftop", _rooftop)
+add("aegis", _aegis)
 
 # ================================================================== STINGERS (3 voices, over the ducked song)
 # a fighter's intro: the first phrase of their theme on its signature sound; their victory: the
@@ -1380,13 +1444,15 @@ STINGERS["kato_intro"] = sting(20, ["@e:1 @i:reed @vib:10,18,12 A4:6 -:2 A#4:4 A
 STINGERS["kato_win"] = sting(20, ["@e:1 @i:lead @vib:12,12,16 E5:2 F5:2 A5:4 A#5:2 A5:2 E6:16", "@i:power A1:12 A1:16", "@i:kit k:2 k:2 s:4 k:2 s:2 c:16"])
 STINGERS["vark_intro"] = sting(19, ["@e:1 @i:reed @vib:20,24,6 E4:6 -:2 F4:4 E4:12", "@i:chug E1:1 E1 r E1 E1 r @i:power A#1:18", "@i:kit k:2 t4:2 k:2 t3:2 t2:2 t1:2 c:12"])
 STINGERS["vark_win"] = sting(19, ["@e:1 @i:lead @vib:18,20,10 E5:2 F5:2 G#5:4 F5:2 E5:2 B5:16", "@i:power E1:12 F1:4 E1:12", "@i:kit k:2 k:2 s:4 k:2 s:2 c:16"])
+STINGERS["aegis_intro"] = sting(22, ["@e:1 @i:bell B4:1 F#5:1 D5:1 B4:1 F#5:1 D5:1 B5:10", "@i:chug B1:1 B1 r:2 B1:1 B1 @i:power C2:10", "@i:kit k:2 k:2 s:2 k:2 c:8"])
+STINGERS["aegis_win"] = sting(22, ["@e:1 @i:lead @vib:4,30,10 F#5:2 B5:2 C6:4 B5:2 F#5:2 B5:16", "@i:power B1:12 C2:4 B1:12", "@i:kit k:2 k:2 s:4 k:2 s:2 c:16"])
 STINGERS["perfect"] = sting(18, ["@e:1 @i:lead @vib:12,12,12 E5:2 F#5:2 B5:2 A5:2 E6:16", "@i:power E2:8 E2:16", "@i:kit k:2 k s:4 c:16"])
 STINGERS["final_round"] = sting(20, ["@i:orch E3:4 F3:4 r:8", "@i:power E2:4 F2:4 r:8", "@i:kit s:1 s s s s s s s c:8"])
 STINGERS["game_over"] = sting(30, ["@e:1 @i:choir @vib:6,10,20 A4:8 B4:8 F4:8 E4:16", "@i:pad A3:8 B3:8 F3:8 E3:16", "@i:power r:24 E2:16"])
 
 # ------------------------------------------------------------------ sound test names (OPTIONS)
 TITLES = {"menu": "MAIN MENU", "select": "SELECT", "pit": "THE PIT", "caldera": "THE CALDERA", "cathedral": "THE CATHEDRAL", "lab": "THE LABORATORY", "foundry": "THE FOUNDRY", "rooftop": "THE ROOFTOP", "diego": "DIEGO SANTOS", "jack": "JACK MERCER",
-          "vera": "VERA VOLKOVA", "luna": "LUNA REYES", "nalin": "NALIN SORAYA", "minjae": "MIN-JAE PARK", "bjorn": "BJORN HALVORSEN", "akari": "AKARI KENJI", "kato": "KATO", "vark": "VARK",
+          "vera": "VERA VOLKOVA", "luna": "LUNA REYES", "nalin": "NALIN SORAYA", "minjae": "MIN-JAE PARK", "bjorn": "BJORN HALVORSEN", "akari": "AKARI KENJI", "kato": "KATO", "vark": "VARK", "aegis": "AEGIS-09",
           "boss": "THE SOVEREIGN", "tourn_intro": "TOURNAMENT", "results": "RESULTS", "end_win": "VICTORY",
           "end_lose": "DEFEAT", "credits": "CREDITS",
           "diego_intro": "DIEGO INTRO", "diego_win": "DIEGO WINS", "jack_intro": "JACK INTRO", "jack_win": "JACK WINS",
@@ -1396,6 +1462,7 @@ TITLES = {"menu": "MAIN MENU", "select": "SELECT", "pit": "THE PIT", "caldera": 
           "akari_intro": "AKARI INTRO", "akari_win": "AKARI WINS",
           "kato_intro": "KATO INTRO", "kato_win": "KATO WINS",
           "vark_intro": "VARK INTRO", "vark_win": "VARK WINS",
+          "aegis_intro": "AEGIS-09 INTRO", "aegis_win": "AEGIS-09 WINS",
           "perfect": "PERFECT", "final_round": "FINAL ROUND", "game_over": "GAME OVER"}
 
 # ------------------------------------------------------------------ what plays where
