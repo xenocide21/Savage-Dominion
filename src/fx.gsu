@@ -733,14 +733,22 @@ sl1:    with r12
         cmp     r0                      ; r0 = 64 still
         blt     sret
         move    r8,r0
-sright: ; 3x2 boxes: x 64..95 lives below, at phys x (ly & ~31) + (x - 64), y 64 + (ly & 31)
+sright: ; 3-wide boxes: x 64..95 lives below the first two columns, a 32x32 block of it
+        ; at a time: phys x (ly & 32) + (x - 64), y H + ((ly & 64) >> 1) + (ly & 31)
+        ; (96x64: below row 64, side by side; 96x96: below row 96, the third block under that)
         ibt     r1,#31
         and     r2,r7,r1
-        ibt     r0,#64
+        lms     r0,(V_H)
         add     r2,r2,r0
-        bic     r1,r7,r1
+        ibt     r1,#64
+        and     r0,r7,r1
+        lsr
+        add     r2,r2,r0
+        ibt     r1,#32
+        and     r1,r7,r1
         with r1
         add     r8
+        ibt     r0,#64
         with r1
         sub     r0
         lms     r0,(V_FB)

@@ -54,8 +54,17 @@ Roadmap (in order; details in `docs/audio-and-presentation.md`):
   joints, so in some turns it reads as a flat panel; her walk is not faster under the override (only anims and
   dashes); severed limbs come off whole (shoulder, hip) - a joint can't be split mid-limb; no special idle for
   the fingers (the hand is one piece).
-- The remaining fighter (Malachi) and the boss, each to the Jack / Vera standard: sculpted
-  model, full move set, signature weapon in the chains, Fatality and victory pose.
+- Malachi done: sculpted undead executioner (hood, skull face, rusted iron, the flail in the lead fist),
+  gun_joints "flail" (a world angle: the head hangs with gravity; fighters.bake runs it on a spring so it
+  trails, carries through and settles; joint 19 sits 30% past the head's tip so the render box takes it in),
+  30 moves (tools/anim_malachi.py), armor on the heavy blows, hide 216, grounded follow-ups (inter.s otg*:
+  otgMask, once per knockdown, the victim stays down), Grave Judgement's floor shake (quakeTab, quakeTick),
+  The Execution (VICTIM v_impaled, v_collapse, v_skull), a funeral-doom theme (song 25) and stingers, a growl
+  voice.  The render box gained a 96x96 shape (3x3 blocks; fx.gsu maps the third column below row H) for
+  wide poses up to 100 px tall.  Limits: his standing height is right at the 96 px line, so a flail swung
+  wide on a raised arm can still lose a couple of pixels; no hood tail (it read as a panel on the back).
+- The boss, to the Jack / Vera standard: sculpted model, full move set, signature weapon in the chains,
+  Fatality and victory pose.
 - The Sovereign: fighter boxes now go up to 64×160 (letterbox upload, `fxUpload`); a boss wider than 64 px
   standing needs a 3-wide tall box: 96×160 is 240 tiles, so his strip takes the effects' rows and the
   upload would need trimming (empty blocks skipped, or a deeper letterbox).

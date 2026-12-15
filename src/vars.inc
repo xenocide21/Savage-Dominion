@@ -160,6 +160,7 @@ fOvr:   .res 4          ; System Override: ticks left (arming, then on)
 fOvrV:  .res 4          ; ... venting
 fOvrC:  .res 4          ; ... recharging
 fOvrPv: .res 4          ; ... the palette variant showing
+fOtg:   .res 4          ; a grounded follow-up has landed on this fallen fighter (one a knockdown)
 ovrDirty: .res 2        ; ... palettes for the NMI (bit 0 fighter 0, bit 1 fighter 2)
 ovrBuf: .res 64
 fRage:  .res 4          ; a berserker in his rage          ; a summoned weapon was drawn last frame (for its flash)

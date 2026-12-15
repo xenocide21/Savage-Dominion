@@ -987,18 +987,32 @@ fighterBox:
         lda     tmp3
         sec
         sbc     tmp2                ; height - 1
-        cmp     tmp4
-        bcs     @tall
+        sta     tmp5                ; height - 1
         lda     tmp4
         cmp     #64
-        bcc     @tall
+        bcc     @tall               ; up to 64 wide: 2 columns
+        lda     tmp5
+        cmp     #100
+        bcs     @tall               ; too tall for 3 columns (clipped at the sides; up to
+                                    ; 100 rows: 96 high, a couple of rows off top and bottom)
         lda     #3
         sta     boxBW,x
         lda     #96
         sta     boxW,x
+        lda     tmp5
+        cmp     #64
+        bcs     @sq
         lda     #64
         sta     boxH,x
         lda     #6
+        sta     boxNB,x
+        bra     @org
+@sq:    lda     scene               ; 96x96 (a flail swung wide): in a fight only
+        and     #$00FF
+        bne     @tall
+        lda     #96
+        sta     boxH,x
+        lda     #9
         sta     boxNB,x
         bra     @org
 @tall:  ; 2 blocks wide, 3 to 5 tall (64x96 .. 64x160): as tall as the pose needs, in a
@@ -1063,7 +1077,14 @@ fighterBox:
         sta     boxR1,x
         lda     boxBW,x
         cmp     #3
-        beq     @rr                 ; 96x64: its third column sits in rows 64..95
+        bne     :+
+        lda     boxNB,x             ; 96x64: its third column sits in rows 64..95;
+        cmp     #9                  ; 96x96: in rows 96..159
+        bne     @rr
+        lda     #20
+        sta     boxR1,x
+        rts
+:
         lda     tmp2                ; top of the pose, box-local
         sec
         sbc     #BIAS
@@ -1306,11 +1327,9 @@ fighterSprites:
         lda     bTile,y
         ldy     boxBW,x
         cpy     #3
-        bne     :+
-        ldy     tmp6
-        lda     bTile3,y
-        and     #$00FF
-:
+        bne     @tl
+        jsr     tile3
+@tl:
         cpx     #0
         beq     :+
         ora     #8
@@ -1340,12 +1359,29 @@ fighterSprites:
         jmp     @b
 :       rts
 
+; a 3-wide box's block tmp6 -> A = its tile (X = fighter slot)
+tile3:
+        .a16
+        ldy     boxNB,x
+        cpy     #9
+        beq     :+
+        ldy     tmp6
+        lda     bTile3,y
+        and     #$00FF
+        rts
+:       lda     tmp6
+        asl     a
+        tay
+        lda     bTile9,y
+        rts
+
 ; 2-wide boxes: block rows 0..3 in name table 0 (the strip's rows 0..127), row 4 in name
 ; table 1's top rows (128..159: the Super FX screen's lower quadrant)
 bTile:  .word   0, 4, 64, 68, 128, 132, 192, 196, 256, 260
 bTile3: .byte   0, 4, 128, 64, 68, 132
-blk3x:  .byte   0, 1, 2, 0, 1, 2
-blk3y:  .byte   0, 0, 0, 1, 1, 1
+bTile9: .word   0, 4, 192, 64, 68, 196, 128, 132, 256  ; 96x96: the third column at rows 96, 96, 128
+blk3x:  .byte   0, 1, 2, 0, 1, 2, 0, 1, 2
+blk3y:  .byte   0, 0, 0, 1, 1, 1, 2, 2, 2
 
 ; X = pelvis joint index (0 / 40): two 16x16 halves of the ground shadow
 shadowOne:

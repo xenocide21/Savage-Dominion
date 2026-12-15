@@ -2303,11 +2303,15 @@ grabStart:
         sta     tmp0
         asl     a
         adc     tmp0                    ; * 3
-        tay
-        lda     grapPtr,y
-        sta     fGrabP,x
-        lda     grapPtr+2,y
+        phx                             ; (the table is in BANK3: read long)
+        tax
+        lda     f:grapPtr+2,x
         and     #$00FF
+        tay
+        lda     f:grapPtr,x
+        plx
+        sta     fGrabP,x
+        tya
         sta     fGrabB,x
         txa
         eor     #2
@@ -2790,7 +2794,9 @@ hitCheck:
 :       cmp     #ST_JUMP
         bcs     :+                      ; jump, landing, dash: open
         cmp     #ST_DOWN
-        bcs     @no                     ; down, getup, thrown, KO, win, ring out
+        bcc     :+
+        jsl     otgCheck                ; down, getup, thrown, KO ...: only a grounded
+        bcc     @no                     ; follow-up on a fallen body (inter.s)
 :       lda     fLevel,x
         cmp     #9
         bne     @strike
@@ -3233,6 +3239,8 @@ resolveHit:
         beq     @kindOk
         cmp     #ST_HIT
         beq     @kindOk
+        cmp     #ST_DOWN                ; (a grounded follow-up carries the combo on)
+        beq     @kindOk
         stz     fCombo,x                ; not reeling: a fresh combo
         jsr     clearUses
 @kindOk:
@@ -3487,7 +3495,11 @@ resolveHit:
         pha
 :       pla
         jsr     playSfx
-        lda     tmp2
+        jsl     otgLand                 ; on a fallen body: it stays down (inter.s)
+        bcc     :+
+        plx
+        rts
+:       lda     tmp2
         cmp     #9
         bne     :+
         jmp     @thrown

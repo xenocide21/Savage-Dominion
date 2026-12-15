@@ -357,3 +357,33 @@ strikes a victory pose.  Any normal hit just knocks them out.
 | Aerial Kick | Air B / Air A | mid |  |
 | **FATALITY: Termination Protocol** | -> Down -> X | - | only on a dizzy opponent, close range |
 
+## MALACHI - Brutal Pankration
+
+| Move | Input | Hits | Notes |
+|---|---|---|---|
+| Short Chain Strike | Y | high |  |
+| Hollow Backhand | X | high |  |
+| Grave Kick | B | mid |  |
+| Hammer Fist | A | high |  |
+| Sweeping Flail | ->Y | mid | ender: knockdown (4+ hit combo); armor (walks through 2 hits) |
+| Low Chain Sweep | Down+Y | low | knockdown; hits a fallen opponent |
+| Grave Judgement | <-Y | mid | SPECIAL: long wind-up, the floor shakes; ender: knockdown (4+ hit combo); armor (walks through 2 hits); hits a fallen opponent |
+| Grave Fists | ->X | mid | LINKER, 3 hits |
+| Chain Lash | ->B | mid | LINKER, 3 hits |
+| Shoulder Charge | ->A | mid | ender: knockdown (4+ hit combo); armor (walks through 2 hits) |
+| Grave Uppercut | <-X | high | ender: launcher (4+ hit combo) |
+| Executioner's Knee | <-B | mid |  |
+| Grave Headbutt | <-A | high | armor (walks through 2 hits) |
+| Low Hammer | Down+X | low | hits a fallen opponent |
+| Shin Stomp | Down+B | low |  |
+| Grave Stomp | Down+A | low | hits a fallen opponent |
+| Grave Lift | L | throw | throw (unblockable, close) |
+| Pankration Hip Throw | ->L | throw | throw (unblockable, close) |
+| Double Chain | Auto-double: Y | high | auto-double, 2 hits |
+| Double Backhand | Auto-double: X | high | auto-double, 2 hits |
+| Double Kick | Auto-double: B | mid | auto-double, 2 hits |
+| Double Hammer | Auto-double: A | high | auto-double, 2 hits |
+| Aerial Flail | Air Y / Air X | mid |  |
+| Grave Drop | Air B / Air A | mid |  |
+| **FATALITY: The Execution** | Down <- Down Y | - | only on a dizzy opponent, close range |
+

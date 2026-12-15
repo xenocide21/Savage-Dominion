@@ -19,7 +19,7 @@
 ; variables and registers are plain absolute; this bank's own data is read long.
 ; All routines A16 / I16 unless noted.
 ; =============================================================================
-.import int_bg2_map, sel_portmap, sel_thumb
+.import int_bg2_map, sel_portmap, sel_thumb, otgMask, quakeTab
 
 INT_SECS  = 10                  ; the countdown
 INT_HOLD  = 30                  ; ticks before the marker climbs
@@ -344,6 +344,7 @@ ambTick:
         bne     :+
         jsl     roofTick                ; (the Rooftop's drop)
 :       jsr     ovrTick                 ; (System Override)
+        jsr     quakeTick               ; (Grave Judgement)
         lda     fHold,x
         beq     :+
         dec     fHold,x
@@ -456,9 +457,130 @@ hitFace:
         inc     rearHit
 :       lda     #0                      ; a blow lands: an ambush's hold on their facing ends
         sta     fHold,y
+        lda     fState,y
+        cmp     #ST_DOWN
+        beq     :+
+        lda     #0                      ; (on their feet: the next knockdown allows a follow-up)
+        sta     fOtg,y
         pla
         sta     fFace,y                 ; (and they turn to it, as always)
         rtl
+:       pla                             ; lying on the floor: they don't turn over
+        rtl
+
+; ---------------------------------------------------------------- MALACHI: grounded follow-ups
+; A move in its fighter's otgMask (Malachi's Grave Stomp, Low Hammer, Low Chain Sweep and
+; Grave Judgement) also hits an opponent lying on the floor (ST_DOWN), once a knockdown:
+; the damage lands, the body jumps under it and stays down a little longer.
+; Y = defender, X = attacker, A = the defender's state (DOWN or later): C set to let it hit
+otgCheck:
+        .a16
+        cmp     #ST_DOWN
+        bne     @no
+        lda     fOtg,y
+        bne     @no
+        phx
+        phy
+        lda     fMove,x
+        and     #$00FF
+        sta     tmp5
+        lda     fChar,x
+        and     #$00FF
+        asl     a
+        asl     a
+        tax
+        lda     tmp5
+        cmp     #16
+        bcc     :+
+        inx
+        inx
+        sec
+        sbc     #16
+:       tay
+        lda     f:otgMask,x
+:       dey
+        bmi     :+
+        lsr     a
+        bra     :-
+:       ply
+        plx
+        lsr     a                       ; C = the move's bit
+        rtl
+@no:    clc
+        rtl
+
+; X = the defender, just hit (resolveHit): C set if it was lying on the floor (handled here)
+otgLand:
+        .a16
+        lda     fState,x
+        cmp     #ST_DOWN
+        beq     :+
+        clc
+        rtl
+:       lda     #1
+        sta     fOtg,x
+        stz     fPush,x
+        lda     #8
+        sta     shakeT
+        lda     fHP,x
+        bne     :+
+        lda     #60                     ; beaten where they lie
+        sta     slowmo
+        lda     #ST_KO
+        sta     fState,x
+        lda     #AN_KO
+        jsl     setAnimL
+        sec
+        rtl
+:       lda     #40                     ; down a little longer (a tech still gets up after 6)
+        cmp     fTimer,x
+        bcc     :+
+        sta     fTimer,x
+:       lda     #AN_DOWN
+        jsl     setAnimL
+        sec
+        rtl
+
+; X = fighter, every tick (ambTick): Grave Judgement's head hits the floor on its quake
+; frame (quakeTab: the move, the frame) - the floor shakes, a burst of light, a heavy thud
+quakeTick:
+        .a16
+        lda     fState,x
+        cmp     #ST_ATTACK
+        bne     @r
+        lda     muzT
+        bne     @r                      ; (once: the flash runs on through the frame's 2 ticks)
+        phx
+        lda     fChar,x
+        and     #$00FF
+        asl     a
+        tax
+        lda     f:quakeTab,x
+        plx
+        sta     tmp5
+        and     #$00FF
+        cmp     #255
+        beq     @r
+        cmp     fMove,x
+        bne     @r
+        lda     tmp5
+        xba
+        and     #$00FF
+        cmp     fFrame,x
+        bne     @r
+        lda     #16
+        sta     shakeT
+        lda     #19 * 2
+        cpx     #0
+        beq     :+
+        clc
+        adc     #JBASE
+:       sta     muzJ
+        lda     #7
+        sta     muzT
+        lda     #SFX_THUD
+        jsl     playSfxL
+@r:     rts
 
 ; X = a shadow's pelvis joint index (0: fighter 0, else fighter 2): C set to skip it
 shadowHide:

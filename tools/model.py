@@ -441,6 +441,7 @@ STYLES = {
     "KATO": dict(sculpt=True, simplify=0.8, far_simplify=1.6, sculpt_pose=dict(fsr=0, nsr=0)),
     "VARK": dict(sculpt=True, simplify=0.8, far_simplify=1.6, sculpt_pose=dict(fsr=0, nsr=0, gun=1.0, gunrot=0, gunrot2=0)),
     "AEGIS-09": dict(sculpt=True, simplify=0.8, far_simplify=1.6, sculpt_pose=dict(fsr=0, nsr=0, gun=1.0, gunrot=0, gunrot2=0)),
+    "MALACHI": dict(sculpt=True, simplify=0.8, far_simplify=1.6, sculpt_pose=dict(fsr=0, nsr=0, gunrot=0)),
 }
 
 def parts_for(ch, F):

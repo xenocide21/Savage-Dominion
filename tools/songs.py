@@ -668,6 +668,62 @@ def aegis():
 
 _aegis = aegis()
 
+# ================================================================== MALACHI (fighter theme)
+def malachi():
+    """MALACHI: funeral doom.  D phrygian (D Eb F G A Bb C), ~100 BPM played half-time: a
+    death knell tolling over an organ, riffs that land like the flail - a crushing chord, a
+    long ring, a slow drag down a semitone; a chanted choir; the lead a slow, wide-vibrato
+    dirge.  Then the march to the scaffold: a gallop under the riff, everything at once"""
+    pats = {
+        "ra": "@i:power D1:6 r:2 @i:chug D1:1 D1 r:2 @i:power D#1:4",
+        "rb": "@i:power D1:6 r:2 @i:chug D1:1 D1 @i:power A#1:2 A1:4",
+        "ba": "D1:6 r:2 D1:1 D1 r:2 D#1:4",
+        "bb": "D1:6 r:2 D1:1 D1 A#1:2 A1:4",
+    }
+    riff_g = "[ra] [rb] [ra] [rb]"
+    riff_b = "[ba] [bb] [ba] [bb]"
+    knell = lambda n: x("D4:8 r:8", n)                                   # the death knell, a bar at a time
+    # intro (4 bars): the knell alone over the organ; the doors of the crypt
+    i_d = J("@i:kit", x("k:8 r:8", 3), D["tomfill"])
+    i_b = "D1:64"
+    i_g = "r:48 @i:power D1:16"
+    i_l = J("@i:bell", knell(4))
+    i_c = "@i:organ D3:32 D#3:32"
+    # riff (8 bars): crushing, half-time; the knell keeps tolling
+    m_d = drums("half", "half", "half", "halfb", "half", "half", "halfb", "fill")
+    m_g, m_b = J(riff_g, riff_g), J(riff_b, riff_b)
+    m_l = J("@i:bell", knell(8))
+    m_c = "@i:organ D3:32 A#2:32 D3:32 A2:32"
+    # dirge (8 bars): the lead, slow and wide, over D - Eb - Bb - A; the choir chanting
+    chord = lambda r: "@i:power %s:12 @i:chug %s:1 %s r:2" % (r, r, r)
+    t_g = J(*[chord(r) for r in "D1 D1 D#1 D#1 A#1 A#1 A1 A1".split()])
+    t_b = " ".join("%s:16" % r for r in "D1 D1 D#1 D#1 A#1 A#1 A1 A1".split())
+    t_d = drums("crashk", "half", "half", "halfb", "crashk", "half", "halfb", "fill")
+    t_l = J("@i:lead @vib:20,16,6", "A4:8 A#4:8", "A4:16", "G4:8 A#4:8", "D5:16", "C5:8 A#4:8", "A4:8 F4:8", "G4:8 E4:8", "D4:16")
+    t_c = "@i:choir @v:100 D3:32 D#3:32 A#2:32 A2:32"
+    # the scaffold (8 bars): near-silence - the knell, a heartbeat kick, the chain dragging (toms)
+    b_d = J("@i:kit", x("k:4 r:12", 4), x("k:4 r:4 t4:2 t4:2 r:4", 2), D["tomfill"], D["fill"])
+    b_g = "r:96 @i:power D#1:16 D1:16"
+    b_b = "D1:64 r:32 D#1:16 D1:16"
+    b_l = J("@i:bell", knell(8))
+    b_c = "@i:choir @v:110 D3:32 F3:32 D#3:32 D3:32"
+    # the march (8 bars): a gallop under the riff, the lead over it all
+    r_d = drums("gallop", "gallop", "gallop", "fill", "gallop", "gallop", "dbl", "fill")
+    r_g, r_b = J(riff_g, riff_g), J(riff_b, riff_b)
+    r_l = J("@i:lead @vib:20,16,6", "D5:8 D#5:8", "D5:16", "A#4:8 C5:8", "A4:16", "D5:8 F5:8", "D#5:8 D5:8", "A4:8 A#4:8", "D5:16")
+    r_c = "@i:organ D3:32 A#2:32 D3:32 A2:32"
+    ch = [
+        (J(i_d, "@loop", m_d, t_d, b_d, r_d), 0),
+        (J("@i:bass", i_b, "@loop", m_b, t_b, b_b, r_b), 0),
+        (J(i_g, "@loop", m_g, t_g, b_g, r_g), 1),
+        (J("@e:1", i_l, "@loop", m_l, t_l, b_l, r_l), 2),
+        (J("@e:1", i_c, "@loop", m_c, t_c, b_c, r_c), 3),
+    ]
+    PARTS["malachi"] = (30, [t_d, t_b, t_g, t_l, t_c], pats, "lead")
+    return song(30, ch, pats, echo=30)
+
+_malachi = malachi()
+
 # ================================================================== KATO (fighter theme)
 # 150 BPM, A in-scale (A Bb D E F): ninja industrial.  A shakuhachi-like reed bends over a
 # low drone and ticking hats; a skittering palm-muted riff, the koto pluck answering; the
@@ -1388,7 +1444,7 @@ add("end_lose", end_lose())
 # a medley at each theme's own tempo: the main menu's hook, The Pit, Jack, Luna, Nalin, Vera,
 # Diego, Min-jae; then the motif resolved in E major with the full band.
 def credits():
-    order = ["menu", "pit", "caldera", "cathedral", "lab", "foundry", "rooftop", "jack", "luna", "nalin", "vera", "diego", "minjae", "bjorn", "akari", "kato", "vark", "aegis"]
+    order = ["menu", "pit", "caldera", "cathedral", "lab", "foundry", "rooftop", "jack", "luna", "nalin", "vera", "diego", "minjae", "bjorn", "akari", "kato", "vark", "aegis", "malachi"]
     import re as _re
     pats, chans = {}, [[] for _ in range(5)]
     for k in order:
@@ -1419,6 +1475,7 @@ add("lab", _lab)
 add("foundry", _foundry)
 add("rooftop", _rooftop)
 add("aegis", _aegis)
+add("malachi", _malachi)
 
 # ================================================================== STINGERS (3 voices, over the ducked song)
 # a fighter's intro: the first phrase of their theme on its signature sound; their victory: the
@@ -1446,13 +1503,15 @@ STINGERS["vark_intro"] = sting(19, ["@e:1 @i:reed @vib:20,24,6 E4:6 -:2 F4:4 E4:
 STINGERS["vark_win"] = sting(19, ["@e:1 @i:lead @vib:18,20,10 E5:2 F5:2 G#5:4 F5:2 E5:2 B5:16", "@i:power E1:12 F1:4 E1:12", "@i:kit k:2 k:2 s:4 k:2 s:2 c:16"])
 STINGERS["aegis_intro"] = sting(22, ["@e:1 @i:bell B4:1 F#5:1 D5:1 B4:1 F#5:1 D5:1 B5:10", "@i:chug B1:1 B1 r:2 B1:1 B1 @i:power C2:10", "@i:kit k:2 k:2 s:2 k:2 c:8"])
 STINGERS["aegis_win"] = sting(22, ["@e:1 @i:lead @vib:4,30,10 F#5:2 B5:2 C6:4 B5:2 F#5:2 B5:16", "@i:power B1:12 C2:4 B1:12", "@i:kit k:2 k:2 s:4 k:2 s:2 c:16"])
+STINGERS["malachi_intro"] = sting(30, ["@e:1 @i:bell D4:6 r:2 D4:6 r:2", "@i:power D1:6 r:2 D#1:8", "@i:kit k:4 r:4 t4:4 c:4"])
+STINGERS["malachi_win"] = sting(30, ["@e:1 @i:lead @vib:20,16,6 A4:4 A#4:4 D5:16", "@i:power D1:8 D#1:4 D1:12", "@i:kit k:4 t4:4 k:4 c:12"])
 STINGERS["perfect"] = sting(18, ["@e:1 @i:lead @vib:12,12,12 E5:2 F#5:2 B5:2 A5:2 E6:16", "@i:power E2:8 E2:16", "@i:kit k:2 k s:4 c:16"])
 STINGERS["final_round"] = sting(20, ["@i:orch E3:4 F3:4 r:8", "@i:power E2:4 F2:4 r:8", "@i:kit s:1 s s s s s s s c:8"])
 STINGERS["game_over"] = sting(30, ["@e:1 @i:choir @vib:6,10,20 A4:8 B4:8 F4:8 E4:16", "@i:pad A3:8 B3:8 F3:8 E3:16", "@i:power r:24 E2:16"])
 
 # ------------------------------------------------------------------ sound test names (OPTIONS)
 TITLES = {"menu": "MAIN MENU", "select": "SELECT", "pit": "THE PIT", "caldera": "THE CALDERA", "cathedral": "THE CATHEDRAL", "lab": "THE LABORATORY", "foundry": "THE FOUNDRY", "rooftop": "THE ROOFTOP", "diego": "DIEGO SANTOS", "jack": "JACK MERCER",
-          "vera": "VERA VOLKOVA", "luna": "LUNA REYES", "nalin": "NALIN SORAYA", "minjae": "MIN-JAE PARK", "bjorn": "BJORN HALVORSEN", "akari": "AKARI KENJI", "kato": "KATO", "vark": "VARK", "aegis": "AEGIS-09",
+          "vera": "VERA VOLKOVA", "luna": "LUNA REYES", "nalin": "NALIN SORAYA", "minjae": "MIN-JAE PARK", "bjorn": "BJORN HALVORSEN", "akari": "AKARI KENJI", "kato": "KATO", "vark": "VARK", "aegis": "AEGIS-09", "malachi": "MALACHI",
           "boss": "THE SOVEREIGN", "tourn_intro": "TOURNAMENT", "results": "RESULTS", "end_win": "VICTORY",
           "end_lose": "DEFEAT", "credits": "CREDITS",
           "diego_intro": "DIEGO INTRO", "diego_win": "DIEGO WINS", "jack_intro": "JACK INTRO", "jack_win": "JACK WINS",
@@ -1463,6 +1522,7 @@ TITLES = {"menu": "MAIN MENU", "select": "SELECT", "pit": "THE PIT", "caldera": 
           "kato_intro": "KATO INTRO", "kato_win": "KATO WINS",
           "vark_intro": "VARK INTRO", "vark_win": "VARK WINS",
           "aegis_intro": "AEGIS-09 INTRO", "aegis_win": "AEGIS-09 WINS",
+          "malachi_intro": "MALACHI INTRO", "malachi_win": "MALACHI WINS",
           "perfect": "PERFECT", "final_round": "FINAL ROUND", "game_over": "GAME OVER"}
 
 # ------------------------------------------------------------------ what plays where
