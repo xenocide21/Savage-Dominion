@@ -2033,7 +2033,217 @@ def build_aegis(ch, J, style):
     parts.append(plasma_blade("bladef", 9, 19, J, bL, depth=0))
     return parts
 
-BUILDERS = {"JACK": build_jack, "VERA": build_vera, "LUNA": build_luna, "NALIN": build_nalin, "MIN-JAE": build_minjae, "DIEGO": build_diego, "BJORN": build_bjorn, "AKARI": build_akari, "KATO": build_kato, "VARK": build_vark, "AEGIS-09": build_aegis}
+# ------------------------------------------------------------------ MALACHI
+# MALACHI, THE HOLLOW - an ancient undead executioner.  The biggest frame in the game, hunched:
+# a ragged black executioner's hood over a skull of dried grey flesh, green grave-light in the
+# sockets, the jaw hanging slack over bare teeth.
+# Rusted iron: spiked pauldrons, a breastplate over the chest, vambraces, knee cops, greaves,
+# sabatons.  Ash-grey dead flesh on the upper arms, cracked through with green light; the belly
+# rotted open to the ribs.  Black leather straps, chains bound across the chest, a skirt of
+# leather straps.  The executioner's flail in the lead (far) fist (gun_joints "flail").
+# Ramps: SKIN dead flesh (its light shade the bone), HAIR rusted iron, A black (hood, leather,
+# chain, the flail's iron), B the grave-light.
+MALACHI = dict(
+    uarm=[(0.00, 7.0, 7.4), (0.18, 7.6, 7.0), (0.40, 6.4, 6.2), (0.60, 6.6, 5.8), (0.82, 5.4, 5.0), (1.00, 4.8, 4.6), (1.08, 4.6, 4.4)],
+    delt=(8.0, 8.4),
+    farm=[(-0.04, 5.2, 5.4), (0.14, 6.6, 6.0), (0.40, 6.2, 5.6), (0.70, 5.4, 4.8), (0.86, 4.8, 4.4)],
+    elbow=(5.0, 5.2),
+    thigh=[(0.00, 8.8, 9.4), (0.16, 9.4, 9.0), (0.36, 8.8, 8.2), (0.60, 7.6, 7.0), (0.82, 6.4, 5.8), (0.94, 5.8, 5.4), (1.04, 5.4, 5.2)],
+    hip=(8.0, 8.6),
+    calf=[(0.00, 5.4, 5.2), (0.12, 5.8, 6.4), (0.30, 5.6, 7.0), (0.50, 5.0, 6.2), (0.70, 4.6, 5.0), (0.88, 4.6, 4.6), (1.02, 4.8, 4.8)],
+    knee=(5.8, 5.6),
+)
+
+def flail_parts(J, G, depth):
+    """the executioner's flail: the haft out of the lead fist and the heavy chain (bone 9 -> 18),
+    the iron head (18 -> 19, G["head"] long): an irregular, studded lump with spikes"""
+    sv = lambda j: (J[j][0], J[j][1])
+    out = []
+    cb = Bone(sv(9), sv(18)); Lc = max(cb.L, 1.0)
+    cp = new_part("flail", 9, 18, cb, depth=depth)
+    hl = min(7.0, Lc * 0.5) / Lc                                           # the haft: 7 units of iron-bound wood
+    cp.poly(A_M, [cb.along(-0.16, 2.3), cb.along(hl, 2.1), cb.along(hl, -2.1), cb.along(-0.16, -2.3)], outline=True); keep(cp)
+    cp.poly(A_L, [cb.along(-0.10, 1.4), cb.along(hl, 1.2), cb.along(hl, 0.6), cb.along(-0.10, 0.6)]); keep(cp)
+    cp.poly(HAIR_D, [cb.along(hl - 0.04, 2.2), cb.along(hl + 0.03, 2.2), cb.along(hl + 0.03, -2.2), cb.along(hl - 0.04, -2.2)], outline=True); keep(cp)   # the iron cap, the ring
+    cp.poly(A_D, [cb.along(hl, 1.0), cb.along(1.0, 1.0), cb.along(1.0, -1.0), cb.along(hl, -1.0)]); keep(cp)   # the chain: heavy links
+    n = 5
+    for i in range(n):
+        s0 = hl + (1.0 - hl) * (i + 0.1) / n; s1 = hl + (1.0 - hl) * (i + 0.7) / n
+        cp.poly(A_L, [cb.along(s0, 2.0), cb.along(s1, 2.0), cb.along(s1, -2.0), cb.along(s0, -2.0)], outline=True); keep(cp)
+    out.append(cp)
+    hb = Bone(sv(18), sv(19)); Lh = G["head"]
+    g0 = sv(18); dx, dy = hb.B[0] - g0[0], hb.B[1] - g0[1]; dl = math.hypot(dx, dy)
+    if dl < 1e-3: dx, dy, dl = 0.0, -1.0, 1.0
+    Lb = Lh * 1.3                                                          # (the bone runs past the tip: fighters.gun_joints)
+    hb = Bone(g0, (g0[0] + dx / dl * Lb, g0[1] + dy / dl * Lb))
+    kk = Lh / 9.0
+    Hh = lambda d, w: hb.along(d * kk / Lb, w * kk)
+    hp = new_part("fhead", 18, 19, hb, depth=depth)
+    lump = [Hh(-0.4, 1.6), Hh(1.2, 3.6), Hh(3.2, 4.4), Hh(6.4, 4.0), Hh(8.6, 2.4), Hh(9.2, -0.4), Hh(8.0, -3.4),
+            Hh(5.4, -4.6), Hh(2.4, -4.0), Hh(0.6, -2.6), Hh(-0.4, -1.6)]
+    hp.poly(A_L, lump, outline=True)                                       # the irregular iron head
+    hp.poly(A_M, [Hh(-0.4, -1.6), Hh(0.6, -2.6), Hh(2.4, -4.0), Hh(5.4, -4.6), Hh(8.0, -3.4), Hh(6.4, -2.0), Hh(2.4, -1.6)])
+    hp.poly(WHITE, [Hh(2.4, 3.2), Hh(5.6, 3.4), Hh(7.2, 2.2), Hh(4.6, 2.4)]); keep(hp)
+    hp.poly(HAIR, [Hh(3.4, 4.2), Hh(4.6, 4.3), Hh(4.6, -4.3), Hh(3.4, -4.1)], outline=True); keep(hp)   # a rusted band round it
+    for d, w, ex in ((2.4, 3.8, (0.0, 4.4)), (6.2, 3.9, (0.6, 4.0)), (9.0, 0.6, (3.6, 0.0)), (6.6, -3.8, (0.6, -4.2)), (2.2, -3.8, (-0.4, -4.0))):
+        hp.poly(A_M, [Hh(d - 1.0, w * 0.9), Hh(d + ex[0], w + ex[1]), Hh(d + 1.0, w * 0.9)], outline=True); keep(hp)   # the spikes
+    hp.poly(B_D, [Hh(5.0, 0.8), Hh(6.4, 0.4), Hh(6.0, -1.2), Hh(4.6, -0.8)]); keep(hp)             # a stain of old blood / grave-light in the pits
+    out.append(hp)
+    return out
+
+def build_malachi(ch, J, style):
+    B = ch["body"]
+    D = MALACHI
+    sv = lambda j: (J[j][0], J[j][1])
+    parts = []
+    FL, FL_D, FL_L = SKIN, SKIN_D, SKIN_L          # dead flesh (the light shade: bone)
+    IR, IR_D, IR_L = HAIR, HAIR_D, HAIR_L          # rusted iron
+    BK, BK_D, BK_L = A_M, A_D, A_L                 # black: hood, leather, chain
+    GL, GL_D, GL_L = B_M, B_D, B_L                 # grave-light
+
+    # ================= torso: the rusted breastplate, the rotted belly open to the ribs, chains, straps
+    tb = Bone(sv(0), sv(1)); L = tb.L
+    T = lambda u, v: tb.along(v * 0.96 / L, u * 0.92)
+    tor = new_part("torso", 0, 1, tb, depth=0)
+    body = [T(-12.0, 6.0), T(-12.6, -2.0), T(-11.0, -8.0), T(10.0, -8.0), T(12.0, -1.0), T(12.6, 8.0), T(15.6, 16.0),
+            T(17.0, 24.0), T(14.6, 31.0), T(6.0, 34.6), T(-6.0, 34.0), T(-13.6, 28.6), T(-14.4, 18.0)]
+    tor.poly(FL, body, outline=True)                                                         # the dead flesh under it all
+    tor.poly(FL_D, [T(-12.0, 6.0), T(-12.6, -2.0), T(-11.0, -8.0), T(-7.0, -8.0), T(-8.0, 6.0), T(-9.6, 18.0), T(-9.0, 30.0), T(-13.6, 28.6), T(-14.4, 18.0)])
+    tor.poly(INK, [T(-1.0, 6.0), T(12.0, 6.6), T(14.6, 15.0), T(0.0, 15.6), T(-2.6, 10.0)]); keep(tor)   # the belly rotted open ...
+    for v0 in (7.4, 10.0, 12.6):                                                             # ... to the ribs
+        tor.poly(FL_L, [T(0.4, v0), T(12.6, v0 + 0.6), T(13.4, v0 + 1.8), T(0.6, v0 + 1.4)]); keep(tor)
+    tor.poly(FL_L, [T(-0.8, 6.0), T(0.6, 6.0), T(1.0, 15.6), T(-0.4, 15.6)]); keep(tor)       # the spine showing through
+    tor.poly(GL_D, [T(3.0, 9.0), T(6.0, 9.4), T(5.6, 11.6), T(3.2, 11.2)]); keep(tor)       # a cold light inside him
+    plate = [T(-12.6, 30.0), T(-13.4, 20.0), T(-9.0, 15.0), T(14.8, 15.4), T(16.8, 22.0), T(15.6, 29.0), T(8.0, 33.6), T(-4.0, 34.2)]
+    tor.poly(IR, plate, outline=True)                                                         # the rusted breastplate
+    tor.poly(IR_D, [T(-12.6, 30.0), T(-13.4, 20.0), T(-9.0, 15.0), T(-6.0, 15.0), T(-8.6, 22.0), T(-8.0, 32.4), T(-4.0, 34.2)])
+    tor.poly(IR_L, [T(6.0, 28.6), T(13.8, 26.6), T(15.4, 22.0), T(10.0, 23.6)]); keep(tor)
+    tor.poly(IR_D, [T(2.0, 33.6), T(3.4, 33.4), T(3.0, 16.0), T(1.6, 16.0)]); keep(tor)     # its ridge
+    for u0, v0 in ((-4.0, 18.0), (10.0, 18.4), (-4.4, 30.0)):                                # rivets / rust holes
+        tor.poly(BK_D, [T(u0, v0), T(u0 + 1.4, v0), T(u0 + 1.4, v0 + 1.4), T(u0, v0 + 1.4)]); keep(tor)
+    for v0 in (24.0,):                                                                         # chains bound across the chest
+        for k in range(5):
+            u = -10.0 + k * 5.2
+            tor.poly(BK_L if k % 2 else BK_D, [T(u, v0 + k * 0.5), T(u + 5.0, v0 + k * 0.5 + 0.5), T(u + 5.0, v0 + k * 0.5 + 2.0), T(u, v0 + k * 0.5 + 1.5)], outline=(k % 2 == 1)); keep(tor)
+    tor.poly(BK, [T(-12.0, 6.4), T(12.4, 6.4), T(12.6, 0.4), T(-12.4, 0.4)], outline=True); keep(tor)   # the heavy belt
+    tor.poly(IR, [T(6.0, 7.0), T(11.6, 7.0), T(11.6, -0.2), T(6.0, -0.2)], outline=True); keep(tor)    # its iron buckle
+    tor.poly(IR_L, [T(7.0, 5.6), T(10.6, 5.6), T(10.6, 4.6), T(7.0, 4.6)]); keep(tor)
+    parts.append(tor)
+
+    # the skirt of leather straps over the hips (in front of the thighs)
+    sk = new_part("skirt", 0, 1, tb, depth=2)
+    for u0, u1, lg in ((-11.0, -5.0, 15.0), (-5.0, 1.0, 17.0), (1.0, 7.0, 16.0), (7.0, 13.0, 14.0)):
+        sk.poly(BK, [T(u0, 1.0), T(u1, 1.0), T(u1 + 0.6, -lg), T(u0 + 0.8, -lg + 1.0)], outline=True); keep(sk)
+        sk.poly(BK_L, [T(u1 - 1.6, 0.0), T(u1 - 0.6, 0.0), T(u1 - 0.2, -lg + 1.0), T(u1 - 1.2, -lg + 1.0)]); keep(sk)
+    parts.append(sk)
+
+    # ================= head: the executioner's hood, a skull of dried flesh in its opening
+    hb = Bone(sv(2), sv(3)); HL_ = hb.L
+    hd = new_part("head", 2, 3, hb, depth=2)
+    H = lambda x, y: hb.along(1.0 + y / HL_, x)
+    hood = [H(-8.6, -6.0), H(-10.0, 2.0), H(-8.0, 8.6), H(-2.4, 11.6), H(4.0, 11.0), H(8.4, 7.4), H(9.6, 2.0),
+            H(9.4, -3.0), H(7.0, -8.0), H(0.0, -10.0), H(-7.0, -9.4)]
+    hd.poly(BK, hood, outline=True)                                                          # the black hood, its cowl over the shoulders
+    hd.poly(BK_D, [H(-8.6, -6.0), H(-10.0, 2.0), H(-8.0, 8.6), H(-4.4, 9.6), H(-5.4, 2.0), H(-4.0, -9.6), H(-7.0, -9.4)])
+    hd.poly(BK_L, [H(-1.0, 10.8), H(4.0, 10.2), H(7.2, 7.4), H(3.6, 8.6), H(-1.0, 9.4)]); keep(hd)
+    face = [H(1.0, 6.8), H(5.6, 7.0), H(8.6, 3.6), H(9.0, -0.6), H(8.0, -3.8), H(4.0, -4.4), H(1.2, -1.0), H(0.4, 3.4)]
+    hd.poly(FL_L, face, outline=True)                                                        # the skull, bone under a skin of dried flesh
+    hd.poly(FL, [H(1.2, -1.0), H(4.0, -4.4), H(5.6, -4.0), H(3.6, -0.4), H(2.4, 4.4), H(0.4, 3.4)])
+    hd.poly(FL, [H(5.0, 0.0), H(7.6, -0.6), H(7.4, -2.4), H(5.2, -2.6)]); keep(hd)                                # the sunken cheek
+    hd.poly(INK, [H(3.6, 4.4), H(8.2, 3.0), H(8.4, 0.4), H(5.0, 0.0), H(3.2, 2.0)]); keep(hd)                     # the deep socket
+    hd.poly(GL, [H(5.0, 2.8), H(7.6, 2.0), H(7.4, 1.2), H(5.4, 1.4)]); keep(hd)                                  # the grave-light
+    hd.poly(GL_L, [H(6.0, 2.4), H(7.2, 2.0), H(7.0, 1.6), H(6.0, 1.8)]); keep(hd)
+    hd.poly(INK, [H(8.0, -0.4), H(9.2, -0.6), H(8.8, -1.8)]); keep(hd)                                            # the nose, rotted away
+    jaw = [H(3.6, -3.6), H(8.4, -2.6), H(9.0, -5.0), H(8.6, -8.6), H(5.6, -9.6), H(3.0, -7.0)]
+    hd.poly(FL_L, jaw, outline=True); keep(hd)                                                # the slack jaw
+    hd.poly(FL, [H(3.0, -7.0), H(5.6, -9.6), H(8.6, -8.6), H(8.4, -7.6), H(5.4, -8.2), H(3.6, -6.0)]); keep(hd)
+    hd.poly(INK, [H(5.0, -3.2), H(8.8, -2.6), H(8.8, -5.2), H(5.4, -5.4)]); keep(hd)                              # the gaping mouth
+    hd.poly(FL_L, [H(5.4, -3.0), H(8.8, -2.6), H(8.7, -3.6), H(8.0, -3.2), H(7.4, -3.9), H(6.8, -3.3), H(6.2, -3.9), H(5.6, -3.4)]); keep(hd)   # bare teeth, top
+    hd.poly(FL_L, [H(5.6, -5.2), H(8.6, -5.0), H(8.4, -4.2), H(7.8, -4.6), H(7.2, -4.0), H(6.6, -4.6), H(6.0, -4.0), H(5.6, -4.4)]); keep(hd)   # ... and bottom
+    hd.poly(GL_D, [H(2.0, 2.0), H(2.6, 2.0), H(3.6, -2.6), H(3.0, -2.6)]); keep(hd)                               # a crack across the cheek, lit from within
+    hd.poly(BK, [H(0.0, 7.6), H(6.6, 8.0), H(9.4, 4.2), H(8.4, 4.6), H(5.0, 6.6), H(1.0, 6.2)], outline=True); keep(hd)   # the hood's edge over the brow
+    parts.append(hd)
+
+    # ================= arms: spiked rusted pauldrons, ash-grey dead flesh cracked with light, iron vambraces
+    for sh_j, el, hn, side in ((4, 5, 6, "n"), (7, 8, 9, "f")):
+        ub = Bone(sv(sh_j), sv(el)); fb = Bone(sv(el), sv(hn))
+        ua = new_part("uarm" + side, sh_j, el, ub, side=side)
+        st = D["uarm"]
+        ua.poly(FL, dome(ub, 0.0, *D["delt"], n=6) + prof(ub, st, 0.0), outline=True, near_only=True)
+        ua.poly(FL, dome(ub, 0.0, *D["delt"], n=2) + prof(ub, st, 0.2), outline=True, far_only=True)
+        band(ua, FL_D, ub, st, 0.0, 1.05, 0.0, 0.34, near_only=True)
+        band(ua, FL_L, ub, st, 0.36, 0.62, 0.74, 0.86, near_only=True)
+        band(ua, GL_D, ub, st, 0.50, 0.78, 0.44, 0.50, near_only=True); keep(ua)             # a crack of grave-light
+        band(ua, BK, ub, st, 0.62, 0.70, 0.0, 1.0, outline=True); keep(ua)                   # a leather strap round the arm
+        pa = dome(ub, -0.04, 9.6, 10.0, n=6) + [ub.along(0.34, 8.4), ub.along(0.40, 0.0), ub.along(0.34, -8.6)]
+        ua.poly(IR, pa, outline=True)                                                         # the rusted pauldron
+        ua.poly(IR_D, [ub.along(0.34, -8.6), ub.along(0.40, 0.0), ub.along(0.30, 0.0), ub.along(0.20, -9.4)], near_only=True)
+        ua.poly(IR_L, [ub.along(-0.20, 5.0), ub.along(-0.04, 8.6), ub.along(0.14, 7.0), ub.along(0.0, 3.6)], near_only=True); keep(ua)
+        ua.poly(IR_D, [ub.along(0.20, 9.0), ub.along(0.26, 9.0), ub.along(0.32, -9.0), ub.along(0.26, -9.0)], near_only=True); keep(ua)   # its lames
+        for t0, a0, tip in ((-0.28, 4.0, (-0.66, 7.6)), (-0.12, 8.6, (-0.30, 15.0))):
+            ua.poly(IR_L, [ub.along(t0, a0 - 2.4), ub.along(*tip), ub.along(t0 + 0.14, a0)], outline=True); keep(ua)   # its spikes
+        parts.append(ua)
+
+        fa = new_part("farm" + side, el, hn, fb, side=side)
+        st = D["farm"]
+        fa.poly(FL, prof(fb, st, 0.0, 0.90), outline=True)
+        cap(fa, FL, fb, 0.0, *D["elbow"], 0.16, *W(st, 0.16))
+        band(fa, FL_D, fb, st, 0.0, 0.90, 0.0, 0.32, near_only=True)
+        band(fa, IR, fb, st, 0.20, 0.84, 0.0, 1.0, outline=True)                             # the iron vambrace
+        band(fa, IR_D, fb, st, 0.20, 0.84, 0.0, 0.30, near_only=True)
+        band(fa, IR_L, fb, st, 0.26, 0.74, 0.74, 0.88); keep(fa)
+        band(fa, BK, fb, st, 0.44, 0.50, 0.0, 1.0); keep(fa)                                   # its strap
+        fa.poly(IR_L, [fb.along(0.30, W(st, 0.30)[0]), fb.along(0.40, W(st, 0.40)[0] + 4.0), fb.along(0.46, W(st, 0.46)[0])], outline=True, near_only=True); keep(fa)   # a spike off it
+        k = 1.0 / fb.L; g0 = 0.86
+        G = lambda d, a: fb.along(g0 + d * k, a)
+        fist = [G(-0.4, 4.8), G(2.4, 5.6), G(6.4, 5.4), G(8.4, 3.0), G(8.6, -1.4), G(7.0, -4.4), G(3.0, -5.0), G(-0.4, -4.4)]
+        fa.poly(FL, fist, outline=True)                                                       # the great grey fist
+        fa.poly(FL_D, [G(0.0, -4.0), G(5.4, -4.4), G(7.4, -2.6), G(7.0, -1.2), G(0.4, -1.4)], near_only=True)
+        fa.poly(FL_L, [G(6.0, 5.0), G(8.0, 2.8), G(7.2, 2.2), G(5.4, 4.2)]); keep(fa)        # bone at the knuckles
+        fa.poly(FL_D, [G(5.6, 1.0), G(8.4, 0.6), G(8.4, -0.2), G(5.6, 0.2)], near_only=True); keep(fa)   # the fingers' crease
+        fa.poly(BK, [G(1.0, 4.8), G(5.0, 4.8), G(5.0, 3.2), G(1.0, 3.2)]); keep(fa)          # a leather wrap
+        parts.append(fa)
+
+    # ================= legs: leather-wrapped thighs, iron knee cops with a spike, greaves, sabatons
+    for hp, kn, ft, toe, side in ((10, 11, 12, 20, "n"), (13, 14, 15, 21, "f")):
+        tbn = Bone(sv(hp), sv(kn)); sb = Bone(sv(kn), sv(ft)); fob = Bone(sv(ft), sv(toe))
+        th = new_part("thigh" + side, hp, kn, tbn, side=side)
+        st = D["thigh"]
+        th.poly(BK, prof(tbn, st, 0.06), outline=True)
+        cap(th, BK, tbn, 0.0, *D["hip"], 0.14, *W(st, 0.14)); th.nearonly.add(len(th.polys) - 1)
+        band(th, BK_D, tbn, st, 0.0, 1.0, 0.0, 0.34, near_only=True)
+        band(th, BK_L, tbn, st, 0.24, 0.54, 0.76, 0.84, near_only=True)
+        for t0 in (0.40, 0.66):                                                                # wrappings
+            band(th, BK_D, tbn, st, t0, t0 + 0.05, 0.0, 1.0); keep(th)
+        parts.append(th)
+
+        sh_ = new_part("shin" + side, kn, ft, sb, side=side)
+        st = D["calf"]
+        sh_.poly(BK, prof(sb, st, 0.04, 0.96), outline=True)
+        cap(sh_, BK, sb, 0.0, *D["knee"], 0.16, *W(st, 0.16))
+        band(sh_, IR, sb, st, 0.18, 0.96, 0.30, 1.0, outline=True)                            # the greave
+        band(sh_, IR_D, sb, st, 0.18, 0.96, 0.30, 0.44, near_only=True)
+        band(sh_, IR_L, sb, st, 0.22, 0.70, 0.82, 0.92); keep(sh_)
+        sh_.poly(IR, [sb.along(-0.14, 2.0), sb.along(-0.16, 6.6), sb.along(0.0, 7.6), sb.along(0.18, 6.6), sb.along(0.22, 2.0)], outline=True); keep(sh_)   # the knee cop
+        sh_.poly(IR_L, [sb.along(-0.10, 5.0), sb.along(-0.04, 6.8), sb.along(0.08, 6.2), sb.along(0.02, 4.8)], near_only=True); keep(sh_)
+        sh_.poly(IR_L, [sb.along(-0.02, 6.6), sb.along(0.02, 11.4), sb.along(0.10, 6.8)], outline=True, near_only=True); keep(sh_)   # its spike
+        parts.append(sh_)
+
+        fo = new_part("foot" + side, ft, toe, fob, side=side)
+        A = sv(ft); ah = B.get("ankle", 3.0)
+        Fp = lambda x, y: (A[0] + x, A[1] - ah + y)
+        foot = [Fp(-3.6, 0.0), Fp(9.6, 0.0), Fp(10.4, 1.2), Fp(8.4, 3.0), Fp(3.4, 5.0), Fp(0.0, 6.6), Fp(-3.4, 6.2), Fp(-4.2, 2.4)]
+        fo.poly(IR, foot, outline=True)                                                       # the iron sabaton
+        fo.poly(IR_D, [Fp(-3.6, 0.0), Fp(9.6, 0.0), Fp(10.2, 1.0), Fp(-4.0, 1.4)])
+        for x0 in (3.0, 5.8):                                                                  # its lames
+            fo.poly(IR_D, [Fp(x0, 4.6 - x0 * 0.3), Fp(x0 + 0.8, 4.4 - x0 * 0.3), Fp(x0 + 0.8, 1.2), Fp(x0, 1.2)], near_only=True); keep(fo)
+        parts.append(fo)
+
+    # ================= the executioner's flail (gun_joints "flail"), in the lead fist
+    parts += flail_parts(J, ch["gun"], depth=1)
+    return parts
+
+BUILDERS = {"JACK": build_jack, "VERA": build_vera, "LUNA": build_luna, "NALIN": build_nalin, "MIN-JAE": build_minjae, "DIEGO": build_diego, "BJORN": build_bjorn, "AKARI": build_akari, "KATO": build_kato, "VARK": build_vark, "AEGIS-09": build_aegis, "MALACHI": build_malachi}
 
 def build(ch, J, style):
     parts = BUILDERS[ch.get("model", ch["name"])](ch, J, style)

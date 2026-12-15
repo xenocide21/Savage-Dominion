@@ -147,10 +147,31 @@ def locked():
     return img
 
 def pack_palettes(ports, limit=15):
-    """fighters' portrait colours -> as few 15-colour palettes as possible (first fit; a
-    portrait that fits nowhere has its closest colours merged until it does)"""
-    pals, where, remap = [], [], []
-    for words, img in ports:
+    """fighters' portrait colours -> as few 15-colour palettes as possible (first fit, the
+    portraits with the most colours first; a portrait that fits nowhere has its closest
+    colours merged until it does)"""
+    import random
+    def run(order):
+        res, pals = {}, []
+        for k in order: res[k] = _pack_one(pals, *ports[k], limit)
+        err = 0
+        for k in range(len(ports)):              # how far each portrait's pixels moved
+            words, img = ports[k]; pi, rm = res[k]
+            for v in img.getdata():
+                if v: err += sum((a - b) ** 2 for a, b in zip(rgb(words[v]), rgb(pals[pi][rm[v] - 1])))
+        return err, pals, res
+    base = sorted(range(len(ports)), key=lambda k: -len(set(ports[k][1].getdata()) - {0}))
+    best = run(base)
+    rnd = random.Random(12)                      # (fixed seed: the same packing every build)
+    for _ in range(60 if len(ports) > 2 else 0):
+        o = list(base); rnd.shuffle(o)
+        r = run(o)
+        if r[0] < best[0]: best = r
+    _, pals, res = best
+    return pals, [res[k][0] for k in range(len(ports))], [res[k][1] for k in range(len(ports))]
+
+def _pack_one(pals, words, img, limit):
+    if True:
         used = sorted(set(img.getdata()) - {0})
         cols = {i: words[i] for i in used}
         while True:
@@ -181,9 +202,7 @@ def pack_palettes(ports, limit=15):
             cols[best[1]] = cols[best[0]]
         for w in cols.values():
             if w not in pals[pi]: pals[pi].append(w)
-        where.append(pi)
-        remap.append({i: 1 + pals[pi].index(w) for i, w in cols.items()})
-    return pals, where, remap
+        return pi, {i: 1 + pals[pi].index(w) for i, w in cols.items()}
 
 # ------------------------------------------------------------------ cursors (OBJ, 32 x 32)
 TAGS = {"1": [".#.", "##.", ".#.", ".#.", "###"], "2": ["##.", "..#", ".#.", "#..", "###"],

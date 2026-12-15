@@ -6,7 +6,7 @@
 
 ![menu, fight and Fatality](preview/screens.png)
 
-- **In development.** Eleven of the twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park, Diego Santos, Bjorn Halvorsen, Akari Kenji, Kato, Vark and AEGIS-09). Six arenas so far, **The Pit**, **The Caldera**, **The Cathedral**, **The Laboratory**, **The Foundry** and **The Rooftop**.
+- **In development.** All twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park, Diego Santos, Bjorn Halvorsen, Akari Kenji, Kato, Vark, AEGIS-09 and Malachi). Six arenas so far, **The Pit**, **The Caldera**, **The Cathedral**, **The Laboratory**, **The Foundry** and **The Rooftop**.
 - **Mature content:** every hit draws blood, and matches end in on-screen Fatalities.
 - Concept and direction by Xenocide21. Code, art, sound and documents written with
   [Claude](https://claude.ai), an AI model made by Anthropic.
@@ -183,6 +183,39 @@ Low Blade Sweep).
 
 ![AEGIS-09's System Override](preview/aegis_override.gif)
 
+### The Hollow
+
+Malachi is an ancient executioner raised from the grave: the biggest frame in the game, hunched and heavy, in
+a ragged black executioner's hood over a skull of dried grey flesh with green grave-light burning in the
+sockets. Rusted iron armour - spiked pauldrons, a breastplate, vambraces, knee plates, greaves - over ash-grey
+dead flesh cracked with the same light; the belly rotted open to the ribs; chains bound across the chest and
+a skirt of leather straps. Standing still, his head snaps to wrong angles and back, and he gets up off the
+floor rigid, pivoting up on his heels like a corpse lifted by the chest.
+
+He carries the **executioner's flail** in his lead fist: an iron-bound haft, a heavy chain and an oversized
+spiked iron head. The head swings on its chain - it trails his arm, carries through and settles - so every
+flail blow has a wind-up you can read and a weight you can see. His rear fist is free for pankration:
+backhands, hammer fists, knees, headbutts, stomps and throws.
+
+He is slow, hits hardest of anyone, takes 84% damage, and his heavy blows (Sweeping Flail, Grave Judgement,
+Shoulder Charge, Grave Headbutt) carry **armor**: they walk through two hits. His combos are short and
+brutal, run on two linkers - **Grave Fists (-> X)**, rear backhand, the haft's butt, rear hammer fist, and
+**Chain Lash (-> B)**, the flail in a figure-eight - between auto-doubles on all four buttons, e.g. Y, Y,
+-> X, B, B, -> B, A, A, -> Y: fourteen hits and over a third of a life bar, ending in the Sweeping Flail
+that knocks them across the arena.
+
+- **Grounded follow-ups:** the Grave Stomp (Down A), Low Hammer (Down X), Low Chain Sweep (Down Y) and Grave
+  Judgement also hit an opponent lying on the floor, once per knockdown. The body jumps under the blow and
+  stays down a little longer; teching up early is the way out.
+- **Grave Judgement (<- Y):** the flail raised high overhead in both hands, a held gather, then the whole
+  dead weight brought straight down: the floor shakes and light bursts where the head lands. Slow to start
+  and slow to recover, armored, and the best thing to land on a fallen opponent.
+- **Grapples:** Grave Lift (L: the dead hand on the throat, hauled up at arm's length and driven down onto
+  their back), Pankration Hip Throw (-> L: over his hip to land behind him, sides swapped).
+- **CPU:** headbutts through a read attack, uppercuts jumpers, swings the flail into a whiffed move.
+
+![Malachi](preview/malachi_model.png)
+
 ### The Iron Lotus
 
 Akari carries a sai in each fist. The rear one usually lies reversed along her forearm, blocking and backing up
@@ -271,6 +304,13 @@ AEGIS-09's:
 | Compression Slam | L | The hydraulic hand closes on the throat and lifts them off the floor at arm's length, holds, and slams them down |
 | Piston Breaker | -> L | Both shoulders seized; two piston knees to the body; thrown away over her hip |
 
+Malachi's:
+
+| Grapple | Input | What happens |
+|---|---|---|
+| Grave Lift | L | The dead hand closes on the throat and hauls them up off the floor at arm's length, then drives them down onto their back |
+| Pankration Hip Throw | -> L | Both hands on them; he turns in and heaves them over his hip to land behind him |
+
 ### Blood
 
 Every hit draws blood from where it lands: the head, chest or legs depending on the attack height. Heavy hits
@@ -293,6 +333,7 @@ hit just knocks them out.
 | Akari Kenji | Final Judgment | -> <- -> X | She lets them rise and gives them one last attack. The crossed sai catch it and turn it aside; the Iron Fist folds them, the roundhouse drops them to their knees. Both sai turn point-down in her raised fists and come down together above the collarbones; blood sprays up and the body pitches forward. She draws them out and bows |
 | Kato | Phantom's Last Dance | <- -> <- Y | He sets the weight circling over his head and throws it; the chain wraps the throat and he hauls them in, choking, cutting with the kama from one side and the other until they drop to their knees. He sets the kama's point behind the neck and reaps it through; the head comes away |
 | AEGIS-09 | Termination Protocol | -> Down -> X | The blades slide out with a precise head tilt. One glide in, the hydraulic hand on the throat, piston blows to the body, a blade through it; then she takes them apart where they stand: the near arm off at the shoulder, the far arm, a low cut through both hips drops the trunk while the legs stand a moment and topple, and last the head off the fallen trunk. She retracts the blades and turns her head a few exact degrees toward the pieces |
+| Malachi | The Execution | Down <- Down Y | He drags himself up to them and takes the chain up short, drives the flail's head straight through the chest and holds it there, then wrenches it out and they pitch forward onto their face. Both hands raise it high overhead and bring it down on the skull. He stands over them while the chain settles on the floor |
 | Vark | Predator's Dominion | Down -> Down Y | He circles low on all fours, the blades sliding out, then springs onto them and drives them to their knees. The blades rake them through, he takes the head in both claws, and he bites it off: the jaws close with a crunch, he wrenches back and the head is gone, blood fountaining from the neck. He rears up to his full height and roars |
 | Bjorn Halvorsen | Skull Splitter | Down Down <- X | A boot to the gut drops them to their knees. He pulls the axe from his belt, raises it high over his head and brings it straight down through the skull; blood fountains up and the body topples forward. He raises the axe in triumph |
 | Min-jae Park | The Last Lesson | <- <- -> X | He steps back, draws and gives them one last chance. They charge; a flick of the sword knocks the blow aside, one thrust to the throat and time stands still, the blood hanging in the air. He draws the sword out, they fall, and he bows to them before sheathing it |
@@ -304,6 +345,8 @@ hit just knocks them out.
 ![Kato's Phantom's Last Dance](preview/kato_fatality.gif)
 
 ![Vark's Predator's Dominion](preview/vark_fatality.gif)
+
+![Malachi's The Execution](preview/malachi_fatality.gif)
 
 ![AEGIS-09's Termination Protocol](preview/aegis_fatality.gif)
 
@@ -357,7 +400,7 @@ style and a permanent signature weapon.
 | **Vark, The Apex Predator** | Primal combat | Bone blades from his own body | Done: an alien hunter with a tail, blades that slide out of his forearms, claws, bites and all-fours movement, Hunter's Ambush (vanish, drop in behind) and a 1.25x bonus for rear hits, Savage Hurl and Predator's Feast, Predator's Dominion Fatality, a growl for a voice, an alien industrial theme |
 | **AEGIS-09, The Machine** | Mechanical combat system | Integrated plasma blades | Done: a combat android, almost human at rest; independent plasma blades, hydraulic blows, System Override (a palette-glow power state with speed, damage and extra follow-ups, a vent and a recharge), Compression Slam and Piston Breaker, the dismembering Termination Protocol, a synthetic voice, a machine-metal theme |
 | **Min-jae Park, The Last Lesson** | Taekwondo and Korean Gumdo | Hwando (Korean sword) | Done: model, kick-based move set with the sword drawn and sheathed in his moves, a parrying sword counter, Fatality |
-| Malachi | | Executioner's flail | To build |
+| **Malachi, The Hollow** | Brutal pankration | Executioner's flail | Done: an undead executioner, the biggest frame; a flail on a swinging chain (its head trails, carries through and settles), armored heavy blows and a tough hide, grounded follow-ups on a fallen opponent, Grave Judgement (the floor shakes), Grave Lift and Pankration Hip Throw, The Execution, a funeral-doom theme |
 | The Sovereign (boss) | | Dominion Greatblade | To build |
 
 ![models](preview/models.png)

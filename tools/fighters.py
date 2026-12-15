@@ -138,6 +138,22 @@ def gun_joints(ch, p, J):
         z = min(hn[2], J[6][2]) - 1.0                       # (behind the near arm: the near fist's kama stays in front)
         w0 = (hn[0] + dx * L, hn[1] + dy * L, z)
         return w0, (w0[0] + dx * G["weight"], w0[1] + dy * G["weight"], z)
+    if G.get("flail"):
+        # Malachi's executioner's flail, in the far (lead) fist: the haft and chain run from the
+        # fist to 18 (where the chain meets the head), the iron head on 18 -> 19 (a fixed-length
+        # bone, G["head"]).  Unlike the kusari, p["gunrot"] is a WORLD angle in the side view so
+        # the head hangs with gravity: 0 straight down, 90 straight out in front (facing +x),
+        # 180 straight overhead, -90 straight back.  G["rest"] + p["chain"] units of haft and chain.
+        hn = J[9]
+        r = math.radians(p.get("gunrot", 0.0))
+        dx, dy = math.sin(r), -math.cos(r)
+        sp = math.radians(p["spin"])                     # (a spin turns the swing with the body)
+        L = G["rest"] + max(-G["rest"] + 4.0, p.get("chain", 0.0))
+        z = hn[2] + 2.0
+        d3 = (dx * math.cos(sp), dy, -dx * math.sin(sp))
+        h0 = (hn[0] + d3[0] * L, hn[1] + d3[1] * L, z + d3[2] * L)
+        e = G["head"] * 1.3                              # (19 sits past the head's tip: the render box takes it all in)
+        return h0, (h0[0] + d3[0] * e, h0[1] + d3[1] * e, h0[2] + d3[2] * e)
     if G.get("blades"):
         # Vark's bone blades: one out of each forearm past the fist (18 the near one's tip, 19
         # the far one's), p["gun"] of their full length (0: drawn back in, a zero-length bone,
@@ -360,7 +376,7 @@ fighter(name="JACK", music=dict(theme="jack", intro="jack_intro", win="jack_win"
         extra=[],
         style=dict(hair="none", acc="gloves"),
         radius=24,              # a heavyweight in a 3/4 stance: stands further off than the rest
-        stance=pose(py=-6, spin=-40, twist=-10, lean=18, head=-8, fsh=85, fel=70, fsr=10, nsh=45, nel=75, nsr=20,
+        stance=pose(py=-6, spin=-40, twist=-10, lean=18, head=-8, fsh=85, fel=70, fsr=10, nsh=30, nel=70, nsr=20,
                     nhp=-12, nkn=10, fhp=22, fkn=32, nan=6),
         speed=1.0, power=1.12, weight=1.0)     # heavy: a touch slower, hits harder
 
@@ -641,6 +657,36 @@ fighter(name="AEGIS-09", hud="AEGIS", music=dict(theme="aegis", intro="aegis_int
         tactics=dict(counter="bB", antiair="bX", punish="fX", press=False),   # the CPU: parries a read attack, uppercuts jumpers, thrusts into a whiff
         speed=1.04, power=1.06, weight=1.1)
 
+# MALACHI - THE HOLLOW: an ancient undead executioner, raised after centuries in the ground.
+# The biggest frame in the game, hunched and heavy: a ragged black executioner's hood over a
+# skull of grey, dried flesh, green grave-light burning in the sockets.  Rusted iron armour - spiked pauldrons, a
+# breastplate, vambraces, greaves - over ash-grey dead flesh, the belly rotted open to the ribs;
+# black leather straps, chains bound round his chest, a skirt of leather straps.  The
+# executioner's flail rides in his lead (far) fist (gun_joints "flail": 18 where the chain
+# meets the head, 19 the head's end), its head hanging below it.
+fighter(name="MALACHI", music=dict(theme="malachi", intro="malachi_intro", win="malachi_win"),
+        info=dict(full="MALACHI", origin="ANCIENT GREECE", style="PANKRATION", weapon="EXECUTION FLAIL",
+                  bio="THE HOLLOW.|THE GRAVE SENT|HIM BACK."),
+        caption="UNDEAD", styleName="Brutal Pankration", mats=dict(top=1, hip=2, thigh=2, shin=1, feet=1, uarm=0, farm=1, hand=0), male=True,
+        body=dict(leg=25.6, ankle=3.6, footl=10.0, torso=30.0, neck=4.2, headr=8.4, shw=16.4, hipw=8.4, uarm=17.4, farm=15.6, chestr=16.0, headsz=9.6, hipr=9.6, waist=8.6),
+        colors=[((56, 62, 58), (116, 122, 108), (180, 180, 158)),     # dead flesh, ash-grey (the light shade is the skull's bone)
+                ((40, 30, 28), (96, 70, 52), (172, 136, 96)),         # rusted iron armour
+                ((14, 12, 14), (40, 36, 40), (112, 110, 118)),        # the hood, leather, chain, the flail's iron
+                ((20, 72, 42), (70, 180, 100), (196, 255, 196))],     # grave-light: the eyes, the cracks, the shockwave
+        alt=[((78, 68, 74), (146, 134, 136), (208, 198, 192)),        # mirror match: pale, bloodless flesh
+             ((36, 38, 44), (78, 82, 92), (138, 144, 154)),           # ... blackened iron
+             ((14, 12, 14), (40, 36, 40), (112, 110, 118)),
+             ((60, 20, 90), (140, 60, 200), (226, 170, 255))],        # ... and violet light
+        extra=[(0, (0, 0, 0)), (0, (0, 0, 0)), (0, (0, 0, 0)), (0, (0, 0, 0))],
+        gun=dict(flail=True, rest=15.0, head=15.0),
+        style=dict(hair="none", acc="flail"),
+        radius=27,
+        stance=pose(py=-7, spin=-40, twist=-8, lean=20, head=-18, fsh=54, fel=30, fsr=16, nsh=20, nel=64, nsr=20,
+                    nhp=-14, nkn=16, fhp=28, fkn=34, nan=6, gunrot=4, chain=3),   # hunched, the head hung low; the flail held out in the lead fist, its head hanging, the rear fist low
+        hide=216,                             # dead flesh under iron: takes 84% damage
+        tactics=dict(counter="bA", antiair="bX", punish="fY", press=True),   # the CPU: headbutts through a read attack (armor), uppercuts jumpers, the wide swing into a whiff
+        speed=0.84, power=1.2, weight=1.45)       # the slowest, hits hardest, the hardest to move
+
 # ---------------------------------------------------------------- character select
 # The twelve-fighter select grid, in screen order (two rows of six).  Finished fighters
 # carry their select-screen text in fighter(info=...); the ones still to be built keep
@@ -765,6 +811,8 @@ def build_balls(ch):
         bl += [(18, 19, 0.5, 3.2, 2), (18, 18, 0, 2.6, 2)]
     if a == "blades":                  # AEGIS-09: the plasma blades' tips and her hair's ends, so the
         bl += [(18, 18, 0, 0.1, 3), (19, 19, 0, 0.1, 3), (17, 17, 0, 0.1, 1), (16, 16, 0, 0.1, 1)]   # render box takes them in (radius ~0: not drawn)
+    if a == "flail":                   # MALACHI: the flail's head, so the render box takes it in
+        bl += [(18, 19, 0.5, 0.1, 2), (18, 18, 0, 0.1, 2), (19, 19, 0, 0.1, 2)]
     if a == "scarf":
         bl += [(2, 19, 0.5, 3.6, 3), (19, 19, 0, 3.4, 3), (1, 1, 0, 0.1, 3)]
     return bl
@@ -1082,6 +1130,20 @@ VICTIM["v_snared"] = [(0, "feet", dict(lean=6, head=-24, twist=-10, nsh=56, nsr=
                       (6, "feet", dict(lean=16, head=-20, twist=-10, px=2, nsh=56, nsr=10, nel=128, fsh=52, fsr=10, fel=132,
                                        nhp=-16, nkn=20, fhp=24, fkn=26))]
 
+# THE EXECUTION (Malachi): the flail's head driven through the chest - the body jolts back
+# onto it and hangs there, pinned, the head thrown back and the arms flung out ...
+VICTIM["v_impaled"] = [(0, "feet", dict(V_HANG, lean=4, head=8, nhp=-12, nkn=14, fhp=20, fkn=18)),
+                       (2, "feet", dict(V_HANG, lean=-18, head=-30, twist=-10, px=4, nhp=-18, nkn=16, fhp=30, fkn=28,
+                                        fsh=46, fsr=10, fel=50, nsh=60, nsr=20, nel=46)),
+                       (28, "feet", dict(V_HANG, lean=-14, head=-36, twist=-14, px=8, nhp=-18, nkn=16, fhp=32, fkn=30,
+                                         fsh=40, fsr=10, fel=60, nsh=58, nsr=20, nel=52))]
+# ... (wrenched free, they pitch forward onto their face: v_collapse) and the skull crushed
+# where they lie: the body jumps under the blow and lies still, the head a ruin (CRUSHED)
+VICTIM["v_skull"] = [(0, "body", dict(V_PRONE, lean=92, head=-4, px=3)),
+                     (2, "body", dict(V_PRONE, lean=94, head=8, px=3, rise=0.5)),
+                     (4, "body", dict(V_PRONE, lean=92, head=10, px=3)),
+                     (30, "body", dict(V_PRONE, lean=92, head=10, px=3))]
+
 def victim_keys(ch, name):
     """-> keyframes (dur, delta) for a Fatality victim anim, fitted to this fighter"""
     st = ch["stance"]; floor = min(j[1] for j in fk(ch, st)); out = []
@@ -1095,7 +1157,7 @@ def victim_keys(ch, name):
 
 # Fatality victims whose head is destroyed: the head (and hair) joints are pulled
 # down onto the neck in the baked frames, so the head draws as a crushed ruin
-CRUSHED = {"v_dead", "v_cleave"}
+CRUSHED = {"v_dead", "v_cleave", "v_skull"}
 
 DECAP = {"v_decap"}
 
@@ -1387,7 +1449,18 @@ def bake(ch, poses):
     out = []
     lag = (0, 0, 0)
     prevhead = None
+    flail = ch.get("gun", {}).get("flail")
+    fa = fv = None
     for p in poses:
+        if flail:
+            # the flail's head swings on its chain: it follows the keyed angle on a spring, so
+            # it trails the arm, carries through and settles (chain momentum, delayed weapon)
+            tgt = p.get("gunrot", 0.0)
+            if fa is None: fa, fv = tgt, 0.0
+            else:
+                fv = fv * 0.45 + (tgt - fa) * 0.42
+                fa += fv
+            p = dict(p, gunrot=fa)
         J = fk(ch, p, lag)
         # side view: nothing may sink through the floor
         J = ground(ch, p, J, lag)
@@ -1597,13 +1670,28 @@ def roster_tables():
         mk = sum(1 << i for i, m in enumerate(moves_for(ch)) if m.get("ovr"))
         masks.append(".word %d, %d" % (mk & 0xFFFF, mk >> 16))
     table("ovrMask", masks)                                                            # its follow-ups: a bit per move
+    masks = []
+    for ch in ROSTER:
+        mk = sum(1 << i for i, m in enumerate(moves_for(ch)) if m.get("otg"))
+        masks.append(".word %d, %d" % (mk & 0xFFFF, mk >> 16))
+    table("otgMask", masks)                                                            # grounded follow-ups (Malachi): a bit per move
+    qk = []
+    for ch in ROSTER:
+        ms = moves_for(ch); e = (255, 0)
+        for i, m in enumerate(ms):
+            if m.get("quake"):              # the frame its head is lowest in the blow: it hits the floor
+                kk = move_keys(ch, m); J = bake(ch, expand(ch, kk)); a0, a1 = hit_windows(ch, m, kk)[0]
+                fr = range(a0, min(a1 + 3, len(J)))
+                e = (i, next((f for f in fr if J[f][19][1] < 14), min(fr, key=lambda f: J[f][19][1])))
+        qk.append(".byte %d, %d" % e)
+    table("quakeTab", qk)                                                              # Grave Judgement: (move, frame) or 255
     out.append('.segment "RODATA"')
     table("rageTab", [".byte %d" % (1 if ch.get("rage") else 0) for ch in ROSTER])      # berserker: rages under 1/3 HP
     table("defTab", [".byte %d" % ch.get("hide", 0) for ch in ROSTER])                  # damage taken * n / 256 (0 = all)
     import spc as _spc
     _sfx = [n for n, *_ in _spc.SFX]
     VOICE_OF = {"JACK": "VJACK", "LUNA": "VLUNA", "NALIN": "VNALIN", "VERA": "VVERA", "MIN-JAE": "VMINJAE",
-                "DIEGO": "VDIEGO", "BJORN": "VBJORN", "AKARI": "KIAI", "KATO": "VKATO", "VARK": "VVARK", "AEGIS-09": "VAEGIS"}
+                "DIEGO": "VDIEGO", "BJORN": "VBJORN", "AKARI": "KIAI", "KATO": "VKATO", "VARK": "VVARK", "AEGIS-09": "VAEGIS", "MALACHI": "VMALACHI"}
     # each fighter's voice: their first of three SFX (a cry, a yell, going down; 0 = none)
     table("voiceTab", [".byte %d" % (_sfx.index(VOICE_OF[key(ch)]) if key(ch) in VOICE_OF else 0) for ch in ROSTER])
     table("punishTab", [".byte %d" % (1 if ch.get("punish") else 0) for ch in ROSTER])  # precision: +3/8 into an opponent's recovery
@@ -1642,6 +1730,8 @@ import anim_vark
 ANIMS_BY["VARK"], MOVESETS["VARK"], _ = anim_vark.build(sys.modules[__name__])
 import anim_aegis
 ANIMS_BY["AEGIS-09"], MOVESETS["AEGIS-09"], _ = anim_aegis.build(sys.modules[__name__])
+import anim_malachi
+ANIMS_BY["MALACHI"], MOVESETS["MALACHI"], _ = anim_malachi.build(sys.modules[__name__])
 for _c in ROSTER:
     for _m in MOVESETS.get(key(_c), []):
         if "grab" in _m: GRABS["g_" + _m["name"]] = (_c["name"], _m["name"])
@@ -1758,6 +1848,18 @@ FINISHERS["AEGIS-09"] = dict(title="TERMINATION PROTOCOL", seq="F D F X", steps=
                     [("vhit", "v_snared"), ("pose", "fat_impale", 10), ("sfx", "SLASH"), ("vhit", "v_gut"), ("spray", 1), ("wait", 10),
                      ("vdeath", "v_chop"), ("vjoint", 4), ("spray", 2), ("song", 0),
                      ("fanim", "fat_chop", 210, 0), ("wait", 20), ("ko",)])
+# THE EXECUTION: he drags himself up to the beaten fighter and takes the chain up short;
+# drives the flail's head straight through the chest and holds it there; wrenches it back
+# out and they pitch forward onto their face; raises it high overhead with both hands and
+# brings it down on the skull; and stands over them as the chain settles on the floor.
+FINISHERS["MALACHI"] = dict(title="THE EXECUTION", seq="D B D Y", steps=[("name",), ("dim", 7, 60),
+                     ("kback", 34), ("pose", "walkf", 32), ("sfx", "VMALACHI"), ("pose", "fat_draw", 30),
+                     ("vhit", "v_impaled"), ("vjoint", 1), ("anim", "fat_impale", 52, 3), ("sfx", "HITHV"), ("spray", 1), ("wait", 20),
+                     ("vhit", "v_collapse"), ("anim", "fat_rip", 30, 2), ("sfx", "DRAW"), ("wait", 44),
+                     ("pose", "fat_raise", 50), ("sfx", "VMALACHIHV"),
+                     ("vdeath", "v_skull"), ("vjoint", 3), ("freeze", 16), ("spray", 2), ("song", 0),
+                     ("fanim", "fat_crush", 46, 3), ("wait", 24),
+                     ("dim", 4, 90), ("pose", "fat_stand", 160), ("ko",)])
 
 def main():
     os.makedirs(OUT, exist_ok=True); os.makedirs(PREV, exist_ok=True)
@@ -1923,6 +2025,9 @@ def main():
             if m.get("shot"): note = ("pistol, medium-close range; " + note).rstrip("; ")
             if m.get("override"): note = "SPECIAL: faster, heavier hydraulics, extra follow-ups"
             if m.get("ovr"): note = ("during System Override only; " + note).rstrip("; ")
+            if m.get("quake"): note = ("SPECIAL: long wind-up, the floor shakes; " + note).rstrip("; ")
+            if m.get("armor") and ch["name"] == "MALACHI": note = (note + "; armor (walks through 2 hits)").lstrip("; ")
+            if m.get("otg"): note = (note + "; hits a fallen opponent").lstrip("; ")
             if m.get("ambush"):
                 op = ms[ms.index(m) + 1]
                 note = "vanish; drop in behind (%s)" % op["label"].title()
@@ -1954,9 +2059,10 @@ def main():
             asm.append(banks.place(len(data)))
             asm.append('grp%d_%d: .byte %s' % (gi, ci, ", ".join(str(b) for b in data)))
             gptr.append('grp%d_%d' % (gi, ci))
-    asm.append('.segment "RODATA"\n.export grapPtr\ngrapPtr:')
+    asm.append('.segment "BANK3"\n.export grapPtr\ngrapPtr:')         # (bank 0 is full: engine.s reads it long)
     for g_ in gptr: asm.append('    .faraddr %s' % g_)
     if not gptr: asm.append('    .faraddr 0')
+    asm.append('.segment "RODATA"')
     asm.append('.export ballCount\nballCount: .byte ' + ", ".join(str(len(build_balls(c))) for c in ROSTER))
     asm.append('.export segCount\nsegCount: .byte ' + ", ".join(str(len(base_segs(c["body"], c["mats"]))) for c in ROSTER))
     asm.extend(roster_tables())
