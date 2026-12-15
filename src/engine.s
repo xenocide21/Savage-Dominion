@@ -750,6 +750,8 @@ tryCancel:
         jsr     pickMove
         bcc     @no
         sta     tmp4
+        jsl     ovrKeep                 ; (a System Override follow-up: never an auto-double in its place)
+        bcs     @have
         lda     tmp1                    ; a plain button: the auto-double, where one may follow
         bne     @have
         lda     tmp0
@@ -890,7 +892,7 @@ findMove:
         and     #$00FF
         asl     a
         tay
-        lda     inTab,y
+        jsl     inPick                  ; (the System Override table while it is on: inter.s)
         sta     inP
         lda     #^ch0_inputs            ; (all of them in BANK3)
         sta     inP+2
@@ -3617,6 +3619,7 @@ setAnim:
 ; advance every 2 ticks (30 fps animation); loops or holds the last frame
 animStep:
         .a16
+        jsl     ovrAnim                 ; (System Override: faster)
         inc     fTick,x
         lda     fTick,x
         lsr     a

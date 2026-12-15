@@ -44,8 +44,17 @@ Roadmap (in order; details in `docs/audio-and-presentation.md`):
    window (BG1 VOFS plus rewriting rows as it moves); add the boss as the last stage.
 
 - Grapples for the other fighters on the held-grapple system (Vera's hip throw and ankle lock are the first
-  candidates); AEGIS-09's blade can use the same slide-out mechanism as Vark's (gun_joints "blades").
-- The remaining fighters (AEGIS-09, Malachi) and the boss, each to the Jack / Vera standard: sculpted
+  candidates).
+- AEGIS-09 done: sculpted android (shell, mechanics, red light, long hair on joints 16-17), plasma blades
+  (gun_joints "blades"; a blade turned 160+ degrees back stays in, so one can deploy alone), 32 moves,
+  System Override (src/inter.s ovr*: OVR_LEN 420, vent 120, recharge 600; palette variants from fighters.py
+  ovrpal uploaded in the NMI; ovrAnim speed-up; MVF_HYD damage; the override input table inTabO and ovrKeep so
+  its follow-ups beat the auto-doubles), Termination Protocol (VICTIM v_chop: rigid pieces, fly_piece /
+  chop_pieces), theme and stingers, a voice from Vera's pitched up.  Limits: the hair is one ribbon on two
+  joints, so in some turns it reads as a flat panel; her walk is not faster under the override (only anims and
+  dashes); severed limbs come off whole (shoulder, hip) - a joint can't be split mid-limb; no special idle for
+  the fingers (the hand is one piece).
+- The remaining fighter (Malachi) and the boss, each to the Jack / Vera standard: sculpted
   model, full move set, signature weapon in the chains, Fatality and victory pose.
 - The Sovereign: fighter boxes now go up to 64×160 (letterbox upload, `fxUpload`); a boss wider than 64 px
   standing needs a 3-wide tall box: 96×160 is 240 tiles, so his strip takes the effects' rows and the

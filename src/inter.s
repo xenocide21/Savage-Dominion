@@ -168,7 +168,25 @@ dmgScale:
         beq     :+
         lda     aiPrm+AP_DEF
 :       jsr     @mul
-@frag:  lda     rearHit                 ; from behind (hitFace)
+@frag:  jsr     ovrOn                   ; System Override: heavier blows
+        bcc     @ovn
+        ldy     #MR_FLAGS
+        lda     [mp],y
+        and     #MVF_HYD
+        beq     :+
+        lda     #OVR_HYD
+        bra     :++
+:       lda     #OVR_BLD
+:       jsr     @mul
+@ovn:   phx                             ; ... and a venting fighter takes more
+        ldx     oi
+        lda     fOvrV,x
+        plx
+        cmp     #0
+        beq     :+
+        lda     #OVR_VNT
+        jsr     @mul
+:       lda     rearHit                 ; from behind (hitFace)
         beq     :+
         lda     #REAR_MUL
         jsr     @mul
@@ -233,6 +251,8 @@ evadeCheck:
 dashMod:
         .a16
         pha
+        jsr     ovrOn                   ; (System Override: faster too)
+        bcs     @ovd
         phx
         lda     fChar,x
         and     #$00FF
@@ -241,6 +261,7 @@ dashMod:
         plx
         and     #$00FF
         beq     :+
+@ovd:
         lda     fDashV,x
         cmp     #$8000
         ror     a
@@ -313,7 +334,8 @@ ambStart:
         sta     fAmbT,x
         lda     #AMB_COOL
         sta     fAmbC,x
-@r:     rtl
+@r:     jsr     ovrStart                ; (System Override)
+        rtl
 
 ; X = fighter, every tick before its state runs
 ambTick:
@@ -321,7 +343,8 @@ ambTick:
         cpx     #0
         bne     :+
         jsl     roofTick                ; (the Rooftop's drop)
-:       lda     fHold,x
+:       jsr     ovrTick                 ; (System Override)
+        lda     fHold,x
         beq     :+
         dec     fHold,x
 :       lda     fAmbC,x
@@ -462,6 +485,277 @@ ambTurn:
         sec
         rtl
 :       clc
+        rtl
+
+; ---------------------------------------------------------------- System Override (AEGIS-09)
+; The move ovrTab names (Aegis's bA) arms it: OVR_ARM ticks of the activation (getting hit
+; in them cancels it), then OVR_LEN ticks of the override itself:
+;   - her palette swaps to the override glows (two, alternating: the energy pulsing), from
+;     the variants after her two normal palettes (fighters.py ovrpal; ovrBuf, ovrNmi)
+;   - her animations run faster (ovrAnim: one tick in three advances a frame early)
+;   - her dashes are a quarter faster (dashMod)
+;   - her hydraulic blows (MVF_HYD) do OVR_HYD/16 damage, her blade work OVR_BLD/16
+;   - her inputs come from her override table (inTabO): the extra follow-ups
+; Then she vents for OVR_VENT ticks (a grey, dimmed palette): blows on her do OVR_VNT/16.
+; OVR_COOL ticks after it ends before she can override again: until then bA is only the pose.
+OVR_ARM   = 24
+OVR_LEN   = 420                 ; about 7 s
+OVR_VENT  = 120
+OVR_COOL  = 600
+OVR_HYD   = 24                  ; x1.5
+OVR_BLD   = 19                  ; x1.2
+OVR_VNT   = 20                  ; x1.25 while venting
+
+; from ambStart (X = fighter, mp = the move starting)
+ovrStart:
+        .a16
+        phx
+        lda     fChar,x
+        and     #$00FF
+        tax
+        lda     f:ovrTab,x
+        plx
+        and     #$00FF
+        cmp     fMove,x
+        bne     @r
+        lda     fOvr,x
+        ora     fOvrC,x
+        ora     fOvrV,x
+        bne     @r                      ; already on, venting or recharging: only the pose
+        lda     #OVR_ARM + OVR_LEN
+        sta     fOvr,x
+@r:     rts
+
+; X = fighter: C set while the override itself is on (not while arming)
+ovrOn:
+        lda     fOvr,x
+        beq     @no
+        cmp     #OVR_LEN + 1
+        bcs     @no
+        sec
+        rts
+@no:    clc
+        rts
+
+; every tick (from ambTick)
+ovrTick:
+        lda     fOvrC,x
+        beq     :+
+        dec     fOvrC,x
+:       lda     fOvrV,x
+        beq     :+
+        dec     fOvrV,x
+:       lda     fOvr,x
+        beq     @pal
+        cmp     #OVR_LEN + 1
+        bcc     @run
+        lda     fState,x                ; arming: a hit cancels it
+        cmp     #ST_ATTACK
+        beq     :+
+        stz     fOvr,x
+        bra     @pal
+:       dec     fOvr,x
+        lda     fOvr,x
+        cmp     #OVR_LEN
+        bne     @pal
+        lda     #SFX_OVRUP              ; on: the power-up
+        jsl     playSfxL
+        lda     #6
+        sta     fFlash,x
+        bra     @pal
+@run:   dec     fOvr,x
+        bne     @pal
+        lda     #OVR_VENT               ; off: she vents
+        sta     fOvrV,x
+        lda     #OVR_COOL
+        sta     fOvrC,x
+        lda     #SFX_VENT
+        jsl     playSfxL
+@pal:   ; which palette: 0 normal, 1 / 2 the override glows, 3 the vent
+        lda     #0
+        ldy     fOvr,x
+        beq     @v
+        cpy     #OVR_LEN + 1
+        bcc     :+
+        lda     frameCount              ; arming: flickering on
+        and     #2
+        lsr     a
+        bra     @v
+:       lda     frameCount              ; on: pulsing
+        lsr     a
+        lsr     a
+        lsr     a
+        and     #1
+        inc     a
+        bra     @v
+@v:     ldy     fOvrV,x
+        beq     :+
+        lda     #3
+:       cmp     fOvrPv,x
+        beq     @r
+        sta     fOvrPv,x
+        jsr     ovrPal
+@r:     rts
+
+; X = fighter, A = variant: copy its 16 colours to ovrBuf and have the NMI upload them
+ovrPal:
+        asl     a                       ; variant * 64 (each: player 1, mirror match)
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        sta     tmp0
+        cpx     #0                      ; the second fighter in a mirror match: the alt colours
+        beq     :+
+        lda     fChar
+        eor     fChar+2
+        and     #$00FF
+        bne     :+
+        lda     tmp0
+        clc
+        adc     #32
+        sta     tmp0
+:       phx
+        lda     fChar,x
+        and     #$00FF
+        sta     tmp1
+        asl     a
+        clc
+        adc     tmp1                    ; *3: palTab's far addresses
+        tay
+        lda     palTab,y
+        clc
+        adc     tmp0
+        sta     inP
+        lda     palTab+2,y
+        and     #$00FF
+        sta     inP+2
+        txa
+        asl     a
+        asl     a
+        asl     a
+        asl     a                       ; slot 0 / 2 -> ovrBuf + 0 / 32
+        tax
+        ldy     #0
+:       lda     [inP],y
+        sta     ovrBuf,x
+        inx
+        inx
+        iny
+        iny
+        cpy     #32
+        bne     :-
+        plx
+        lda     #1
+        cpx     #0
+        beq     :+
+        lda     #2
+:       tsb     ovrDirty
+        rts
+
+; round / match start: everything off; the next tick puts the normal palette back
+ovrReset:
+        stz     fOvr
+        stz     fOvr+2
+        stz     fOvrV
+        stz     fOvrV+2
+        stz     fOvrC
+        stz     fOvrC+2
+        lda     #$FF
+        sta     fOvrPv
+        sta     fOvrPv+2
+        rts
+
+; fxUpload (A8, X16, screen blanked): the override's colours go up with each new frame of
+; the fighters - for a fighter whose palette just changed (ovrDirty), and again for any
+; fighter in an override colour (a fighter change reloads the normal ones under it)
+ovrNmi:
+        .a8
+        lda     ovrDirty
+        lsr     a
+        bcs     :+
+        lda     fOvrPv
+        beq     :++
+        cmp     #$FF
+        beq     :++
+:       lda     #$80
+        ldx     #0
+        jsr     @up
+:       lda     ovrDirty
+        and     #2
+        bne     :+
+        lda     fOvrPv+2
+        beq     :++
+        cmp     #$FF
+        beq     :++
+:       lda     #$90
+        ldx     #32
+        jsr     @up
+:       stz     ovrDirty
+        rtl
+@up:    sta     CGADD
+        ldy     #32
+:       lda     ovrBuf,x
+        sta     CGDATA
+        inx
+        dey
+        bne     :-
+        rts
+
+; animStep, first: under the override one tick in three advances a frame early
+ovrAnim:
+        .a16
+        jsr     ovrOn
+        bcc     @r
+        lda     fTick,x
+        and     #3
+        cmp     #2
+        bne     @r
+        inc     fTick,x
+@r:     rtl
+
+; tryCancel: tmp4 = the move the string picked -> C set when it is one of the override's
+; follow-ups (ovrMask: a bit per move, per character), so no auto-double takes its place
+ovrKeep:
+        .a16
+        jsr     ovrOn
+        bcc     @r
+        phx
+        lda     fChar,x
+        and     #$00FF
+        asl     a
+        asl     a
+        sta     tmp5
+        lda     tmp4
+        cmp     #16
+        bcc     :+
+        inc     tmp5
+        inc     tmp5
+        sec
+        sbc     #16
+:       tay
+        ldx     tmp5
+        lda     f:ovrMask,x
+:       dey
+        bmi     :+
+        lsr     a
+        bra     :-
+:       plx
+        lsr     a                       ; C = the move's bit
+@r:     rtl
+
+; findMove: Y = character * 2 -> A = its input table (the override table while it is on)
+inPick:
+        .a16
+        jsr     ovrOn
+        bcs     :+
+        lda     inTab,y
+        rtl
+:       phx
+        tyx
+        lda     f:inTabO,x
+        plx
         rtl
 
 ; ---------------------------------------------------------------- THE ROOFTOP: the drop
@@ -828,6 +1122,7 @@ poolWide:
 ; a new match: clear this fight's tallies
 statReset:
         .a16
+        jsr     ovrReset
         stz     isTime
         stz     isCombos
         stz     isBest
@@ -850,6 +1145,7 @@ statCombo:
 ; a round decided (phEnd): the damage each way, perfect rounds
 statRound:
         .a16
+        jsr     ovrReset
         lda     scene
         ora     gmode
         bne     @r

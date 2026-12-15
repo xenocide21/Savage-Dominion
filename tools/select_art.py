@@ -160,6 +160,20 @@ def pack_palettes(ports, limit=15):
                 if len(pals) < len(PORT_PALS): pals.append([]); pi = len(pals) - 1
                 else: pi = None
             if pi is not None and len(set(pals[pi]) | set(cols.values())) <= limit: break
+            if pi is None:
+                # every palette is in use and none has room: take the one it shares the most with
+                # and move this portrait's odd colours onto the nearest colour already there
+                pi = max(range(len(pals)), key=lambda k: len(set(pals[k]) & set(cols.values())) - len(set(cols.values()) - set(pals[k])))
+                pal = pals[pi]
+                while len(set(pal) | set(cols.values())) > limit:
+                    extra = [i for i in cols if cols[i] not in pal]
+                    keep_ = set(pal) | set(cols.values())
+                    i, tgt = min(((i, t) for i in extra for t in keep_ if t != cols[i]),
+                                 key=lambda it: sum((p - q) ** 2 for p, q in zip(rgb(cols[it[0]]), rgb(it[1]))))
+                    old = cols[i]
+                    for k2 in cols:
+                        if cols[k2] == old: cols[k2] = tgt
+                break
             # merge the two closest colours of this portrait
             ks = list(cols)
             best = min(((a, b) for a in ks for b in ks if a < b and cols[a] != cols[b]),

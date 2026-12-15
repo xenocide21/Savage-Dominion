@@ -156,6 +156,12 @@ roofDir: .res 2
 roofHid: .res 2         ; ... slots out of sight (bit 0: fighter 0, bit 1: fighter 2)
 bigPool: .res 2
 roofDbg: .res 2         ; (test hook: the drop without the ULTRA COMBO)
+fOvr:   .res 4          ; System Override: ticks left (arming, then on)
+fOvrV:  .res 4          ; ... venting
+fOvrC:  .res 4          ; ... recharging
+fOvrPv: .res 4          ; ... the palette variant showing
+ovrDirty: .res 2        ; ... palettes for the NMI (bit 0 fighter 0, bit 1 fighter 2)
+ovrBuf: .res 64
 fRage:  .res 4          ; a berserker in his rage          ; a summoned weapon was drawn last frame (for its flash)
 gTmp:   .res 2
 ; ---- the arena's palette animations (main.s loadStage / stgAnimTick / stgNmi)

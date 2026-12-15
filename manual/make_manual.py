@@ -136,6 +136,7 @@ ROSTER = parse_moves()
 BLURB = {
  "AKARI": "Akari Kenji, The Iron Lotus. Karate with a sai in each fist: exact, patient and hard to break. Chambered punches and kicks at every height, the Iron Lotus Counter that catches a blow on crossed sai and answers down the line, and a precision that punishes any opening: her blows land harder into an opponent still recovering.",
  "KATO": "Kato, The Phantom. Ninjutsu and the kusarigama: the fastest fighter and the most fragile. The kama cuts up close; the chain and its iron weight reach a step out or two arms' length, to stop a charge, sweep the legs or knock jumpers down. His dashes are Shadow Steps that slip attacks for an instant.",
+ "AEGIS-09": "AEGIS-09, The Machine. A combat android: plasma blades from her forearms, hydraulic fists. System Override makes her faster and her blows heavier.",
  "VARK": "Vark, The Apex Predator. An alien hunter: forearm bone blades, claws, teeth and a tail. His Ambush drops him in behind you; blows from behind do a quarter more.",
  "BJORN": "Bjorn Halvorsen, The Berserker. The biggest man in the tournament: slow, deliberate and brutal. Elbows, headbutts and a boot, grapples that toss, trip and break you, and a bearded axe off his belt for handle strikes, chops, a low sweep and the overhead Ragnarok. His heavy moves shrug off hits, and below a third of his health he goes berserk.",
  "DIEGO": "Diego Santos, the heavyweight champion. Slow and enormous: heavy jabs, haymakers, a clothesline and a big boot, and grapples that lift you, turn you over and slam you down. His steel chair is never in his hands until he needs it.",
@@ -148,7 +149,7 @@ BLURB = {
 ROSTER12 = [("Jack Mercer", "Brass knuckles", "Done"), ("Vera Volkova", "SIG P226-style pistol", "Done"), ("Luna Reyes", "Navalha", "Done"),
             ("Bjorn Halvorsen", "Bearded battle axe", "Done"), ("Akari Kenji", "Twin sai", "Done"), ("Diego Santos", "Steel folding chair", "Done"),
             ("Nalin Soraya", "Muay Thai forearm guards", "Done"), ("Kato", "Kusarigama", "Done"), ("Vark", "Bone blades", "Done"),
-            ("AEGIS-09", "Plasma blade", "Coming"), ("Min-jae Park", "Hwando (Korean sword)", "Done"), ("Malachi", "Executioner's flail", "Coming"),
+            ("AEGIS-09", "Plasma blades", "Done"), ("Min-jae Park", "Hwando (Korean sword)", "Done"), ("Malachi", "Executioner's flail", "Coming"),
             ("The Sovereign (boss)", "Dominion Greatblade", "Coming")]
 
 # ================= PAGES =================
@@ -276,7 +277,6 @@ def finish(c, n):
              P("Get close and enter your fighter's code, one press per step, quickly. The screen darkens and the kill plays out: the victim takes part in their own death, blood pools under the body, <b>FATALITY</b>, and the winner strikes a victory pose over them.", body),
              tbl(rows, [0.7 * inch, 1.5 * inch, W - 2.2 * inch]), Sp(5),
              P("<b>Ten Count:</b> Jack drops them to their knees and beats the face in with the brass knuckles; one last overhand caves the skull.", body),
-             P("<b>Execution:</b> Vera spins them round, stamps them down to their knees and empties the magazine into the back of the head.", body),
              P("<b>Skull Splitter:</b> Bjorn boots them to their knees, raises the axe high and brings it down through the skull.", body),
              P("Any normal hit just knocks the dizzy fighter out, and if nobody acts in 5 seconds they drop on their own. Arrows are relative to your opponent. In Practice mode, press SELECT to make the dummy dizzy and practise.", small)])
 

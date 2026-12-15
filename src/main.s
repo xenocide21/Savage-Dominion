@@ -20,7 +20,7 @@
 .import gsu_code, gsu_circ, sin8, cos8, recip, atan64, scale8
 .import palTab, ballListTab, moveTab, segTab, partTab, shapeTab, animTabLo, animTabBk
 .import ch0_inputs
-.import inTab, aiTab, aiChTab, finTab, finNameTab, finLoTab, finHiTab, finSeqTab, radTab, grapPtr, summonTab, rageTab, defTab, punishTab, aiTacTab, voiceTab, fragTab, evadeTab
+.import inTab, aiTab, aiChTab, finTab, finNameTab, finLoTab, finHiTab, finSeqTab, radTab, grapPtr, summonTab, rageTab, defTab, punishTab, aiTacTab, voiceTab, fragTab, evadeTab, inTabO, ovrTab, ovrMask
 .import fighterNames, animLoop, ballCount, segCount
 .export frameCount
 
@@ -468,7 +468,8 @@ fxUpload:
         beq     :+
         stz     palPend
         jsr     loadFighterPalettes
-:       lda     #1
+:       jsl     ovrNmi                  ; (System Override: its colours, with the frame, screen blanked)
+        lda     #1
         sta     scrPend
         stz     upState
         inc     dbgUp
