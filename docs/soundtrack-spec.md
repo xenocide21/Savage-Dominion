@@ -16,7 +16,7 @@ manager in `src/sound.s` (see `docs/audio-and-presentation.md`). Every track can
 | 7 | Luna Reyes | 136, D Phrygian dominant | 77 s loop |
 | 8 | Nalin Soraya | 158, B minor | 67 s loop |
 | 9 | Min-jae Park | 143, A minor (gugak pentatonic) | 74 s loop |
-| 10 | The Sovereign (boss) | 143, E Phrygian | 74 s loop |
+| 10 | The Sovereign, phase II (the boss metal theme) | 143, E Phrygian | 74 s loop |
 | 11 | Tournament Introduction | 120 → 167, D minor | 14 s |
 | 12 | Fight Results | 100, C minor | 38 s loop |
 | 13 | Victory Ending | 120 → 150, E major | 58 s |
@@ -33,9 +33,11 @@ manager in `src/sound.s` (see `docs/audio-and-presentation.md`). Every track can
 | 24 | The Rooftop (arena) | 143, F minor | 54 s loop |
 | 25 | AEGIS-09 | 136, B minor (flat second) | 56 s loop |
 | 26 | Malachi | 100 (half time), D phrygian | 77 s loop |
+| 27 | The Sovereign, phase I (The Emperor) | 115, D harmonic minor | about 70 s loop |
+| 28 | The Sovereign, phase III (Beyond Reality) | 170, D harmonic minor | about 45 s loop |
 
-Stingers: intro and victory for Diego, Jack, Vera, Luna, Nalin, Min-jae, Bjorn, Akari, Kato, Vark, AEGIS-09 and Malachi; perfect, final round, game over.
-Still to write: the boss's theme, and the last arenas'. The credits run about 2 minutes, not 3; they grow as more themes are written.
+Stingers: intro and victory for Diego, Jack, Vera, Luna, Nalin, Min-jae, Bjorn, Akari, Kato, Vark, AEGIS-09, Malachi and The Sovereign; perfect, final round, game over.
+Still to write: the last arenas' themes (and the boss arena's). The credits run about 2 minutes, not 3; they grow as more themes are written.
 
 ## 1. Identity
 
@@ -175,8 +177,11 @@ for the first time through, before the loop.
 **Final Boss — The Sovereign** · 143 BPM, with a half-time phase · E Phrygian (the motif's own colour)
 - The motif as a crushing low riff.
 - Choir and orchestra hits on every phrase end.
-- Layers map to his phases: phase 1 base, phase 2 adds the lead, the last phase adds choir and blast beats.
-- The boss arena plays this theme too.
+- As built, his music follows his three phases with three tracks: phase I a processional in D harmonic
+  minor (organ, choir, industrial hits, a cold fanfare: `sovereign`), phase II the full metal boss theme
+  (`boss`), phase III an overwhelming metal onslaught (`sovereign3`: blast beats, tremolo guitars, the choir
+  at full voice, his fanfare shrieked an octave up).  Once phase III has begun the onslaught never lets up
+  for the rest of the match.
 
 **Victory Ending** · 120, building to 150 BPM · E major (the motif rewritten in major: E – F# – B – A,
 resolving home) · about 60 s, no loop

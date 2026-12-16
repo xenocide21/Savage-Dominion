@@ -1,0 +1,18 @@
+# THE SOVEREIGN's phases: his entrance, then his health forced to 120 (phase II: Dominion
+# Unleashed, his music, the CPU's Absolute Dominion and the arena's magenta light) and 55 (phase III)
+poke 200 bossDbg 1
+# MALACHI's Fatality (THE EXECUTION) vs Jack: P1 picks MALACHI at the tournament select, then
+# versus mode with P1 a round up and P2 at 3 HP; a Short Chain Strike decides it, then D <- D Y
+220 222 S
+280 280 S
+320 320 S
+340 342 D
+350 352 R
+358 360 R
+364 366 R
+370 372 R
+376 378 R
+382 384 a
+540 556 R
+poke 900 fHP+2 120
+poke 1400 fHP+2 55

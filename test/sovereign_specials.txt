@@ -1,0 +1,32 @@
+# THE SOVEREIGN's specials, driven as player 2 (bossDbg: the tournament opens on the boss):
+# Rift Lance, Gravitational Edict, Fracture, Imperial Grasp, Sovereign Passage, Absolute Ruin,
+# Absolute Dominion, then the Dominion Rift Lance (two lances)
+poke 200 bossDbg 1
+220 222 S
+280 280 S
+320 320 S
+340 342 D
+350 352 R
+358 360 R
+364 366 R
+370 372 R
+376 378 R
+382 384 a
+540 556 R
+poke 560 gmode 1
+poke 541 p2Human 1
+600 606 2:L
+603 606 2:y
+720 726 2:D
+723 726 2:a
+860 866 2:R
+863 866 2:y
+1000 1003 2:l
+1140 1146 2:R
+1143 1146 2:a
+1260 1266 2:R
+1263 1266 2:b
+1420 1426 2:R
+1423 1426 2:l
+1500 1506 2:L
+1503 1506 2:y

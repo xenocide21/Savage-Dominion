@@ -400,10 +400,14 @@ def movelist_text(ch):
     def put(t): rows.append(t[:32].ljust(32))
     title = "%s - %s" % (ch["name"], ch.get("styleName", "").upper())
     put(title.center(32))
-    nlist = sum(1 for m in ms if m["inputs"] and not m["inputs"][0].startswith("a") and not all(i.startswith("j") for i in m["inputs"]))
+    plain_inp0 = {i for m in ms if not m.get("ovr") for i in m["inputs"]}
+    nlist = sum(1 for m in ms if m["inputs"] and not m["inputs"][0].startswith("a") and not all(i.startswith("j") for i in m["inputs"])
+                and not (m.get("ovr") and all(i in plain_inp0 for i in m["inputs"])))
     tight = nlist > 17                          # a long list: the header and the footers squeeze up
     if not tight: put(" MOVE              INPUT")
     air = []
+    plain_inp = {i for m in ms if not m.get("ovr") for i in m["inputs"]}
+    ms = [m for m in ms if not (m.get("ovr") and all(i in plain_inp for i in m["inputs"]))]   # (an override's own version of a move: listed once)
     for m in ms:
         if not m["inputs"]: continue            # script-only (Fatality pieces)
         if m["inputs"][0].startswith("a"): continue     # auto-doubles: one line below

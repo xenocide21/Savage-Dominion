@@ -63,11 +63,15 @@ Roadmap (in order; details in `docs/audio-and-presentation.md`):
   voice.  The render box gained a 96x96 shape (3x3 blocks; fx.gsu maps the third column below row H) for
   wide poses up to 100 px tall.  Limits: his standing height is right at the 96 px line, so a flail swung
   wide on a raised arm can still lose a couple of pixels; no hood tail (it read as a panel on the back).
-- The boss, to the Jack / Vera standard: sculpted model, full move set, signature weapon in the chains,
-  Fatality and victory pose.
-- The Sovereign: fighter boxes now go up to 64×160 (letterbox upload, `fxUpload`); a boss wider than 64 px
-  standing needs a 3-wide tall box: 96×160 is 240 tiles, so his strip takes the effects' rows and the
-  upload would need trimming (empty blocks skipped, or a deeper letterbox).
+- The Sovereign (final boss): done - model (cape, trident scepter), 32 moves (tools/anim_sovereign.py), six
+  specials on generic per-move tables (fxList, pullList, fracList, farMask), Absolute Dominion on the System
+  Override machinery, three phases (bossTick / bossShift; phase III music SONG_SOVEREIGN3), the entrance
+  (bossIntro, the portal), victory through the portal (bossWin), the destabilising defeat (bossLose), and
+  BEYOND THE FOURTH WALL: finisher op "ext" (engine.s fopExt -> inter.s finExt), the body thrown off the
+  fighting plane at the camera, the pink-red mist (domTint 3-5, math_mist*), the blood on the glass as BG3
+  overlays (tools/splat.py, uploaded over the title logo's tiles, which the title reloads).  The CPU boss
+  always takes his Fatality.  Left: his arena; the select screen's SELECT test hook (bossDbg) still shows
+  Jack's text in the preview; the overlay tiles are merged down to 183 (from ~600), so some edges repeat.
 - Combat milestone: authored chain lists per fighter (cancels only into specials), one special meter (enhanced
   specials, combo breaker), aerial follow-ups, grapple chains, true counters, one distinct mechanic per fighter.
 - Arenas: The Pit, The Caldera, The Cathedral, The Laboratory, The Foundry and The Rooftop done (the Rooftop

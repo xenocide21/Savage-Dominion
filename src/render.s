@@ -1221,7 +1221,8 @@ buildOAM:
         jsr     fighterSprites
         ldx     #0
         jsr     fighterSprites
-@sh:    jsr     poolSpr                 ; under the bodies, over the shadows
+@sh:    jsl     portSpr                 ; (the Sovereign's portal: behind the bodies)
+        jsr     poolSpr                 ; under the bodies, over the shadows
         ldx     #0
         jsr     shadowOne
         ldx     #JBASE

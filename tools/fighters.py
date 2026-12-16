@@ -44,7 +44,7 @@ POSE_KEYS = ["py", "px", "pz", "lean", "twist", "head",
              "nan", "fan",      # ankle: extra toe-down angle on top of the automatic rule
              "gun", "gunrot",           # sidearm: 0 in the thigh holster .. 1 in the near (rear) hand
              "gunrot2",                 # twin weapons: the far hand's grip (gunrot is the near hand's)
-             "chain"]                   # Kato's kusarigama: how far the weight is out past its rest length;
+             "chain", "cape"]                # Kato's kusarigama: how far the weight is out past its rest length;
                                         # Vark's tail: its swing (degrees) from trailing behind him
 def pose(**kw):
     p = {k: 0.0 for k in POSE_KEYS}
@@ -110,6 +110,14 @@ def fk(ch, p, hairlag=(0, 0, 0)):
         e = v_add(J[16], v_mul(d, L / n))
         floor = min(J[12][1], J[15][1]) - B.get("ankle", 3.0) + 1.0
         J[17] = (e[0], max(e[1], floor), e[2])
+    if ch.get("style", {}).get("hair") == "cape":      # THE SOVEREIGN's cape: 16 at the upper back, 17 its hem,
+        a = math.radians(min(62.0, p.get("cape", 0.0)))   # hanging straight down at 0, raised out behind him as
+        L = ch["cape"]                                 # "cape" goes up (90: straight out behind - it floats)
+        sp = math.radians(p["spin"])
+        d = (-math.sin(a) * L, -math.cos(a) * L)
+        J[17] = (J[16][0] + d[0] * math.cos(sp), J[16][1] + d[1], J[16][2] - d[0] * math.sin(sp))
+        floor = min(J[12][1], J[15][1]) - B.get("ankle", 3.0) + 2.0
+        J[17] = (J[17][0], max(J[17][1], floor), J[17][2])
     if "gun" in ch:                     # a sidearm on joints 18 (grip) -> 19 (muzzle)
         J[18], J[19] = gun_joints(ch, p, J)
     return J
@@ -138,6 +146,17 @@ def gun_joints(ch, p, J):
         z = min(hn[2], J[6][2]) - 1.0                       # (behind the near arm: the near fist's kama stays in front)
         w0 = (hn[0] + dx * L, hn[1] + dy * L, z)
         return w0, (w0[0] + dx * G["weight"], w0[1] + dy * G["weight"], z)
+    if G.get("staff"):
+        # THE SOVEREIGN's scepter in the near (rear) fist: 18 its butt, 19 its head (the trident).
+        # p["gunrot"] is a WORLD angle in the side view: 0 upright, 90 pointing straight forward.
+        hn = J[6]
+        r = math.radians(p.get("gunrot", 0.0))
+        sp = math.radians(p["spin"])
+        d3 = (math.sin(r) * math.cos(sp), math.cos(r), -math.sin(r) * math.sin(sp))
+        up, dn = G["len"] * (1.0 - G["grip"]), G["len"] * G["grip"]
+        z = hn[2] + 1.0
+        return ((hn[0] - d3[0] * dn, hn[1] - d3[1] * dn, z - d3[2] * dn),      # 18 the butt,
+                (hn[0] + d3[0] * up, hn[1] + d3[1] * up, z + d3[2] * up))      # 19 the head (shots flash at 19)
     if G.get("flail"):
         # Malachi's executioner's flail, in the far (lead) fist: the haft and chain run from the
         # fist to 18 (where the chain meets the head), the iron head on 18 -> 19 (a fixed-length
@@ -685,7 +704,64 @@ fighter(name="MALACHI", music=dict(theme="malachi", intro="malachi_intro", win="
                     nhp=-14, nkn=16, fhp=28, fkn=34, nan=6, gunrot=4, chain=3),   # hunched, the head hung low; the flail held out in the lead fist, its head hanging, the rear fist low
         hide=216,                             # dead flesh under iron: takes 84% damage
         tactics=dict(counter="bA", antiair="bX", punish="fY", press=True),   # the CPU: headbutts through a read attack (armor), uppercuts jumpers, the wide swing into a whiff
-        speed=0.84, power=1.2, weight=1.45)       # the slowest, hits hardest, the hardest to move
+        speed=0.84, power=1.2, weight=1.45)
+
+# THE SOVEREIGN - EMPEROR BEYOND REALITY: the final boss, an interdimensional emperor in a
+# humanoid incarnation.  Tall and upright, never hurried.  Ornate black armour with aged-gold
+# trim and geometric gold lines, an asymmetric pair of pauldrons (the near one tall and spiked),
+# a chest plate set with a magenta dimensional insignia, long armoured tassets; a crown-helm
+# of black and gold spikes over an exposed, pale, severe face with glowing magenta eyes; a
+# long imperial cape from the shoulders (joints 16-17, style cape: p["cape"] raises it so it
+# can float against gravity).  His scepter - a gold trident-headed staff - in the rear (near)
+# fist (gun_joints "staff"); the lead hand open, free for telekinesis.
+fighter(name="SOVEREIGN", hud="EMPEROR", boss=True, music=dict(theme="sovereign", intro="sovereign_intro", win="sovereign_win"),
+        info=dict(full="THE SOVEREIGN", origin="BEYOND REALITY", style="IMPERIAL DOMINION", weapon="THE SCEPTER",
+                  bio="EMPEROR BEYOND|REALITY."),
+        caption="EMPEROR", styleName="Imperial Dominion", mats=dict(top=2, hip=2, thigh=2, shin=2, feet=2, uarm=2, farm=2, hand=2), male=True,
+        body=dict(leg=26.6, ankle=3.0, footl=8.8, torso=27.4, neck=4.8, headr=7.8, shw=12.8, hipw=7.2, uarm=16.4, farm=15.0, chestr=11.6, headsz=8.2, hipr=9.0, waist=7.2),
+        colors=[((92, 80, 108), (166, 154, 176), (226, 218, 234)),    # pale, bloodless face (a cold violet cast)
+                ((98, 66, 22), (178, 136, 56), (238, 206, 118)),      # aged gold: trim, crown, the scepter
+                ((12, 8, 20), (38, 30, 56), (88, 76, 118)),           # black imperial armour, violet-tinted
+                ((120, 16, 76), (218, 46, 168), (255, 168, 240))],    # dimensional energy: magenta - violet
+        alt=[((92, 80, 108), (166, 154, 176), (226, 218, 234)),
+             ((110, 110, 120), (176, 178, 190), (236, 238, 246)),     # mirror: silver
+             ((40, 6, 10), (90, 18, 26), (150, 50, 60)),              # ... crimson armour
+             ((20, 60, 130), (60, 140, 230), (180, 230, 255))],       # ... blue energy
+        # Absolute Dominion (the System Override machinery): two pulsing glows - the armour's light
+        # shade turned to dimensional light, the energy white-hot, the face lit violet - and the
+        # expiry (the "vent": the power drains out of him, dull and grey for a moment)
+        ovrpal=[([((120, 96, 150), (196, 170, 226), (248, 236, 255)), ((140, 96, 40), (220, 170, 80), (255, 232, 150)),
+                  ((20, 8, 36), (64, 24, 96), (210, 60, 200)), ((190, 40, 170), (255, 110, 230), (255, 230, 255))],
+                 [((100, 100, 130), (170, 170, 200), (236, 236, 255)), ((140, 140, 150), (200, 202, 214), (250, 250, 255)),
+                  ((60, 8, 14), (120, 24, 40), (220, 80, 110)), ((40, 100, 200), (110, 180, 255), (220, 245, 255))]),
+                ([((140, 110, 176), (214, 186, 240), (255, 246, 255)), ((160, 110, 50), (236, 186, 96), (255, 240, 170)),
+                  ((30, 10, 50), (90, 30, 130), (240, 90, 230)), ((230, 70, 200), (255, 150, 240), (255, 250, 255))],
+                 [((116, 116, 150), (186, 186, 216), (246, 246, 255)), ((156, 156, 166), (214, 216, 228), (255, 255, 255)),
+                  ((80, 10, 20), (150, 30, 50), (240, 110, 140)), ((60, 130, 230), (140, 200, 255), (236, 250, 255))]),
+                ([((90, 86, 96), (150, 146, 156), (206, 204, 210)), ((100, 86, 60), (150, 134, 100), (200, 186, 150)),
+                  ((12, 10, 16), (34, 30, 42), (70, 64, 84)), ((70, 40, 70), (120, 80, 120), (180, 150, 180))],
+                 [((90, 86, 96), (150, 146, 156), (206, 204, 210)), ((100, 100, 108), (150, 150, 160), (200, 200, 210)),
+                  ((30, 10, 14), (70, 24, 30), (120, 60, 70)), ((40, 60, 90), (80, 110, 140), (150, 180, 210))])],
+        # ... and his boss phases (variants 4, 5): PHASE II, Dominion Unleashed - the armour's
+        # light shade a glowing magenta crack-line, the eyes and gems hotter; PHASE III, Beyond
+        # Reality - the armour itself breaking into violet light, the face lit, gold burning pale
+        ovrpal_phase=[([((104, 86, 124), (176, 160, 196), (240, 230, 255)), ((108, 70, 26), (190, 146, 62), (246, 214, 130)),
+                        ((14, 8, 24), (44, 30, 66), (230, 60, 190)), ((150, 24, 110), (240, 70, 200), (255, 210, 250))],
+                       [((100, 100, 130), (170, 170, 200), (236, 236, 255)), ((120, 120, 130), (186, 188, 200), (240, 242, 250)),
+                        ((44, 6, 10), (96, 20, 30), (200, 70, 110)), ((30, 80, 170), (80, 160, 240), (200, 240, 255))]),
+                      ([((130, 100, 160), (206, 176, 236), (255, 244, 255)), ((150, 110, 60), (226, 190, 120), (255, 244, 200)),
+                        ((40, 12, 70), (150, 40, 180), (255, 120, 240)), ((220, 60, 190), (255, 150, 240), (255, 255, 255))],
+                       [((116, 116, 150), (186, 186, 216), (246, 246, 255)), ((150, 150, 160), (210, 212, 224), (255, 255, 255)),
+                        ((90, 10, 30), (180, 40, 70), (250, 130, 160)), ((60, 130, 230), (150, 210, 255), (240, 252, 255))])],
+        extra=[(1, (-7.0, 2.0, 0.0)), (1, (-7.0, -60.0, 0.0)), (0, (0, 0, 0)), (0, (0, 0, 0))],   # the cape: 16 at the upper back
+        cape=62.0,
+        gun=dict(staff=True, len=96.0, grip=0.52),
+        style=dict(hair="cape", acc="regal"),
+        tactics=dict(counter="dX", antiair="bX", punish="fY", press=False),   # the CPU: Rebuke a read attack, Ascension on jumpers, a Rift Lance into a whiff; never presses
+        radius=22,
+        stance=pose(py=-2, spin=-30, twist=-4, lean=-2, head=-8, fsh=34, fel=30, fsr=6, nsh=-26, nel=20, nsr=12,
+                    nhp=-8, nkn=6, fhp=12, fkn=8, gunrot=-4, cape=6),   # upright, imperial: the lead hand raised and open, the scepter planted at his side
+        speed=1.0, power=1.2, weight=1.3)       # the slowest, hits hardest, the hardest to move
 
 # ---------------------------------------------------------------- character select
 # The twelve-fighter select grid, in screen order (two rows of six).  Finished fighters
@@ -715,7 +791,7 @@ def select_info():
         assert len(inf["full"]) <= SEL_W, (k, inf["full"])
         for f in ("origin", "style", "weapon"): assert vwf.width(inf[f]) <= SEL_PX, (k, f, inf[f])
         out.append((k, i, inf))
-    assert all(c["name"] in SELECT_GRID for c in ROSTER), "every fighter needs a select slot"
+    assert all(c["name"] in SELECT_GRID for c in ROSTER if not c.get("boss")), "every fighter needs a select slot"
     return out
 
 def select_tables():
@@ -723,7 +799,7 @@ def select_tables():
     info = select_info()
     out = ['.segment "RODATA"', ".export selChar, charSlot",
            "selChar: .byte " + ", ".join("$FF" if i is None else str(i) for _, i, _ in info),
-           "charSlot: .byte " + ", ".join(str([i for _, i, _ in info].index(n)) for n in range(len(ROSTER))),
+           "charSlot: .byte " + ", ".join(str([i for _, i, _ in info].index(n)) if n in [i for _, i, _ in info] else "0" for n in range(len(ROSTER))),
            '.segment "BANK16"', ".export selInfo", "selInfo:"]
     strs = []
     for s, (k, i, inf) in enumerate(info):
@@ -811,6 +887,8 @@ def build_balls(ch):
         bl += [(18, 19, 0.5, 3.2, 2), (18, 18, 0, 2.6, 2)]
     if a == "blades":                  # AEGIS-09: the plasma blades' tips and her hair's ends, so the
         bl += [(18, 18, 0, 0.1, 3), (19, 19, 0, 0.1, 3), (17, 17, 0, 0.1, 1), (16, 16, 0, 0.1, 1)]   # render box takes them in (radius ~0: not drawn)
+    if a == "regal":                   # THE SOVEREIGN: the scepter's ends and the cape's hem, for the render box
+        bl += [(18, 18, 0, 0.1, 2), (19, 19, 0, 0.1, 2), (17, 17, 0, 0.1, 2)]
     if a == "flail":                   # MALACHI: the flail's head, so the render box takes it in
         bl += [(18, 19, 0.5, 0.1, 2), (18, 18, 0, 0.1, 2), (19, 19, 0, 0.1, 2)]
     if a == "scarf":
@@ -1143,6 +1221,22 @@ VICTIM["v_skull"] = [(0, "body", dict(V_PRONE, lean=92, head=-4, px=3)),
                      (2, "body", dict(V_PRONE, lean=94, head=8, px=3, rise=0.5)),
                      (4, "body", dict(V_PRONE, lean=92, head=10, px=3)),
                      (30, "body", dict(V_PRONE, lean=92, head=10, px=3))]
+
+# BEYOND THE FOURTH WALL (the Sovereign): held up off their feet by the throat, both hands
+# clawing at his wrist, the legs kicking - weaker as it goes on ...
+def _choke(k, lean, head, kick):
+    return dict(lean=lean, head=head, twist=-6, px=6, nsh=60, nsr=12, nel=126, fsh=56, fsr=12, fel=130,
+                nhp=10 + kick, nkn=26 + kick, fhp=-4 - kick, fkn=18 + k, nan=-40, fan=-40 + kick, rise=22)
+VICTIM["v_choked"] = ([(0, "feet", _choke(0, 6, -26, 0))] +
+                      [(6, "feet", _choke(i % 3 * 6, 6 + i % 2 * 4, -28 - i % 2 * 6, (18, -10)[i % 2])) for i in range(12)] +
+                      [(10, "feet", _choke(4, 4, -30, (8, -4)[i % 2])) for i in range(8)] +
+                      [(30, "feet", _choke(4, 2, -32, 2))])
+# ... and hurled at the camera, flailing
+VICTIM["v_hurled"] = [(0, "feet", _choke(0, -10, -30, 10)),
+                      (4, "feet", dict(lean=-34, head=-40, twist=-20, nsh=110, nsr=30, nel=40, fsh=120, fsr=30, fel=30,
+                                       nhp=50, nkn=60, fhp=-30, fkn=40, nan=-30, fan=-30, rise=16)),
+                      (8, "feet", dict(lean=-60, head=-30, twist=-40, nsh=150, nsr=40, nel=20, fsh=90, fsr=40, fel=60,
+                                       nhp=70, nkn=30, fhp=-50, fkn=70, nan=-30, fan=-30, rise=16))]
 
 def victim_keys(ch, name):
     """-> keyframes (dur, delta) for a Fatality victim anim, fitted to this fighter"""
@@ -1529,7 +1623,9 @@ FIN_OPS = {"anim": 1, "wait": 2, "dim": 3, "launch": 4, "jump": 5, "slow": 6, "n
            # ("vjoint", j) the scripted blows bleed from joint j; ("sfx", "NAME"); ("song", n)
            "vdeath": 17, "freeze": 18, "spray": 19, "vjoint": 20, "sfx": 21, "song": 22,
            # ("kback", push) the killer steps back and keeps that distance; ("vpush", push) the victim surges forward
-           "kback": 23, "vpush": 24}
+           "kback": 23, "vpush": 24,
+           # ("ext", n): the finisher's own machinery (inter.s finExt; BEYOND THE FOURTH WALL)
+           "ext": 25}
 
 def fin_seq_words(ch):
     toks = []
@@ -1569,7 +1665,7 @@ def fin_script(ch, base, ms):
         elif st[0] == "sfx":
             import spc
             out += [op, [n for n, *_ in spc.SFX].index(st[1]), 0, 0]
-        elif st[0] in ("wait", "slow", "orbit", "freeze", "vjoint", "song", "kback", "vpush"):
+        elif st[0] in ("wait", "slow", "orbit", "freeze", "vjoint", "song", "kback", "vpush", "ext"):
             out += [op, st[1], 0, 0]
         elif st[0] == "dim":
             out += [op, st[1], st[2], 0]
@@ -1597,7 +1693,7 @@ def move_table(ch, ovr=False):
     Moves marked ovr (System Override follow-ups) only go in the ovr=True table"""
     ms = moves_for(ch)
     ids = {m["name"]: i for i, m in enumerate(ms)}
-    chains, plain = [], []
+    chains, plain, oplain = [], [], []
     for i, m in enumerate(ms):
         if m.get("ovr") and not ovr: continue
         for inp in m["inputs"]:
@@ -1605,8 +1701,8 @@ def move_table(ch, ovr=False):
                 fr, bt = inp.split(">")
                 chains.append((BTN[bt], 0, ids[fr], i))
             else:
-                plain.append((BTN[inp[-1]], DIRC[inp[:-1]], 255, i))
-    return chains + plain
+                (oplain if m.get("ovr") else plain).append((BTN[inp[-1]], DIRC[inp[:-1]], 255, i))
+    return chains + oplain + plain          # (an override's own version of an input comes first)
 
 def legend_inputs(m, ms):
     lab = {x["name"]: x["label"].title() for x in ms}
@@ -1652,6 +1748,7 @@ def roster_tables():
         out.append("%s .byte ^%s_anim, 0" % (bk, c))
     for tab, suffix in (("inTab", "inputs"), ("aiTab", "ai"), ("aiChTab", "aichain"), ("finTab", "fin"), ("finNameTab", "finName")):
         table(tab, [".word .loword(%s_%s)" % (c, suffix) for c in labels])
+    out.append(".export finBank\nfinBank: .word ^%s_fin" % labels[0])
     seqs = [fin_seq_words(c) for c in ROSTER]
     table("finLoTab", [".word %d" % lo for lo, hi in seqs])
     table("finHiTab", [".word %d" % hi for lo, hi in seqs])
@@ -1675,16 +1772,34 @@ def roster_tables():
         mk = sum(1 << i for i, m in enumerate(moves_for(ch)) if m.get("otg"))
         masks.append(".word %d, %d" % (mk & 0xFFFF, mk >> 16))
     table("otgMask", masks)                                                            # grounded follow-ups (Malachi): a bit per move
-    qk = []
-    for ch in ROSTER:
-        ms = moves_for(ch); e = (255, 0)
-        for i, m in enumerate(ms):
+    def key_ends(ch, m):
+        kk = move_keys(ch, m); t, ends = 0, []
+        for d, _ in kk:
+            t += int(d); ends.append(t - 1)
+        return kk, ends
+    fx, pull, frac = [], [], []
+    for ci, ch in enumerate(ROSTER):
+        for i, m in enumerate(moves_for(ch)):
             if m.get("quake"):              # the frame its head is lowest in the blow: it hits the floor
                 kk = move_keys(ch, m); J = bake(ch, expand(ch, kk)); a0, a1 = hit_windows(ch, m, kk)[0]
                 fr = range(a0, min(a1 + 3, len(J)))
-                e = (i, next((f for f in fr if J[f][19][1] < 14), min(fr, key=lambda f: J[f][19][1])))
-        qk.append(".byte %d, %d" % e)
-    table("quakeTab", qk)                                                              # Grave Judgement: (move, frame) or 255
+                fx.append((ci, i, next((f for f in fr if J[f][19][1] < 14), min(fr, key=lambda f: J[f][19][1])), 3))
+            if m.get("fx"):                 # (key, kind): fires on the frame that key ends
+                kk, ends = key_ends(ch, m)
+                for k, kind in m["fx"]: fx.append((ci, i, max(1, ends[k]), kind))
+            if m.get("pull"):               # dragged in from the end of key a to the end of key b
+                kk, ends = key_ends(ch, m); a, b = m["pull"]
+                pull.append((ci, i, ends[a - 1] if a else 0, ends[b]))
+            if m.get("fracture"): frac.append((ci, i))
+    out.append(".export fxList, pullList, fracList")
+    out.append("fxList:   " + " ".join(".byte %d, %d, %d, %d" % e + "\n         " for e in fx) + ".byte 255")
+    out.append("pullList: " + " ".join(".byte %d, %d, %d, %d" % e + "\n         " for e in pull) + ".byte 255")
+    out.append("fracList: " + " ".join(".byte %d, %d" % e + "\n         " for e in frac) + ".byte 255")
+    masks = []
+    for ch in ROSTER:
+        mk = sum(1 << i for i, m in enumerate(moves_for(ch)) if m.get("fargrab"))
+        masks.append(".word %d, %d" % (mk & 0xFFFF, mk >> 16))
+    table("farMask", masks)                                                            # grapples at range (the Sovereign's Grasp): a bit per move
     out.append('.segment "RODATA"')
     table("rageTab", [".byte %d" % (1 if ch.get("rage") else 0) for ch in ROSTER])      # berserker: rages under 1/3 HP
     table("defTab", [".byte %d" % ch.get("hide", 0) for ch in ROSTER])                  # damage taken * n / 256 (0 = all)
@@ -1732,6 +1847,8 @@ import anim_aegis
 ANIMS_BY["AEGIS-09"], MOVESETS["AEGIS-09"], _ = anim_aegis.build(sys.modules[__name__])
 import anim_malachi
 ANIMS_BY["MALACHI"], MOVESETS["MALACHI"], _ = anim_malachi.build(sys.modules[__name__])
+import anim_sovereign
+ANIMS_BY["SOVEREIGN"], MOVESETS["SOVEREIGN"], _ = anim_sovereign.build(sys.modules[__name__])
 for _c in ROSTER:
     for _m in MOVESETS.get(key(_c), []):
         if "grab" in _m: GRABS["g_" + _m["name"]] = (_c["name"], _m["name"])
@@ -1860,6 +1977,15 @@ FINISHERS["MALACHI"] = dict(title="THE EXECUTION", seq="D B D Y", steps=[("name"
                      ("vdeath", "v_skull"), ("vjoint", 3), ("freeze", 16), ("spray", 2), ("song", 0),
                      ("fanim", "fat_crush", 46, 3), ("wait", 24),
                      ("dim", 4, 90), ("pose", "fat_stand", 160), ("ko",)])
+# THE SOVEREIGN (placeholder until his own Fatality, BEYOND THE FOURTH WALL, is built): the
+# Absolute Ruin at point-blank range
+FINISHERS["SOVEREIGN"] = dict(title="BEYOND THE FOURTH WALL", seq="B F B Y", steps=[("name",), ("dim", 7, 60),
+                     ("ext", 0), ("song", 0), ("pose", "fat_seize", 14), ("sfx", "BLOCK"), ("vanim", "v_choked"),
+                     ("kback", 0), ("wait", 46),
+                     ("pose", "fat_look", 64),
+                     ("pose", "fat_throw", 11), ("sfx", "SWISH"), ("vanim", "v_hurled"), ("ext", 1), ("wait", 70),
+                     ("pose", "fat_leave", 84), ("ext", 2), ("wait", 36), ("kback", 40), ("wait", 30), ("kback", 40),
+                     ("wait", 26), ("ext", 3), ("wait", 66), ("ext", 5), ("wait", 40), ("ko",), ("ext", 4)])
 
 def main():
     os.makedirs(OUT, exist_ok=True); os.makedirs(PREV, exist_ok=True)
@@ -1868,7 +1994,9 @@ def main():
     base = list(ANIMS.keys()) + list(VICTIM.keys()) + grab_names()
     assert 2 <= len(ROSTER) <= 32
     names_ = [c["name"] for c in ROSTER]
-    consts = {"DEF_P1": names_.index("JACK"), "DEF_P2": names_.index("NALIN"), "SEL_N": len(SELECT_GRID), "SEL_COLS": 6, "NJOINT": NJ, "JBASE": NJ * 2, "NFIGHTER": len(ROSTER), "LADDER_LEN": len(ROSTER), "NBASEANIM": len(base),
+    consts = {"DEF_P1": names_.index("JACK"), "DEF_P2": names_.index("NALIN"), "SEL_N": len(SELECT_GRID), "SEL_COLS": 6, "NJOINT": NJ, "JBASE": NJ * 2, "NFIGHTER": len(ROSTER), "BOSS_PASS": next((i for i, m in enumerate(moves_for(ROSTER[-1])) if m["name"] == "passage"), 0),
+              "BOSS_LEAVE": next((i for i, m in enumerate(moves_for(ROSTER[-1])) if m["name"] == "fat_leave"), 0),
+              "BOSS_LANCE": next((i for i, m in enumerate(moves_for(ROSTER[-1])) if m["name"] == "lance"), 0), "NPLAY": sum(1 for c in ROSTER if not c.get("boss")), "LADDER_LEN": sum(1 for c in ROSTER if not c.get("boss")), "NBASEANIM": len(base),
               "MAXMOVES": MAXMOVES, "MVF_CANCEL": MVF_CANCEL, "MVF_SHOT": MVF_SHOT, "MVF_BLADE": MVF_BLADE, "MVF_PARRY": MVF_PARRY, "MVF_STEEL": MVF_STEEL, "MVF_ARMOR": MVF_ARMOR, "MVF_AMBUSH": MVF_AMBUSH, "MVF_HYD": MVF_HYD,
               "FRAMESZ": FRAMESZ}
     for i, n in enumerate(base): consts["AN_" + n.upper()] = i
@@ -1956,7 +2084,7 @@ def main():
         balls = build_balls(ch)
         # everything else about the fighter goes together in one piece
         asm.append(banks.place(2 + len(blob) + 1 + 10 * len(table) + 5 * len(segs) + 4 * len(atab)
-                               + 1 + 5 * len(balls) + 64 + len(rec) * len(rec[0])))
+                               + 1 + 5 * len(balls) + 64 + 64 * len(ch.get("ovrpal", []) + ch.get("ovrpal_phase", [])) + len(rec) * len(rec[0])))
         asm.append('.export %s_shapes, %s_parts, %s_anim, %s_balls, %s_pal, %s_move, %s_segs' % ((name,) * 7))
         asm.append('%s_shapes: .word %d' % (name, len(blob)))
         for i in range(0, len(blob), 24):
@@ -1978,7 +2106,7 @@ def main():
             asm.append('    .byte %d, %d, %d, %d, %d' % (a * 2, b * 2, min(255, int(t * 256)), int(r * 4 * SCALE), m))
         p1, p2 = palettes(ch)
         asm.append('%s_pal: .word %s' % (name, ", ".join(str(c) for c in p1 + p2)))
-        for v in ch.get("ovrpal", []):                   # System Override: its palette variants, each (p1, mirror)
+        for v in ch.get("ovrpal", []) + ch.get("ovrpal_phase", []):   # System Override: its palette variants, each (p1, mirror)
             asm.append('    .word %s' % ", ".join(str(c) for c in fxpal(v[0]) + fxpal(v[1])))
         # moves: anim, active start/end, level, damage, reaction, air flag, block adv, step, hit joint*3, total,
         # flags, hitbox x0, x1, y0, y1
@@ -2010,7 +2138,9 @@ def main():
         asm.append('%s_aichain: .word ' % name + ", ".join(chainbtn))
         # finisher: script, title, input code
         asm.append('.export %s_fin, %s_finName' % (name, name))
+        asm.append('.segment "BANK3"')                     # (bank 0 is full: engine.s reads the scripts long, finL)
         asm.append('%s_fin: .byte ' % name + ", ".join(str(b) for b in fin_script(ch, len(base), ms)))
+        asm.append('.segment "RODATA"')
         asm.append('%s_finName: .byte "%s", 0' % (name, FINISHERS[key(ch)]["title"]))
         # legend
         legend.append("## %s - %s" % (ch["name"], ch.get("styleName", "")))
@@ -2031,8 +2161,17 @@ def main():
             if m.get("ambush"):
                 op = ms[ms.index(m) + 1]
                 note = "vanish; drop in behind (%s)" % op["label"].title()
+            boss = ch.get("boss")
+            if boss:                                                   # (THE SOVEREIGN's own words)
+                if m.get("fargrab"): note = "grapple at range (unblockable)"
+                if m.get("override"): note = "SPECIAL: Absolute Dominion - faster, heavier, the enhanced Lance / Edict / Ruin"
+                if m.get("ovr"): note = note.replace("System Override", "Absolute Dominion")
+                if m.get("armor"): note = (note + "; armor").lstrip("; ")
+                if m.get("fx") and m["name"].startswith("lance"): note = ("rift: long range, blockable; " + note).rstrip("; ")
+                if m.get("pull"): note = ("drags a grounded opponent in; " + note).rstrip("; ")
+                if m.get("fracture"): note = ("a tear under them: they fall out in front of him; " + note).rstrip("; ")
             legend.append("| %s | %s | %s | %s |" % (" ".join(w.capitalize() for w in m["label"].lower().split()), " / ".join(legend_inputs(m, ms)),
-                          {0: "high", 1: "mid", 2: "low", 9: "throw"}[m["lvl"]], note))
+                          "-" if m.get("ambush") else {0: "high", 1: "mid", 2: "low", 9: "throw"}[m["lvl"]], note))
         legend.append("| **FATALITY: %s** | %s | - | only on a dizzy opponent, close range |" % (" ".join(w.capitalize() for w in FINISHERS[key(ch)]["title"].split()), fin_legend(ch)))
         legend.append("")
         # preview: stance + a kick (ball model, base colours)

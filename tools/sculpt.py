@@ -2243,7 +2243,191 @@ def build_malachi(ch, J, style):
     parts += flail_parts(J, ch["gun"], depth=1)
     return parts
 
-BUILDERS = {"JACK": build_jack, "VERA": build_vera, "LUNA": build_luna, "NALIN": build_nalin, "MIN-JAE": build_minjae, "DIEGO": build_diego, "BJORN": build_bjorn, "AKARI": build_akari, "KATO": build_kato, "VARK": build_vark, "AEGIS-09": build_aegis, "MALACHI": build_malachi}
+# ------------------------------------------------------------------ THE SOVEREIGN
+# THE SOVEREIGN, EMPEROR BEYOND REALITY - the final boss.  Tall, upright, regal: ornate black
+# armour (violet-tinted) edged and traced with aged gold in geometric lines; the near pauldron
+# tall, tiered and spiked, the far one low and plain (asymmetric); a chest plate set with a
+# magenta dimensional insignia; long armoured tassets to the knee; a crown-helm of black and
+# gold spikes, a tall central spike, over an exposed pale face, severe, magenta eyes; the long
+# imperial cape from his upper back (16 -> 17, behind everything); the gold scepter with its
+# trident head in the rear fist (18 butt, 19 head).
+# Ramps: SKIN the pale face, HAIR aged gold, A the black armour, B dimensional energy.
+SOVEREIGN = dict(
+    uarm=[(0.00, 5.6, 5.8), (0.20, 6.0, 5.6), (0.45, 5.2, 5.0), (0.70, 4.8, 4.6), (0.92, 4.4, 4.2), (1.06, 4.0, 3.8)],
+    delt=(6.4, 6.8),
+    farm=[(-0.04, 4.2, 4.4), (0.16, 5.0, 4.8), (0.50, 4.6, 4.2), (0.80, 4.2, 3.8), (0.88, 4.0, 3.6)],
+    elbow=(4.2, 4.4),
+    thigh=[(0.00, 7.4, 7.8), (0.18, 7.8, 7.4), (0.40, 7.0, 6.6), (0.64, 6.2, 5.6), (0.86, 5.2, 4.8), (1.04, 4.8, 4.6)],
+    hip=(6.8, 7.2),
+    calf=[(0.00, 4.8, 4.6), (0.14, 5.2, 5.6), (0.34, 5.2, 6.0), (0.56, 4.8, 5.2), (0.78, 4.2, 4.4), (1.02, 4.4, 4.4)],
+    knee=(5.0, 4.8),
+)
+
+def build_sovereign(ch, J, style):
+    B = ch["body"]
+    D = SOVEREIGN
+    sv = lambda j: (J[j][0], J[j][1])
+    parts = []
+    FC, FC_D, FC_L = SKIN, SKIN_D, SKIN_L          # the pale face
+    GO, GO_D, GO_L = HAIR, HAIR_D, HAIR_L          # aged gold
+    BK, BK_D, BK_L = A_M, A_D, A_L                 # black imperial armour
+    EN, EN_D, EN_L = B_M, B_D, B_L                 # dimensional energy
+
+    # ================= the imperial cape (16 -> 17), behind everything: black outside, the
+    # violet-black lining showing at the edge, a gold hem
+    cb = Bone(sv(16), sv(17)); Lc = cb.L
+    cp = new_part("cape", 16, 17, cb, depth=-8)
+    C = lambda t, a: cb.along(t, a)
+    cape = [C(-0.04, 2.0), C(0.30, 3.6), C(0.70, 5.6), C(1.00, 7.4), C(1.02, -1.0), C(0.98, -10.6), C(0.70, -9.0),
+            C(0.36, -6.6), C(0.0, -4.0)]
+    cp.poly(BK, cape, outline=True)
+    cp.poly(BK_D, [C(0.0, -4.0), C(0.36, -6.6), C(0.70, -9.0), C(0.98, -10.6), C(0.96, -6.0), C(0.66, -4.6), C(0.30, -3.0)])
+    cp.poly(EN_D, [C(0.10, 2.6), C(0.40, 4.2), C(0.74, 6.0), C(0.96, 7.2), C(0.96, 5.6), C(0.72, 4.4), C(0.40, 2.8)]); keep(cp)   # the lining
+    cp.poly(GO, [C(0.94, 7.4), C(1.02, 7.4), C(1.04, -10.8), C(0.96, -10.6)], outline=True); keep(cp)                        # the gold hem
+    cp.poly(BK_L, [C(0.20, -1.0), C(0.86, -2.6), C(0.86, -3.6), C(0.24, -2.0)]); keep(cp)                                    # a fold
+    parts.append(cp)
+
+    # ================= torso: the black cuirass, gold-edged, geometric gold lines, the insignia
+    tb = Bone(sv(0), sv(1)); L = tb.L
+    T = lambda u, v: tb.along(v * 0.96 / L, u * 0.92)
+    tor = new_part("torso", 0, 1, tb, depth=0)
+    body = [T(-8.6, 4.0), T(-9.0, -4.0), T(-8.0, -7.6), T(8.0, -7.6), T(9.0, -2.0), T(8.8, 6.0), T(11.4, 14.0),
+            T(12.6, 22.0), T(11.0, 28.0), T(5.0, 31.0), T(-5.0, 30.6), T(-10.6, 26.0), T(-10.6, 14.0)]
+    tor.poly(BK, body, outline=True)
+    tor.poly(BK_D, [T(-8.6, 4.0), T(-9.0, -4.0), T(-8.0, -7.6), T(-4.0, -7.6), T(-5.0, 4.0), T(-6.0, 16.0), T(-6.4, 28.0), T(-10.6, 26.0), T(-10.6, 14.0)])
+    tor.poly(BK_L, [T(4.0, 26.0), T(10.0, 24.0), T(11.4, 18.0), T(7.0, 20.0)]); keep(tor)                                   # the cuirass's shine
+    tor.poly(GO, [T(-2.0, 30.4), T(5.0, 30.8), T(11.0, 27.8), T(10.4, 26.4), T(5.0, 29.0), T(-2.0, 28.8)]); keep(tor)       # gold collar edge
+    tor.poly(GO, [T(1.0, 26.0), T(2.4, 26.0), T(6.0, 8.0), T(4.6, 8.0)]); keep(tor)                                        # geometric gold lines
+    tor.poly(GO_D, [T(6.0, 12.0), T(11.0, 14.0), T(11.2, 15.4), T(6.0, 13.6)]); keep(tor)
+    ins = [T(8.0, 23.0), T(11.6, 19.0), T(8.0, 14.6), T(4.6, 19.0)]
+    tor.poly(GO, [T(8.0, 24.6), T(13.0, 19.0), T(8.0, 13.0), T(3.2, 19.0)], outline=True); keep(tor)                        # the insignia: gold frame ...
+    tor.poly(EN, ins); keep(tor)                                                                                            # ... the magenta gem
+    tor.poly(EN_L, [T(8.0, 22.0), T(9.6, 20.0), T(8.0, 19.0), T(6.6, 20.0)]); keep(tor)
+    tor.poly(GO, [T(-9.0, 4.4), T(9.0, 4.4), T(9.2, 0.6), T(-9.2, 0.6)], outline=True); keep(tor)                          # the gold girdle
+    tor.poly(EN_D, [T(4.0, 4.0), T(7.0, 4.0), T(7.0, 1.0), T(4.0, 1.0)]); keep(tor)
+    parts.append(tor)
+
+    # the long armoured tassets, front and side, black with gold edges and a violet centre panel
+    sk = new_part("tassets", 0, 1, tb, depth=2)
+    sk.poly(BK, [T(-9.0, 1.0), T(10.0, 1.0), T(11.4, -20.0), T(4.0, -24.0), T(-2.0, -21.0), T(-9.6, -19.0)], outline=True); keep(sk)
+    sk.poly(EN_D, [T(3.0, 0.0), T(8.0, 0.0), T(8.4, -19.0), T(5.0, -21.4), T(3.4, -19.0)]); keep(sk)                      # the violet panel
+    sk.poly(GO, [T(8.4, 0.0), T(10.0, 0.0), T(11.4, -20.0), T(9.6, -20.6)]); keep(sk)                                     # gold edges
+    sk.poly(GO, [T(-2.0, -19.6), T(4.0, -22.6), T(11.4, -19.4), T(11.4, -20.6), T(4.0, -24.0), T(-2.0, -21.0)]); keep(sk)
+    sk.poly(BK_D, [T(-9.0, 0.0), T(-3.0, 0.0), T(-3.6, -20.6), T(-9.6, -19.0)]); keep(sk)
+    parts.append(sk)
+
+    # ================= head: the crown-helm over a pale, severe, exposed face
+    hb = Bone(sv(2), sv(3)); HL_ = hb.L
+    hd = new_part("head", 2, 3, hb, depth=2)
+    H = lambda x, y: hb.along(1.0 + y / HL_, x)
+    helm = [H(-6.8, -5.0), H(-7.6, 2.0), H(-6.0, 7.0), H(-1.0, 8.6), H(5.0, 7.6), H(7.2, 4.0), H(5.6, -1.0), H(-2.0, -8.0), H(-6.0, -8.0)]
+    hd.poly(BK, helm, outline=True)                                                          # the black helm behind and over the head
+    hd.poly(BK_D, [H(-6.8, -5.0), H(-7.6, 2.0), H(-6.0, 7.0), H(-4.0, 7.4), H(-4.6, -6.0), H(-6.0, -8.0)])
+    face = [H(0.6, 4.4), H(5.6, 4.6), H(7.2, 2.0), H(7.6, -1.6), H(7.0, -3.4), H(5.8, -6.4), H(3.4, -7.4), H(1.0, -5.0), H(0.0, 0.0)]
+    hd.poly(FC, face, outline=True)                                                          # the exposed face
+    hd.poly(FC_D, [H(1.0, -5.0), H(3.4, -7.4), H(4.6, -7.2), H(2.6, -4.0), H(1.4, 1.0), H(0.0, 0.0)])
+    hd.poly(FC_L, [H(5.2, 4.0), H(7.0, 1.8), H(7.0, 0.6), H(5.2, 2.4)]); keep(hd)                                          # the hard brow, the cheekbone
+    hd.poly(FC_D, [H(3.4, 0.2), H(7.4, 0.4), H(7.0, -1.0), H(4.0, -1.0)]); keep(hd)                                         # the sunken cheek
+    hd.poly(INK, [H(3.6, 2.6), H(7.0, 2.4), H(7.0, 1.4), H(4.0, 1.4)]); keep(hd)                                            # the deep-set eye ...
+    hd.poly(EN_L, [H(4.6, 2.4), H(6.6, 2.2), H(6.4, 1.6), H(4.8, 1.6)]); keep(hd)                                           # ... glowing magenta
+    hd.poly(FC_D, [H(5.0, -4.2), H(7.0, -4.0), H(6.8, -4.6), H(5.2, -4.8)]); keep(hd)                                       # the thin, hard mouth
+    hd.poly(GO, [H(-7.0, 4.0), H(-1.0, 6.0), H(6.6, 5.0), H(7.4, 3.6), H(1.0, 4.4), H(-6.8, 2.4)], outline=True); keep(hd)   # the gold circlet
+    for x0, h0, w0, col in ((-6.0, 9.0, 1.8, GO), (-2.4, 12.0, 1.8, GO), (1.4, 22.0, 2.2, BK), (4.6, 11.0, 1.6, GO), (6.6, 7.6, 1.4, GO)):
+        hd.poly(col, [H(x0 - w0, 5.0), H(x0, 5.0 + h0), H(x0 + w0, 5.0)], outline=True); keep(hd)                        # the crown's spikes, the tall black one
+    hd.poly(EN, [H(0.6, 6.6), H(1.4, 9.0), H(2.2, 6.6), H(1.4, 5.6)]); keep(hd)                                             # a gem at its base
+    parts.append(hd)
+
+    # ================= arms: the near pauldron tall, tiered, spiked; the far one low and plain
+    for sh_j, el, hn, side in ((4, 5, 6, "n"), (7, 8, 9, "f")):
+        ub = Bone(sv(sh_j), sv(el)); fb = Bone(sv(el), sv(hn))
+        ua = new_part("uarm" + side, sh_j, el, ub, side=side)
+        st = D["uarm"]
+        ua.poly(BK, dome(ub, 0.0, *D["delt"], n=6) + prof(ub, st, 0.0), outline=True, near_only=True)
+        ua.poly(BK, dome(ub, 0.0, *D["delt"], n=2) + prof(ub, st, 0.2), outline=True, far_only=True)
+        band(ua, BK_D, ub, st, 0.0, 1.05, 0.0, 0.34, near_only=True)
+        band(ua, GO, ub, st, 0.80, 0.88, 0.0, 1.0); keep(ua)                                  # a gold band above the elbow
+        if side == "n":
+            pa = dome(ub, -0.06, 9.6, 10.4, n=6) + [ub.along(0.34, 9.0), ub.along(0.42, 0.0), ub.along(0.34, -9.6)]
+            ua.poly(BK, pa, outline=True)                                                     # the great pauldron, tiered
+            ua.poly(GO, [ub.along(0.30, 9.4), ub.along(0.36, 9.4), ub.along(0.44, 0.0), ub.along(0.36, -9.8), ub.along(0.30, -9.8), ub.along(0.38, 0.0)], outline=True); keep(ua)
+            ua.poly(BK_L, [ub.along(-0.24, 4.0), ub.along(-0.08, 8.6), ub.along(0.10, 7.4), ub.along(-0.04, 3.6)]); keep(ua)
+            ua.poly(GO, [ub.along(0.08, 9.6), ub.along(0.14, 9.8), ub.along(0.0, -0.0), ub.along(-0.02, 0.0)]); keep(ua)   # a gold line across it
+            for t0, a0, tip in ((-0.32, 2.0, (-0.80, 4.0)), (-0.22, 6.4, (-0.58, 12.6)), (-0.10, 9.4, (-0.26, 16.0))):
+                ua.poly(GO, [ub.along(t0, a0 - 2.6), ub.along(*tip), ub.along(t0 + 0.14, a0)], outline=True); keep(ua)   # its gold spikes
+        else:
+            pa = dome(ub, -0.02, 7.4, 7.8, n=4) + [ub.along(0.26, 7.0), ub.along(0.30, -7.4)]
+            ua.poly(BK, pa, outline=True); keep(ua)                                           # the low, plain far pauldron
+            ua.poly(GO, [ub.along(0.22, 7.2), ub.along(0.28, 7.2), ub.along(0.30, -7.4), ub.along(0.24, -7.4)]); keep(ua)
+        parts.append(ua)
+
+        fa = new_part("farm" + side, el, hn, fb, side=side)
+        st = D["farm"]
+        fa.poly(BK, prof(fb, st, 0.0, 0.90), outline=True)
+        cap(fa, BK, fb, 0.0, *D["elbow"], 0.16, *W(st, 0.16))
+        band(fa, BK_D, fb, st, 0.0, 0.90, 0.0, 0.32, near_only=True)
+        band(fa, GO, fb, st, 0.60, 0.90, 0.0, 1.0, outline=True)                             # the gold-cuffed gauntlet
+        band(fa, GO_L, fb, st, 0.64, 0.86, 0.74, 0.90); keep(fa)
+        band(fa, BK_L, fb, st, 0.20, 0.56, 0.76, 0.86, near_only=True); keep(fa)
+        k = 1.0 / fb.L; g0 = 0.86
+        G = lambda d, a: fb.along(g0 + d * k, a)
+        if side == "f":                                                                       # the lead hand: open, long fingers spread
+            hand = [G(0.0, 3.4), G(2.0, 4.2), G(6.0, 4.8), G(9.0, 3.6), G(8.6, 2.6), G(5.6, 2.6), G(9.4, 1.0), G(9.0, -0.4),
+                    G(5.4, 0.0), G(8.4, -2.4), G(7.6, -3.2), G(3.6, -2.8), G(0.0, -3.0)]
+            fa.poly(BK, hand, outline=True)
+            fa.poly(BK_L, [G(2.0, 3.4), G(6.0, 4.0), G(8.4, 3.2), G(5.6, 3.0)]); keep(fa)
+            fa.poly(EN_D, [G(1.0, 1.4), G(4.0, 1.4), G(4.0, -1.4), G(1.0, -1.4)]); keep(fa)                  # light in the palm
+        else:                                                                                 # the rear hand: closed on the scepter
+            fist = [G(-0.4, 3.6), G(2.4, 4.4), G(5.6, 4.0), G(6.8, 1.6), G(6.6, -2.4), G(4.6, -3.8), G(0.0, -3.6)]
+            fa.poly(BK, fist, outline=True)
+            fa.poly(BK_L, [G(4.6, 3.8), G(6.4, 1.8), G(5.8, 1.4), G(4.2, 3.2)]); keep(fa)
+        parts.append(fa)
+
+    # ================= legs: black greaves, gold-edged knee cops, pointed sabatons
+    for hp, kn, ft, toe, side in ((10, 11, 12, 20, "n"), (13, 14, 15, 21, "f")):
+        tbn = Bone(sv(hp), sv(kn)); sb = Bone(sv(kn), sv(ft)); fob = Bone(sv(ft), sv(toe))
+        th = new_part("thigh" + side, hp, kn, tbn, side=side)
+        st = D["thigh"]
+        th.poly(BK, prof(tbn, st, 0.06), outline=True)
+        cap(th, BK, tbn, 0.0, *D["hip"], 0.14, *W(st, 0.14)); th.nearonly.add(len(th.polys) - 1)
+        band(th, BK_D, tbn, st, 0.0, 1.0, 0.0, 0.34, near_only=True)
+        band(th, BK_L, tbn, st, 0.30, 0.66, 0.76, 0.84, near_only=True); keep(th)
+        parts.append(th)
+
+        sh_ = new_part("shin" + side, kn, ft, sb, side=side)
+        st = D["calf"]
+        sh_.poly(BK, prof(sb, st, 0.04, 0.96), outline=True)
+        cap(sh_, BK, sb, 0.0, *D["knee"], 0.16, *W(st, 0.16))
+        band(sh_, BK_D, sb, st, 0.04, 0.96, 0.0, 0.34, near_only=True)
+        band(sh_, GO, sb, st, 0.20, 0.90, 0.86, 1.0); keep(sh_)                               # a gold line down the greave
+        sh_.poly(BK, [sb.along(-0.12, 1.6), sb.along(-0.14, 6.0), sb.along(0.0, 7.0), sb.along(0.18, 6.0), sb.along(0.22, 1.6)], outline=True); keep(sh_)   # the knee cop
+        sh_.poly(GO, [sb.along(-0.14, 5.6), sb.along(0.0, 7.0), sb.along(0.18, 5.8), sb.along(0.12, 5.0), sb.along(0.0, 6.0), sb.along(-0.08, 4.8)]); keep(sh_)
+        parts.append(sh_)
+
+        fo = new_part("foot" + side, ft, toe, fob, side=side)
+        A = sv(ft); ah = B.get("ankle", 3.0)
+        Fp = lambda x, y: (A[0] + x, A[1] - ah + y)
+        foot = [Fp(-3.0, 0.0), Fp(10.4, 0.0), Fp(8.0, 2.4), Fp(3.0, 4.4), Fp(0.0, 5.6), Fp(-3.0, 5.0), Fp(-3.6, 2.0)]
+        fo.poly(BK, foot, outline=True)                                                       # the pointed sabaton
+        fo.poly(GO, [Fp(2.0, 3.6), Fp(8.4, 1.6), Fp(8.0, 2.4), Fp(3.0, 4.4)]); keep(fo)
+        parts.append(fo)
+
+    # ================= the scepter: a gold staff, a magenta gem in a trident head (19), a gold butt (18)
+    sb_ = Bone(sv(18), sv(19)); Ls = max(sb_.L, 1.0)
+    sp = new_part("scepter", 18, 19, sb_, depth=3)
+    S_ = lambda d, a: sb_.along(d / Ls, a)
+    sp.poly(GO, [S_(0.0, 1.2), S_(Ls - 10.0, 1.2), S_(Ls - 10.0, -1.2), S_(0.0, -1.2)], outline=True)                     # the shaft
+    sp.poly(GO_D, [S_(0.0, -0.4), S_(Ls - 10.0, -0.4), S_(Ls - 10.0, -1.2), S_(0.0, -1.2)])
+    sp.poly(GO, [S_(-1.6, 1.6), S_(1.6, 1.6), S_(1.6, -1.6), S_(-1.6, -1.6)], outline=True); keep(sp)                     # the butt cap
+    for side_ in (1, -1):                                                                     # the trident's two side prongs ...
+        sp.poly(GO, [S_(Ls - 9.0, 2.0 * side_), S_(Ls - 7.0, 6.6 * side_), S_(Ls + 4.0, 7.4 * side_), S_(Ls - 3.0, 4.0 * side_), S_(Ls - 5.0, 2.0 * side_)], outline=True); keep(sp)
+    sp.poly(GO, [S_(Ls - 4.0, 1.6), S_(Ls + 10.0, 0.0), S_(Ls - 4.0, -1.6)], outline=True); keep(sp)                     # ... the long centre one
+    sp.poly(GO, [S_(Ls - 11.0, 2.2), S_(Ls - 3.0, 2.6), S_(Ls - 3.0, -2.6), S_(Ls - 11.0, -2.2)], outline=True); keep(sp)  # its collar
+    sp.poly(EN, [S_(Ls - 9.0, 0.0), S_(Ls - 5.4, 2.0), S_(Ls - 1.6, 0.0), S_(Ls - 5.4, -2.0)], outline=True); keep(sp)    # its magenta gem
+    sp.poly(EN_L, [S_(Ls - 7.0, 0.4), S_(Ls - 5.4, 1.0), S_(Ls - 3.8, 0.4), S_(Ls - 5.4, -0.2)]); keep(sp)
+    parts.append(sp)
+    return parts
+
+BUILDERS = {"JACK": build_jack, "VERA": build_vera, "LUNA": build_luna, "NALIN": build_nalin, "MIN-JAE": build_minjae, "DIEGO": build_diego, "BJORN": build_bjorn, "AKARI": build_akari, "KATO": build_kato, "VARK": build_vark, "AEGIS-09": build_aegis, "MALACHI": build_malachi, "SOVEREIGN": build_sovereign}
 
 def build(ch, J, style):
     parts = BUILDERS[ch.get("model", ch["name"])](ch, J, style)

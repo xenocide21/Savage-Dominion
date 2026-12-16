@@ -145,13 +145,14 @@ BLURB = {
  "LUNA": "Luna Reyes, The Tempest. A capoeirista who never stops moving: full-turn spinning kicks, a hands-down meia lua, and a straight razor that flicks open off her thigh strap and cuts in arcs.",
  "MIN-JAE": "Min-jae Park, The Last Lesson. Taekwondo first: front, side, axe, back and spinning hook kicks, fast doubles and a jumping roundhouse. His hwando comes off the hip for quick draws, a rising cut, a long crossing slash and a Sword Counter that knocks a strike aside and cuts straight back.",
  "NALIN": "Nalin Soraya, The Eight Limbs. Muay Thai pressure: teeps, shin roundhouses, knees from the clinch, and elbows loaded with her steel forearm guards.",
+ "SOVEREIGN": "The Sovereign, Emperor Beyond Reality. The final boss, fought last in the Tournament. A trident scepter and an open hand that throws force; rifts, tears in the floor, space folded, and Absolute Dominion. He gets stronger as he weakens: three phases, each announced on screen. In Absolute Dominion his Rift Lance, Edict and Ruin are enhanced.",
  "VERA": "Vera Volkova, The Red Wolf. A combat soldier: Sambo strikes, throws and an ankle lock, with her pistol drawn mid-combo and holstered again in a blink.",
 }
 ROSTER12 = [("Jack Mercer", "Brass knuckles", "Done"), ("Vera Volkova", "SIG P226-style pistol", "Done"), ("Luna Reyes", "Navalha", "Done"),
             ("Bjorn Halvorsen", "Bearded battle axe", "Done"), ("Akari Kenji", "Twin sai", "Done"), ("Diego Santos", "Steel folding chair", "Done"),
             ("Nalin Soraya", "Muay Thai forearm guards", "Done"), ("Kato", "Kusarigama", "Done"), ("Vark", "Bone blades", "Done"),
             ("AEGIS-09", "Plasma blades", "Done"), ("Min-jae Park", "Hwando (Korean sword)", "Done"), ("Malachi", "Executioner's flail", "Done"),
-            ("The Sovereign (boss)", "Dominion Greatblade", "Coming")]
+            ("The Sovereign (boss)", "The Scepter", "Done")]
 
 # ================= PAGES =================
 @page()
@@ -273,22 +274,24 @@ def weapons(c, n):
 
 @page("Fatalities")
 def finish(c, n):
-    rows = [[th("Fighter"), th("Fatality"), th("Code")]] + [[P("<b>%s</b>" % nm, cell), P(f[0], cell), Paragraph('<font name="M">%s</font>' % arrows(f[1]), cell)] for nm, _, _, f in ROSTER]
+    rows = [[th("Fighter"), th("Fatality"), th("Code")]] + [[P("<b>%s</b>" % nm, cell), P(f[0], cell), Paragraph('<font name="M">%s</font>' % arrows(f[1]), cell)] for nm, _, _, f in ROSTER if nm != "SOVEREIGN"]
     flow(c, [P("When a knockout would <b>decide the match</b>, the loser is left <b>dizzy</b> at a sliver of health for 5 seconds, stars circling their head: <b>FINISH THEM!</b> The clock stops.", body),
              P("Get close and enter your fighter's code, one press per step, quickly. The screen darkens and the kill plays out: the victim takes part in their own death, blood pools under the body, <b>FATALITY</b>, and the winner strikes a victory pose over them.", body),
              tbl(rows, [0.7 * inch, 1.5 * inch, W - 2.2 * inch]), Sp(5),
              P("<b>Ten Count:</b> Jack drops them to their knees and beats the face in with the brass knuckles; one last overhand caves the skull.", body),
-             P("<b>Skull Splitter:</b> Bjorn boots them to their knees, raises the axe high and brings it down through the skull.", body),
+             P("<b>The Sovereign</b> has his own, <b>Beyond the Fourth Wall</b>, and he never passes up the chance.", body),
              P("Any normal hit just knocks the dizzy fighter out, and if nobody acts in 5 seconds they drop on their own. Arrows are relative to your opponent. In Practice mode, press SELECT to make the dummy dizzy and practise.", small)])
 
 @page("The roster")
 def roster(c, n):
     rows = [[th("Fighter"), th("Weapon"), th("In this build")]] + [[P("<b>%s</b>" % a, cell), P(b, cell), P(st, cell)] for a, b, st in ROSTER12]
-    flow(c, [P("Twelve fighters and The Sovereign. This build has ten finished fighters; the rest are on the way.", body),
+    flow(c, [P("Twelve fighters and The Sovereign, the final boss. All of them are finished in this build.", body),
              tbl(rows, [1.35 * inch, 1.6 * inch, W - 2.95 * inch])])
 
 def fighter_page(i):
     nm, style, rows, fin = ROSTER[i]
+    if nm == "SOVEREIGN":                       # (his Dominion versions: one line in the blurb)
+        rows = [r for r in rows if "(dominion)" not in r[0].lower()]
     def fn(c, n):
         big = len(rows) > 18; huge = len(rows) > 22; giant = len(rows) > 27
         fc = ParagraphStyle("fc", parent=cell, fontSize=5.4 if giant else 5.9 if huge else 6.3 if big else 7.1,

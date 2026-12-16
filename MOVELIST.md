@@ -307,7 +307,7 @@ strikes a victory pose.  Any normal hit just knocks them out.
 | Snap Bite | <-Y | high |  |
 | Sky Rake | <-X | high | ender: launcher (4+ hit combo) |
 | Rend | <-B | mid | LINKER, 3 hits |
-| Hunter's Ambush | <-A | high | vanish; drop in behind (Ambush Rake) |
+| Hunter's Ambush | <-A | - | vanish; drop in behind (Ambush Rake) |
 | Low Claw Rake | Down+Y | low |  |
 | Gut Rip | Down+X | mid |  |
 | Tail Sweep | Down+B | low | knockdown |
@@ -386,4 +386,37 @@ strikes a victory pose.  Any normal hit just knocks them out.
 | Aerial Flail | Air Y / Air X | mid |  |
 | Grave Drop | Air B / Air A | mid |  |
 | **FATALITY: The Execution** | Down <- Down Y | - | only on a dizzy opponent, close range |
+
+## SOVEREIGN - Imperial Dominion
+
+| Move | Input | Hits | Notes |
+|---|---|---|---|
+| Imperial Palm | Y | high |  |
+| Disdain | X | high |  |
+| Royal Kick | B | mid |  |
+| Scepter Strike | A | mid |  |
+| Edict Of Hands | ->X | mid | LINKER, 3 hits |
+| Scepter Flourish | ->B | mid | LINKER, 3 hits |
+| Banishing Palm | ->A | mid | ender: knockdown (4+ hit combo); armor |
+| Scepter Sweep | Down+Y | low | knockdown |
+| Low Kick | Down+B | low |  |
+| Ascension | <-X | high | ender: launcher (4+ hit combo) |
+| Rebuke | Down+X | high |  |
+| Descent | Air Y / Air X / Air B / Air A | mid |  |
+| Rift Lance | ->Y | mid | rift: long range, blockable |
+| Imperial Grasp | L | throw | grapple at range (unblockable) |
+| Imperial Grasp - Cast Away | ->L | throw | grapple at range (unblockable) |
+| Fracture | <-Y | low | a tear under them: they fall out in front of him; ender: launcher (4+ hit combo) |
+| Gravitational Edict | Down+A | mid | drags a grounded opponent in; ender: knockdown (4+ hit combo); armor |
+| Sovereign Passage | <-A | - | vanish; drop in behind (Passage Strike) |
+| Absolute Ruin | <-B | mid | ender: knockdown (4+ hit combo); armor |
+| Absolute Dominion | <-L | high | SPECIAL: Absolute Dominion - faster, heavier, the enhanced Lance / Edict / Ruin |
+| Rift Lance (dominion) | ->Y | mid | rift: long range, blockable; during Absolute Dominion only |
+| Gravitational Edict (dominion) | Down+A | mid | drags a grounded opponent in; during Absolute Dominion only; ender: knockdown (4+ hit combo); armor |
+| Absolute Ruin (dominion) | <-B | mid | during Absolute Dominion only; ender: knockdown (4+ hit combo); armor |
+| Double Palm | Auto-double: Y | high | auto-double, 2 hits |
+| Double Disdain | Auto-double: X | high | auto-double, 2 hits |
+| Double Kick | Auto-double: B | mid | auto-double, 2 hits |
+| Double Scepter | Auto-double: A | mid | auto-double, 2 hits |
+| **FATALITY: Beyond The Fourth Wall** | <- -> <- Y | - | only on a dizzy opponent, close range |
 
