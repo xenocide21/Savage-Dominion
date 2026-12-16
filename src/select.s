@@ -320,7 +320,15 @@ selInput:
         jmp     selDraw
 @r:     rts
 @browse:
-        lda     tmp4
+        lda     tmp4                    ; (playtest: SELECT - the tournament opens on the boss)
+        and     #PAD_SEL
+        beq     :+
+        lda     bossDbg
+        eor     #1
+        sta     bossDbg
+        lda     #SFX_CONFIRM
+        jmp     playSfx
+:       lda     tmp4
         and     #PAD_B
         beq     @dir
         cpx     #0

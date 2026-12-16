@@ -668,6 +668,105 @@ def aegis():
 
 _aegis = aegis()
 
+# ================================================================== THE SOVEREIGN (phase I)
+def sovereign():
+    """THE SOVEREIGN, phase I - The Emperor: imperial and ominous.  D harmonic minor (the C#
+    leading note, the flat sixth Bb), ~115 BPM: a processional - an organ holding court, a
+    choir intoning, heavy industrial hits (kick and tom on the beat, like doors closing), a
+    deep synth bass pacing underneath, the lead a cold, slow fanfare.  Holds back: phase II
+    takes the fight over to the full metal boss theme"""
+    pats = {
+        "pr": "D1:4 D1:2 r:2 D1:2 r:2 A1:4",
+        "pr2": "A#0:4 A#0:2 r:2 A#0:2 r:2 A1:4",
+        "gc": "@i:power D2:4 r:4 @i:chug D2:1 D2 r:2 @i:power C#2:4",
+        "gc2": "@i:power A#1:4 r:4 @i:chug A#1:1 A#1 r:2 @i:power A1:4",
+    }
+    pats = {k: v.replace("A#0", "A#1") for k, v in pats.items()}
+    proc_b = "[pr] [pr] [pr2] [pr2]"
+    proc_g = "[gc] [gc] [gc2] [gc2]"
+    hits = lambda n: x("k:4 r:4 t4:4 r:4", n)
+    # intro (4 bars): the court falls silent - organ, a single toll, the choir drawing breath
+    i_d = J("@i:kit", x("k:8 r:8", 3), D["tomfill"])
+    i_b = "D1:64"
+    i_g = "r:64"
+    i_l = "@i:bell D4:16 r:16 A3:16 r:16"
+    i_c = "@i:organ D3:32 C#3:32"
+    # procession (8 bars): the industrial hits, the bass pacing, the organ holding court
+    m_d = J("@i:kit", hits(7), D["fill"])
+    m_b = J(proc_b, proc_b)
+    m_g = "r:128"
+    m_l = J("@i:bell", x("D4:16 r:16", 4))
+    m_c = "@i:organ D3:32 D3:32 A#2:32 A2:32"
+    # the decree (8 bars): the cold fanfare on lead, the guitars entering under it
+    t_d = drums("half", "half", "half", "fill", "half", "half", "halfb", "fill")
+    t_b = J(proc_b, proc_b)
+    t_g = J(proc_g, proc_g)
+    t_l = J("@i:lead @vib:16,14,8", "D5:8 A4:8", "A#4:12 A4:4", "G4:8 A4:8", "C#5:16", "D5:8 F5:8", "E5:12 D5:4", "C#5:8 E5:8", "D5:16")
+    t_c = "@i:choir @v:100 D3:32 D3:32 A#2:32 A2:32"
+    # the court (8 bars): near-silence - the choir alone over the pacing bass, a toll
+    b_d = J("@i:kit", x("k:4 r:12", 6), D["tomfill"], D["fill"])
+    b_b = J(proc_b, proc_b)
+    b_g = "r:128"
+    b_l = J("@i:bell", x("D4:16 r:16", 4))
+    b_c = "@i:choir @v:116 D3:32 F3:32 E3:32 C#3:32"
+    # the edict (8 bars): everything, the fanfare an octave up
+    r_d = drums("dbl", "dbl", "dbl", "fill", "dbl", "dbl", "dbl2", "fill")
+    r_b = J(proc_b, proc_b)
+    r_g = J(proc_g, proc_g)
+    r_l = J("@i:lead @vib:16,14,8", "D5:8 F5:8", "E5:12 D5:4", "C#5:8 E5:8", "A5:16", "A#5:8 A5:8", "G5:12 F5:4", "E5:8 C#5:8", "D5:16")
+    r_c = "@i:organ D3:32 D3:32 A#2:32 A2:32"
+    ch = [
+        (J(i_d, "@loop", m_d, t_d, b_d, r_d), 0),
+        (J("@i:bass", i_b, "@loop", m_b, t_b, b_b, r_b), 0),
+        (J(i_g, "@loop", m_g, t_g, b_g, r_g), 1),
+        (J("@e:1", i_l, "@loop", m_l, t_l, b_l, r_l), 2),
+        (J("@e:1", i_c, "@loop", m_c, t_c, b_c, r_c), 3),
+    ]
+    PARTS["sovereign"] = (26, [t_d, t_b, t_g, t_l, t_c], pats, "lead")
+    return song(26, ch, pats, echo=36)
+
+_sovereign = sovereign()
+
+def sovereign3():
+    """THE SOVEREIGN, phase III - Beyond Reality: heavy metal, overwhelming.  D harmonic minor
+    at ~170 BPM: blast beats and double kick, tremolo-picked guitars, the choir at full voice,
+    and his cold processional fanfare (phase I) torn into a shrieking lead an octave up"""
+    pats = {
+        "tr": "@i:chug D2:1 D#2 D2 D#2 D2 D#2 D2 D#2 A#1 A1 A#1 A1 C#2 D2 C#2 D2",
+        "btr": "D1:2 D1 D1 D1 A#1 A#1 C#1 C#1",
+        "rA": "@i:power D2:4 @i:chug D2:1 D2 D2 D2 @i:power A#1:2 A1:2 @i:chug D2:1 D2 @i:power C#2:2",
+        "bA": "D1:4 D1:1 D1 D1 D1 A#1:2 A1:2 D1:1 D1 C#1:2",
+    }
+    # the onslaught (8 bars): blast beats under the tremolo riff, the choir at full
+    o_d = drums("blast", "blast", "blast", "dbl2", "blast", "blast", "blast", "fill")
+    o_b, o_g = "[btr]*8", "[tr]*8"
+    o_l = "r:128"
+    o_c = J("@i:choir @v:127 @vib:6,10,20", "D4:16 D4:16 A#3:16 A3:16 D4:16 F4:16 E4:16 C#4:16")
+    # the edict (8 bars): the fanfare shrieked over the gallop of the riff
+    e_d = drums("dbl", "dbl", "dbl", "dbl2", "dbl", "dbl", "dbl", "fill")
+    e_b, e_g = "[bA]*8", "[rA]*8"
+    e_l = J("@i:lead @vib:14,12,20", "D6:8 A5:8", "A#5:12 A5:4", "G5:8 A5:8", "C#6:16",
+            "D6:8 F6:8", "E6:12 D6:4", "C#6:4 D6:4 E6:4 C#6:4", "D6:16")
+    e_c = "@i:orch D3:4 r:12 D3:4 r:12 A#2:4 r:12 A2:4 r:12 D3:4 r:12 F3:4 r:12 E3:4 r:12 C#3:4 r:12"
+    # the end of all things (8 bars): power chords stepping down the scale, the lead climbing
+    cb = lambda r: "@i:power %s:4 @i:chug %s:2 %s:2 @i:power %s:4 @i:chug %s:2 %s:2" % ((r,) * 6)
+    c_g = J(*[cb(r) for r in "D2 C#2 A#1 A1 G1 A1 A#1 C#2".split()])
+    c_b = eighths("D1 C#1 A#1 A1 G1 A1 A#1 C#1")
+    c_d = drums("crashk", "dbl", "dbl", "dbl2", "crashk", "dbl", "blast", "fill")
+    c_l = J("@i:lead @vib:14,12,20", "D5:2 E5:2 F5:2 G5:2 A5:4 A#5:4", "A5:8 G5:4 F5:4", "E5:2 F5:2 G5:2 A5:2 A#5:4 C#6:4", "D6:16",
+            "F6:4 E6:4 D6:4 C#6:4", "A#5:8 A5:8", "G5:2 A5:2 A#5:2 C#6:2 D6:4 E6:4", "D6:16")
+    c_c = "@i:choir @v:120 D4:16 C#4:16 A#3:16 A3:16 G3:16 A3:16 A#3:16 C#4:16"
+    ch = [
+        (J("@i:kit @loop", o_d, e_d, c_d), 0),
+        (J("@i:bass @loop", o_b, e_b, c_b), 0),
+        (J("@loop", o_g, e_g, c_g), 1),
+        (J("@e:1 @loop", o_l, e_l, c_l), 2),
+        (J("@e:1 @loop", o_c, e_c, c_c), 3),
+    ]
+    return song(18, ch, pats, echo=30)
+
+_sovereign3 = sovereign3()
+
 # ================================================================== MALACHI (fighter theme)
 def malachi():
     """MALACHI: funeral doom.  D phrygian (D Eb F G A Bb C), ~100 BPM played half-time: a
@@ -1476,6 +1575,8 @@ add("foundry", _foundry)
 add("rooftop", _rooftop)
 add("aegis", _aegis)
 add("malachi", _malachi)
+add("sovereign", _sovereign)
+add("sovereign3", _sovereign3)
 
 # ================================================================== STINGERS (3 voices, over the ducked song)
 # a fighter's intro: the first phrase of their theme on its signature sound; their victory: the
@@ -1505,13 +1606,15 @@ STINGERS["aegis_intro"] = sting(22, ["@e:1 @i:bell B4:1 F#5:1 D5:1 B4:1 F#5:1 D5
 STINGERS["aegis_win"] = sting(22, ["@e:1 @i:lead @vib:4,30,10 F#5:2 B5:2 C6:4 B5:2 F#5:2 B5:16", "@i:power B1:12 C2:4 B1:12", "@i:kit k:2 k:2 s:4 k:2 s:2 c:16"])
 STINGERS["malachi_intro"] = sting(30, ["@e:1 @i:bell D4:6 r:2 D4:6 r:2", "@i:power D1:6 r:2 D#1:8", "@i:kit k:4 r:4 t4:4 c:4"])
 STINGERS["malachi_win"] = sting(30, ["@e:1 @i:lead @vib:20,16,6 A4:4 A#4:4 D5:16", "@i:power D1:8 D#1:4 D1:12", "@i:kit k:4 t4:4 k:4 c:12"])
+STINGERS["sovereign_intro"] = sting(34, ["@e:1 @i:choir D4:8 C#4:8 D4:16", "@i:organ D3:16 G#2:16", "@i:kit k:8 c:8 k:8 c:8"])
+STINGERS["sovereign_win"] = sting(34, ["@e:1 @i:lead @vib:20,16,6 D5:8 C#5:4 D5:4 A5:16", "@i:organ D3:16 A#2:16", "@i:kit k:4 t4:4 k:8 c:16"])
 STINGERS["perfect"] = sting(18, ["@e:1 @i:lead @vib:12,12,12 E5:2 F#5:2 B5:2 A5:2 E6:16", "@i:power E2:8 E2:16", "@i:kit k:2 k s:4 c:16"])
 STINGERS["final_round"] = sting(20, ["@i:orch E3:4 F3:4 r:8", "@i:power E2:4 F2:4 r:8", "@i:kit s:1 s s s s s s s c:8"])
 STINGERS["game_over"] = sting(30, ["@e:1 @i:choir @vib:6,10,20 A4:8 B4:8 F4:8 E4:16", "@i:pad A3:8 B3:8 F3:8 E3:16", "@i:power r:24 E2:16"])
 
 # ------------------------------------------------------------------ sound test names (OPTIONS)
 TITLES = {"menu": "MAIN MENU", "select": "SELECT", "pit": "THE PIT", "caldera": "THE CALDERA", "cathedral": "THE CATHEDRAL", "lab": "THE LABORATORY", "foundry": "THE FOUNDRY", "rooftop": "THE ROOFTOP", "diego": "DIEGO SANTOS", "jack": "JACK MERCER",
-          "vera": "VERA VOLKOVA", "luna": "LUNA REYES", "nalin": "NALIN SORAYA", "minjae": "MIN-JAE PARK", "bjorn": "BJORN HALVORSEN", "akari": "AKARI KENJI", "kato": "KATO", "vark": "VARK", "aegis": "AEGIS-09", "malachi": "MALACHI",
+          "vera": "VERA VOLKOVA", "luna": "LUNA REYES", "nalin": "NALIN SORAYA", "minjae": "MIN-JAE PARK", "bjorn": "BJORN HALVORSEN", "akari": "AKARI KENJI", "kato": "KATO", "vark": "VARK", "aegis": "AEGIS-09", "malachi": "MALACHI", "sovereign": "THE EMPEROR",
           "boss": "THE SOVEREIGN", "tourn_intro": "TOURNAMENT", "results": "RESULTS", "end_win": "VICTORY",
           "end_lose": "DEFEAT", "credits": "CREDITS",
           "diego_intro": "DIEGO INTRO", "diego_win": "DIEGO WINS", "jack_intro": "JACK INTRO", "jack_win": "JACK WINS",
@@ -1523,6 +1626,7 @@ TITLES = {"menu": "MAIN MENU", "select": "SELECT", "pit": "THE PIT", "caldera": 
           "vark_intro": "VARK INTRO", "vark_win": "VARK WINS",
           "aegis_intro": "AEGIS-09 INTRO", "aegis_win": "AEGIS-09 WINS",
           "malachi_intro": "MALACHI INTRO", "malachi_win": "MALACHI WINS",
+          "sovereign_intro": "THE SOVEREIGN APPEARS", "sovereign_win": "THE SOVEREIGN WINS",
           "perfect": "PERFECT", "final_round": "FINAL ROUND", "game_over": "GAME OVER"}
 
 # ------------------------------------------------------------------ what plays where

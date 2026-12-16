@@ -1607,19 +1607,25 @@ stFinish:
 ; run script steps until one takes time.  X = finisher
 finStep:
         .a16
-        ldy     finPtr
-        lda     a:1,y
+        lda     finPtr                  ; (the scripts are in BANK3)
+        sta     finL
+        lda     finBank
+        sta     finL+2
+        ldy     #1
+        lda     [finL],y
         and     #$00FF
         sta     finP1
-        lda     a:2,y
+        iny
+        lda     [finL],y
         and     #$00FF
         sta     finP2
-        lda     a:3,y
+        iny
+        lda     [finL],y
         and     #$00FF
         sta     finP3
-        lda     a:0,y
+        lda     [finL]
         and     #$00FF
-        cmp     #25
+        cmp     #26
         bcc     :+
         lda     #0
 :       asl     a
@@ -1639,6 +1645,13 @@ finOps: .word   .loword(fopEnd), .loword(fopAnim), .loword(fopWait), .loword(fop
         .word   .loword(fopVAnim), .loword(fopVHit), .loword(fopPose), .loword(fopFAnim), .loword(fopKO)
         .word   .loword(fopVTurn), .loword(fopGunOn), .loword(fopVDeath), .loword(fopFreeze), .loword(fopSpray)
         .word   .loword(fopVJoint), .loword(fopSfx), .loword(fopSong), .loword(fopKBack), .loword(fopVPush)
+        .word   .loword(fopExt)
+
+fopExt:                                 ; ("ext", n, p): a finisher's own machinery (inter.s finExt)
+        jsl     finExt                  ; (C set: it takes time - finWait)
+        bcs     :+
+        jmp     finStep
+:       rts
 
 fopEnd: lda     finPtr
         sec
@@ -2734,8 +2747,10 @@ bounds:
         lda     roofT                   ; (the Rooftop's drop: off the edge)
         beq     :+
         rts
-:       stz     fZ,x
-        lda     fX,x
+:       lda     splS                    ; (BEYOND THE FOURTH WALL: off the plane, at the camera)
+        bne     :+
+        stz     fZ,x
+:       lda     fX,x
         bmi     @left
         cmp     #STAGE_HALF + 1
         bcc     @sep
@@ -2857,6 +2872,7 @@ hitCheck:
         adc     tmp0
         adc     #4
         sta     tmp0                    ; (36 + 4 for two 18s: as before)
+        jsl     grabReach               ; (a grapple at range: inter.s)
         lda     tmp4
         sec
         sbc     #8
@@ -3690,7 +3706,10 @@ phaseTab: .word .loword(phIntro), .loword(phFight), .loword(phEnd), .loword(phMa
 
 phIntro:
         .a16
-        lda     phaseT
+        jsl     bossIntro               ; (the Sovereign's own entrance: inter.s)
+        bcc     :+
+        rts
+:       lda     phaseT
         cmp     #1
         bne     :+
         ldy     #.loword(txtRound)
@@ -4005,13 +4024,20 @@ pauseTick:
 ; arcade opponent: the characters after the player's, in order
 oppChar:
         .a16
-        lda     fChar
+        lda     bossDbg                 ; (test hook: the boss)
+        bne     :+
+        lda     ladder                  ; the end of the ladder: the Sovereign
+        cmp     #LADDER_LEN
+        bcc     :++
+:       lda     #NFIGHTER - 1
+        rts
+:       lda     fChar
         and     #$00FF
         sec
         adc     ladder                  ; char + 1 + ladder
-:       cmp     #NFIGHTER
+:       cmp     #NPLAY
         bcc     :+
-        sbc     #NFIGHTER
+        sbc     #NPLAY
         bra     :-
 :       rts
 
@@ -4021,9 +4047,9 @@ rndChar:
         jsr     rngStep
         lda     rng
         and     #$001F
-:       cmp     #NFIGHTER
+:       cmp     #NPLAY
         bcc     :+
-        sbc     #NFIGHTER
+        sbc     #NPLAY
         bra     :-
 :       rts
 
@@ -4637,12 +4663,17 @@ aiThink:
         bne     @fgo
         lda     #2
         sta     aiFinGo,x
+        lda     fChar,x                 ; (THE SOVEREIGN never passes one up)
+        and     #$00FF
+        cmp     #NFIGHTER - 1
+        beq     :+
         lda     aiPrm+AP_FIN
         sta     tmp0
         lda     rng
         and     #$0007
         cmp     tmp0
         bcs     @fgo2                   ; no: just knock them out
+:
         lda     #1
         sta     aiFinGo,x
         stz     aiSeqI,x

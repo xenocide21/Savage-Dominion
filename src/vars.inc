@@ -49,6 +49,7 @@ fast:   .res 1          ; joint fast path: 0 general, 1 / $FF side-on
 sc:     .res 1
 mp:     .res 3          ; long pointer: current move record
 inP:    .res 4          ; long pointer: a fighter's input table (BANK3)
+finL:   .res 4          ; long pointer: the running finisher's script step (BANK3)
 oi:     .res 2
 tickN:  .res 1
 npt:    .res 3          ; NMI-only long pointer
@@ -160,7 +161,30 @@ fOvr:   .res 4          ; System Override: ticks left (arming, then on)
 fOvrV:  .res 4          ; ... venting
 fOvrC:  .res 4          ; ... recharging
 fOvrPv: .res 4          ; ... the palette variant showing
-fOtg:   .res 4          ; a grounded follow-up has landed on this fallen fighter (one a knockdown)
+fOtg:   .res 4
+fFrac:  .res 4          ; Fracture: ticks out of sight in the tear
+bossDbg: .res 2         ; test hook: the tournament opponent is the boss
+bossPh: .res 2          ; the boss's phase this round (1..3)
+bossIT: .res 2          ; the boss's entrance: its tick (round 1 only)
+domTint: .res 2         ; Absolute Dominion's light on the arena: 0 off, 1 / 2 its pulse
+domCur: .res 2          ; ... the one the HDMA is running          ; a grounded follow-up has landed on this fallen fighter (one a knockdown)
+splS:   .res 2          ; BEYOND THE FOURTH WALL: 0 off, 1 the body in flight / on the glass
+splT:   .res 2          ; ... its tick
+splTC:  .res 2          ; ... BG3 tile chunks uploaded (NMI, 16 a frame) - SPL_NTC: done
+splM:   .res 2          ; ... the overlay on the glass (0 clear)
+splR:   .res 2          ; ... its map chunks uploaded (NMI) - 3: done
+splHid: .res 2          ; ... the thrown body: slot + 1 while out of sight
+splF:   .res 2          ; ... the fade to black: its tick (0 off)
+portT:  .res 2          ; the Sovereign's portal: ticks open (0 none)
+portC:  .res 2          ; ... closing: its tick (0 not closing)
+portWX: .res 2          ; ... where it stands (world x)
+portSY: .res 2          ; ... its top on screen
+bossWT: .res 2          ; the boss's victory: its tick
+bossKT: .res 2          ; the boss's defeat (his incarnation coming apart): its tick
+portCap: .res 2
+portMid: .res 2
+portTmp: .res 4
+bossGone: .res 2        ; ... he has stepped through the portal / flickered out this tick
 ovrDirty: .res 2        ; ... palettes for the NMI (bit 0 fighter 0, bit 1 fighter 2)
 ovrBuf: .res 64
 fRage:  .res 4          ; a berserker in his rage          ; a summoned weapon was drawn last frame (for its flash)

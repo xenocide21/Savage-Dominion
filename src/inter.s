@@ -19,7 +19,7 @@
 ; variables and registers are plain absolute; this bank's own data is read long.
 ; All routines A16 / I16 unless noted.
 ; =============================================================================
-.import int_bg2_map, sel_portmap, sel_thumb, otgMask, quakeTab
+.import int_bg2_map, sel_portmap, sel_thumb, otgMask, fxList, pullList, fracList, farMask, math_fight, math_dom1, math_dom2, math_mist1, math_mist2, math_mist3, spl_tiles, spl_maps
 
 INT_SECS  = 10                  ; the countdown
 INT_HOLD  = 30                  ; ticks before the marker climbs
@@ -65,6 +65,8 @@ timeStrL:       jsr     timeStr
 audioContextL:  jsr     audioContext
                 rtl
 rngStepL:       jsr     rngStep
+                rtl
+musicPlayL:     jsr     musicPlay
                 rtl
 championL:      jsr     champion
                 rtl
@@ -344,7 +346,11 @@ ambTick:
         bne     :+
         jsl     roofTick                ; (the Rooftop's drop)
 :       jsr     ovrTick                 ; (System Override)
-        jsr     quakeTick               ; (Grave Judgement)
+        jsr     fxTick                  ; (Grave Judgement, the Sovereign's rifts)
+        jsr     pullTick                ; (Gravitational Edict)
+        jsr     fracTick                ; (Fracture)
+        jsr     floatGuard              ; (nobody stands on thin air)
+        jsr     bossTick                ; (THE SOVEREIGN: his phases, his CPU's specials)
         lda     fHold,x
         beq     :+
         dec     fHold,x
@@ -353,6 +359,10 @@ ambTick:
         dec     fAmbC,x
 :       lda     fAmbT,x
         bne     :+
+        lda     fFrac,x                 ; (a Fracture's tear keeps them out of sight,
+        bne     @r
+        jsr     bossHidden              ; and so does the boss's entrance)
+        bcs     @r
         stz     fHid,x
         rtl
 :       lda     fState,x
@@ -397,12 +407,13 @@ ambTick:
         eor     #$FFFF
         inc     a
 :       cmp     #STAGE_HALF - 8
-        bcc     @ok
+        bcc     @keep                   ; (tmp0 still holds the signed spot)
         lda     fX,y                    ; no room behind: the near side
         asl     a
         sec
         sbc     tmp0
 @ok:    sta     tmp0
+@keep:
         ; face the way to them now (lineAng is still last tick's)
         lda     tmp0
         sec
@@ -515,6 +526,7 @@ otgLand:
         lda     fState,x
         cmp     #ST_DOWN
         beq     :+
+        jsr     fracHit                 ; (on their feet: a Fracture's tear?)
         clc
         rtl
 :       lda     #1
@@ -541,36 +553,322 @@ otgLand:
         sec
         rtl
 
-; X = fighter, every tick (ambTick): Grave Judgement's head hits the floor on its quake
-; frame (quakeTab: the move, the frame) - the floor shakes, a burst of light, a heavy thud
-quakeTick:
+; X = fighter, every tick (ambTick): a move's effects on their frames (fxList: char, move,
+; frame, kind) - 1 a flash at its joint 19 (the Sovereign's trident: a rift opens), 2 a flash
+; on the opponent's chest (the rift it comes out of), 3 Grave Judgement's quake (a flash at
+; 19, the floor shakes, a heavy thud), 4 a shake and a flash at the lead hand (Absolute Ruin)
+fxTick:
         .a16
         lda     fState,x
         cmp     #ST_ATTACK
         bne     @r
         lda     muzT
         bne     @r                      ; (once: the flash runs on through the frame's 2 ticks)
+        lda     fChar,x
+        and     #$00FF
+        sta     tmp5
         phx
+        ldy     #0
+@lp:    tyx
+        lda     f:fxList,x
+        and     #$00FF
+        cmp     #255
+        beq     @no
+        cmp     tmp5
+        bne     @nx
+        lda     f:fxList+1,x
+        and     #$00FF
+        plx
+        phx
+        cmp     fMove,x
+        bne     @nx
+        tyx
+        lda     f:fxList+2,x
+        and     #$00FF
+        plx
+        phx
+        cmp     fFrame,x
+        beq     @go
+@nx:    iny
+        iny
+        iny
+        iny
+        bra     @lp
+@no:    plx
+@r:     rts
+@go:    tyx
+        lda     f:fxList+3,x
+        and     #$00FF
+        plx
+        sta     tmp5                    ; the kind
+        lda     #7
+        sta     muzT
+        lda     tmp5
+        cmp     #2
+        bne     :+
+        txa                             ; 2: on the opponent's chest
+        eor     #2
+        beq     @j1
+        lda     #1 * 2 + JBASE
+        bra     @mz
+@j1:    lda     #1 * 2
+        bra     @mz
+:       cmp     #4
+        bne     :+
+        lda     #9 * 2                  ; 4: his lead hand
+        bra     @own
+:       lda     #19 * 2                 ; 1, 3: joint 19
+@own:   cpx     #0
+        beq     @mz
+        clc
+        adc     #JBASE
+@mz:    sta     muzJ
+        lda     tmp5
+        cmp     #3
+        bcc     @rift
+        lda     #16                     ; 3, 4: the floor shakes
+        sta     shakeT
+        lda     #SFX_THUD
+        jsl     playSfxL
+        rts
+@rift:  lda     #SFX_OVRUP              ; 1, 2: a rift tears open
+        jsl     playSfxL
+        rts
+
+; X = fighter, every tick: Gravitational Edict - through its wind-up (pullList: char, move,
+; from-frame, to-frame) a grounded opponent on their feet is dragged in toward him
+PULL_V   = 3                            ; hu a tick
+PULL_MIN = 40                           ; ... until this close
+pullTick:
+        .a16
+        lda     fState,x
+        cmp     #ST_ATTACK
+        bne     @r
+        lda     fChar,x
+        and     #$00FF
+        sta     tmp5
+        phx
+        ldy     #0
+@lp:    tyx
+        lda     f:pullList,x
+        and     #$00FF
+        cmp     #255
+        beq     @no
+        cmp     tmp5
+        bne     @nx
+        lda     f:pullList+1,x
+        and     #$00FF
+        plx
+        phx
+        cmp     fMove,x
+        bne     @nx
+        tyx
+        lda     f:pullList+2,x
+        and     #$00FF
+        plx
+        phx
+        cmp     fFrame,x
+        beq     :+
+        bcs     @nx                     ; not yet
+:       tyx
+        lda     f:pullList+3,x
+        and     #$00FF
+        plx
+        phx
+        cmp     fFrame,x
+        bcs     @go
+@nx:    iny
+        iny
+        iny
+        iny
+        bra     @lp
+@no:    plx
+@r:     rts
+@go:    plx
+        txa
+        eor     #2
+        tay                             ; Y = the opponent
+        lda     fY,y
+        bne     @r                      ; in the air: out of its reach
+        lda     fState,y
+        cmp     #ST_FALL
+        bcs     @r                      ; only on their feet (neutral, side, attack, hit, block)
+        lda     fX,y
+        sec
+        sbc     fX,x
+        bpl     @pos
+        cmp     #$10000 - PULL_MIN
+        bcs     @r
+        lda     fX,y
+        clc
+        adc     #PULL_V
+        sta     fX,y
+        rts
+@pos:   cmp     #PULL_MIN
+        bcc     @r
+        lda     fX,y
+        sec
+        sbc     #PULL_V
+        sta     fX,y
+        rts
+
+; X = attacker in a throw's range check (engine.s): a grapple at range (farMask) reaches
+; much further - tmp0 is the reach
+FAR_GRAB = 70
+grabReach:
+        .a16
+        phx
+        phy
+        lda     fMove,x
+        and     #$00FF
+        sta     tmp1
         lda     fChar,x
         and     #$00FF
         asl     a
+        asl     a
         tax
-        lda     f:quakeTab,x
+        lda     tmp1
+        cmp     #16
+        bcc     :+
+        inx
+        inx
+        sec
+        sbc     #16
+:       tay
+        lda     f:farMask,x
+:       dey
+        bmi     :+
+        lsr     a
+        bra     :-
+:       ply
         plx
+        lsr     a
+        bcc     @r
+        lda     tmp0
+        clc
+        adc     #FAR_GRAB
+        sta     tmp0
+@r:     rtl
+
+; X = defender, just hit by a move in fracList (otgLand): a tear opens under them - out of
+; sight for FRAC_T ticks, then out of a second tear in the air in front of him (fracTick)
+FRAC_T   = 16
+FRAC_GAP = 44                           ; hu in front of him
+FRAC_Y   = 60                           ; hu up
+fracHit:
+        .a16
+        txa
+        eor     #2
+        tay                             ; Y = the attacker
+        lda     fState,y
+        cmp     #ST_ATTACK
+        bne     @r
+        lda     fChar,y
+        and     #$00FF
         sta     tmp5
+        phx
+        ldx     #0
+@lp:    lda     f:fracList,x
         and     #$00FF
         cmp     #255
-        beq     @r
-        cmp     fMove,x
-        bne     @r
-        lda     tmp5
-        xba
+        beq     @no
+        cmp     tmp5
+        bne     @nx
+        lda     f:fracList+1,x
         and     #$00FF
-        cmp     fFrame,x
+        cmp     fMove,y
+        beq     @go
+@nx:    inx
+        inx
+        bra     @lp
+@no:    plx
+@r:     rts
+@go:    plx
+        lda     #FRAC_T
+        sta     fFrac,x
+        rts
+
+; X = fighter, every tick: a fighter in a standing state (neutral, sidestep, block, getup,
+; dizzy) is on the floor - whatever left them up in the air (a tear, a grapple cut short)
+floatGuard:
+        .a16
+        lda     fY,x
+        beq     @r
+        lda     fState,x
+        cmp     #ST_NEUTRAL
+        beq     @drop
+        cmp     #ST_SIDE
+        beq     @drop
+        cmp     #ST_BLOCK
+        beq     @drop
+        cmp     #ST_GETUP
+        beq     @drop
+        cmp     #ST_DIZZY
         bne     @r
-        lda     #16
-        sta     shakeT
-        lda     #19 * 2
+@drop:  stz     fY,x
+        stz     fVY,x
+@r:     rts
+
+; X = fighter, every tick: a fractured fighter out of sight, then dropped back in
+fracTick:
+        .a16
+        lda     fFrac,x
+        bne     :+
+        rts
+:       cmp     #FRAC_T
+        bne     @hold
+        lda     fState,x                ; the tick after the blow: only a clean hit (they
+        cmp     #ST_HIT                 ; reel or go up - not a block, not a trade) opens it
+        beq     @hold
+        cmp     #ST_AIR
+        beq     @hold
+        stz     fFrac,x
+        rts
+@hold:  dec     fFrac,x
+        beq     @out
+        lda     fState,x
+        cmp     #ST_HIT
+        beq     :+
+        cmp     #ST_AIR
+        beq     :+
+        stz     fFrac,x                 ; (knocked out of it some other way: back in sight)
+        stz     fHid,x
+        rts
+:       lda     #1
+        sta     fHid,x
+        rts
+@out:   stz     fHid,x
+        lda     #ST_AIR                 ; out of the second tear: falling, open to a juggle
+        sta     fState,x
+        lda     #AN_LAUNCHED
+        jsl     setAnimL
+        txa
+        eor     #2
+        tay                             ; Y = him
+        lda     fFace,y
+        and     #$00FF
+        beq     :+
+        lda     fX,y                    ; facing -x
+        sec
+        sbc     #FRAC_GAP
+        bra     :++
+:       lda     fX,y
+        clc
+        adc     #FRAC_GAP
+:       sta     tmp0
+        bpl     :+
+        eor     #$FFFF
+        inc     a
+:       cmp     #STAGE_HALF - 8
+        bcs     :+                      ; (against the wall: where they are)
+        lda     tmp0
+        sta     fX,x
+:       lda     #FRAC_Y
+        sta     fY,x
+        stz     fVY,x
+        lda     #SFX_OVRUP
+        jsl     playSfxL
+        lda     #1 * 2                  ; the tear's flash where they come out
         cpx     #0
         beq     :+
         clc
@@ -578,9 +876,7 @@ quakeTick:
 :       sta     muzJ
         lda     #7
         sta     muzT
-        lda     #SFX_THUD
-        jsl     playSfxL
-@r:     rts
+        rts
 
 ; X = a shadow's pelvis joint index (0: fighter 0, else fighter 2): C set to skip it
 shadowHide:
@@ -693,8 +989,8 @@ ovrTick:
         sta     fOvrC,x
         lda     #SFX_VENT
         jsl     playSfxL
-@pal:   ; which palette: 0 normal, 1 / 2 the override glows, 3 the vent
-        lda     #0
+@pal:   ; which palette: 0 normal (or the boss's phase: 4 / 5), 1 / 2 the override glows, 3 the vent
+        jsr     bossBase
         ldy     fOvr,x
         beq     @v
         cpy     #OVR_LEN + 1
@@ -778,6 +1074,11 @@ ovrPal:
 
 ; round / match start: everything off; the next tick puts the normal palette back
 ovrReset:
+        stz     bossPh                  ; (the boss starts each round as The Emperor;
+        inc     bossPh                  ; register-size free: called from either)
+        stz     domTint                 ; (and the arena's own light, rewritten next frame)
+        stz     domCur
+        dec     domCur
         stz     fOvr
         stz     fOvr+2
         stz     fOvrV
@@ -787,6 +1088,15 @@ ovrReset:
         lda     #$FF
         sta     fOvrPv
         sta     fOvrPv+2
+        php                             ; (BEYOND THE FOURTH WALL: the glass wiped)
+        rep     #$20
+        .a16
+        stz     splTC
+        stz     splT
+        jsr     splClear
+        stz     portT
+        stz     portC
+        plp
         rts
 
 ; fxUpload (A8, X16, screen blanked): the override's colours go up with each new frame of
@@ -828,8 +1138,11 @@ ovrNmi:
 ; animStep, first: under the override one tick in three advances a frame early
 ovrAnim:
         .a16
+        jsr     bossFast                ; (the boss's last phase: faster too)
+        bcs     :+
         jsr     ovrOn
         bcc     @r
+:
         lda     fTick,x
         and     #3
         cmp     #2
@@ -1245,6 +1558,7 @@ poolWide:
 statReset:
         .a16
         jsr     ovrReset
+        stz     splHid
         stz     isTime
         stz     isCombos
         stz     isBest
@@ -1295,6 +1609,7 @@ statRound:
 ; the tournament match is over (phMatch): champion, or the intermission
 interEnter:
         .a16
+        stz     bossIT                  ; (the next fight with the boss: his entrance again)
         lda     fWins
         sta     isWins
         lda     fWins+2
@@ -1307,7 +1622,7 @@ interEnter:
         bra     @show
 @won:   inc     ladder
         lda     ladder
-        cmp     #LADDER_LEN
+        cmp     #LADDER_LEN + 1         ; (after the last of the ladder: the Sovereign)
         bcc     :+
         jsl     championL               ; the last one: the records
         rtl
@@ -1397,9 +1712,9 @@ slotChar:
         sec
         adc     fChar                   ; char + 1 + slot
         and     #$00FF
-:       cmp     #NFIGHTER
+:       cmp     #NPLAY
         bcc     :+
-        sbc     #NFIGHTER
+        sbc     #NPLAY
         bra     :-
 :       rts
 
@@ -2041,3 +2356,1032 @@ isLDmg:    .byte "DEALT", 0
 isLTak:    .byte "TAKEN", 0
 
 .segment "CODE"
+
+.segment "BANK3"
+; =============================================================================
+; THE SOVEREIGN: the boss (the last fighter in the roster, BOSS = NFIGHTER - 1)
+; Three phases by his health: I THE EMPEROR (100-65%), II DOMINION UNLEASHED (65-30%),
+; III BEYOND REALITY (30-0%).  Each new phase stops the fight for a moment - the floor
+; shakes, light bursts off him, its name goes up - and changes him: his colours (cracked,
+; then breaking apart: ovrpal variants 4, 5), his music (phase II on), and, when the CPU has
+; him, what he does: from phase II he takes up Absolute Dominion whenever it is ready and
+; folds space (Sovereign Passage) more often; in phase III he moves faster still and throws
+; Rift Lances at anyone keeping their distance.
+; =============================================================================
+BOSS     = NFIGHTER - 1
+BOSS_P2  = HPMAX * 65 / 100
+BOSS_P3  = HPMAX * 30 / 100
+
+; X = fighter, every tick (ambTick)
+bossTick:
+        .a16
+        lda     finPhase                ; (a finisher: BEYOND THE FOURTH WALL's machinery)
+        cmp     #2
+        bcc     :+
+        jmp     splTick
+:       lda     fChar,x
+        and     #$00FF
+        cmp     #BOSS
+        beq     :+
+        rts
+:       jsr     portTick                ; (his portal)
+        lda     fState,x                ; his victory, his defeat
+        cmp     #ST_WIN
+        bne     :+
+        jmp     bossWin
+:       cmp     #ST_KO
+        bne     :+
+        jmp     bossLose
+:       stz     bossWT
+        stz     bossKT
+        stz     bossGone
+       lda     #0                      ; the arena's light: Dominion's magenta while it's on
+        jsr     ovrOn
+        bcc     :+
+        lda     frameCount
+        lsr     a
+        lsr     a
+        lsr     a
+        and     #1
+        inc     a
+:       sta     domTint
+        lda     phase
+        cmp     #PH_FIGHT
+        beq     :+
+        rts
+:       ; his phase from his health
+        lda     #1
+        ldy     fHP,x
+        cpy     #BOSS_P2 + 1
+        bcs     @ph
+        lda     #2
+        cpy     #BOSS_P3 + 1
+        bcs     @ph
+        lda     #3
+@ph:    cmp     bossPh
+        beq     @cpu
+        bcc     @cpu                    ; (never back down a phase within a round)
+        sta     bossPh
+        jsr     bossShift
+@cpu:   ; the CPU's boss: only player 2, only on his feet with nothing going on
+        cpx     #2
+        bne     @r0
+        lda     p2Human
+        ora     scene
+        bne     @r0
+        lda     fState,x
+        bne     @r0                     ; (ST_NEUTRAL only)
+        lda     finPhase                ; (FINISH THEM: the AI's Fatality, engine.s aiThink)
+        bne     @r0
+        lda     hitStop
+        bne     @r0
+        lda     bossPh
+        cmp     #2
+        bcs     :+
+@r0:    rts
+:
+        ; II and III: Absolute Dominion whenever it is ready
+        lda     fOvr,x
+        ora     fOvrV,x
+        ora     fOvrC,x
+        bne     @pass
+        phx
+        lda     fChar,x
+        and     #$00FF
+        tax
+        lda     f:ovrTab,x
+        plx
+        and     #$00FF
+        cmp     #255
+        beq     @pass
+        jsl     startAttackL
+        rts
+@pass:  ; folding space: now and then, when it's ready (more often in III)
+        lda     fAmbC,x
+        bne     @lance
+        jsl     rngStepL
+        lda     rng
+        and     #$003F
+        ldy     bossPh
+        cpy     #3
+        bne     :+
+        and     #$001F
+:       cmp     #0
+        bne     @lance
+        lda     #BOSS_PASS
+        jsl     startAttackL
+        rts
+@lance: ; III: a Rift Lance at anyone keeping their distance
+        lda     bossPh
+        cmp     #3
+        bne     @r
+        lda     fX
+        sec
+        sbc     fX+2
+        bpl     :+
+        eor     #$FFFF
+        inc     a
+:       cmp     #90
+        bcc     @r
+        lda     rng
+        and     #$0018
+        bne     @r
+        lda     #BOSS_LANCE
+        jsl     startAttackL
+@r:     rts
+
+; the fight stops for a moment: the shift into the new phase (bossPh)
+bossShift:
+        .a16
+        lda     #40
+        sta     hitStop
+        lda     #36
+        sta     shakeT
+        lda     #20
+        sta     fFlash,x
+        lda     #1 * 2
+        cpx     #0
+        beq     :+
+        clc
+        adc     #JBASE
+:       sta     muzJ
+        lda     #7
+        sta     muzT
+        lda     #SFX_OVRUP
+        jsl     playSfxL
+        lda     #$FF
+        sta     fOvrPv,x                ; (his colours: re-chosen this tick)
+        phx
+        MA8
+        ldx     #0
+        lda     bossPh
+        cmp     #3
+        beq     @t3
+:       lda     f:txtPh2,x
+        sta     comboBuf,x
+        beq     @tx
+        inx
+        bra     :-
+@t3:    lda     f:txtPh3,x
+        sta     comboBuf,x
+        beq     @tx
+        inx
+        bra     @t3
+@tx:    MA16
+        lda     #150
+        sta     comboT
+        lda     #1
+        sta     hudChg
+        lda     bossPh                  ; phase II: the music turns on him; III: the onslaught
+        cmp     #2
+        bne     :+
+        lda     curSong                 ; (once the onslaught has begun, it never lets up)
+        cmp     #SONG_SOVEREIGN3
+        beq     :++
+        lda     #SONG_BOSS
+        jsl     musicPlayL
+        bra     :++
+:       lda     #SONG_SOVEREIGN3
+        jsl     musicPlayL
+:       plx
+        rts
+txtPh2: .byte   "DOMINION UNLEASHED", 0
+txtPh3: .byte   "BEYOND REALITY", 0
+
+; X = fighter (ovrTick): A = his base palette variant - the boss's phase (II 4, III 5, and
+; in III the incarnation flickers: a beat of the full glow now and then), else 0
+bossBase:
+        .a16
+        lda     fChar,x
+        and     #$00FF
+        cmp     #BOSS
+        bne     @n
+        lda     bossPh
+        cmp     #2
+        bcc     @n
+        beq     @two
+        lda     frameCount
+        and     #$3C
+        bne     :+
+        lda     #2                      ; (a flicker)
+        rts
+:       lda     #5
+        rts
+@two:   lda     #4
+        rts
+@n:     lda     #0
+        rts
+
+; (fxUpload, A8 X16, screen blanked) Absolute Dominion's light on the arena: while the
+; boss's Dominion is on, the colour-math HDMA runs the magenta table (pulsing between two
+; strengths) with the fixed colour as its source; otherwise the fight's own (the shadows)
+domNmi:
+        .a8
+        lda     scene                   ; (a fight only)
+        bne     @r
+        lda     domTint
+        cmp     domCur
+        beq     @r
+        sta     domCur
+        cmp     #3
+        bcs     @mist
+        ldx     #.loword(math_fight)
+        ldy     #$02                    ; (sub screen: the shadows)
+        cmp     #0
+        beq     :+
+        ldx     #.loword(math_dom1)
+        ldy     #$00                    ; (the fixed colour)
+        cmp     #1
+        beq     :+
+        ldx     #.loword(math_dom2)
+:       stx     A1T2L
+        tya
+        sta     CGWSEL
+@r:     rtl
+@mist:  ldx     #.loword(math_mist1)    ; BEYOND THE FOURTH WALL: the mist (red per line,
+        ldy     #$44 | ($89 << 8)       ; green and blue set here: 4/9, 2/6, 1/3)
+        cmp     #3
+        beq     :+
+        ldx     #.loword(math_mist2)
+        ldy     #$42 | ($86 << 8)
+        cmp     #4
+        beq     :+
+        ldx     #.loword(math_mist3)
+        ldy     #$41 | ($83 << 8)
+:       stx     A1T2L
+        rep     #$20
+        tya
+        sep     #$20
+        sta     COLDATA
+        xba
+        sta     COLDATA
+        stz     CGWSEL
+        rtl
+
+; X = fighter: C set while the boss's entrance keeps him out of sight
+bossHidden:
+        .a16
+        lda     bossGone                ; (through his portal / flickering out)
+        beq     :+
+        lda     fChar,x
+        and     #$00FF
+        cmp     #BOSS
+        beq     @yes
+:
+        lda     splHid                  ; (BEYOND THE FOURTH WALL: the body is gone)
+        beq     :+
+        txa
+        inc     a
+        cmp     splHid
+        beq     @yes
+:
+        cpx     #2
+        bne     @no
+        lda     bossIT
+        beq     @no
+        cmp     #BI_OUT
+        bcs     @no
+        lda     fChar+2
+        and     #$00FF
+        cmp     #BOSS
+        bne     @no
+@yes:   sec
+        rts
+@no:    clc
+        rts
+
+; X = fighter (ovrAnim): C set when the boss is in his last phase (he moves faster)
+bossFast:
+        .a16
+        lda     fChar,x
+        and     #$00FF
+        cmp     #BOSS
+        bne     @no
+        lda     bossPh
+        cmp     #3
+        bne     @no
+        sec
+        rts
+@no:    clc
+        rts
+
+; (phIntro, every tick of a round's intro) C set while the boss's own entrance runs, in
+; place of the usual one: round 1 of a fight with him - the arena empty, the floor shaking,
+; a tear opening in the air where he'll stand, and he steps out of it; his line.
+BI_TEAR  = 30
+BI_OUT   = 90
+BI_LINE  = 120
+BI_END   = 260
+bossIntro:
+        .a16
+        lda     fChar+2
+        and     #$00FF
+        cmp     #BOSS
+        beq     :+
+        jmp     @no_
+:
+        lda     roundNum
+        cmp     #1
+        beq     :+
+        jmp     @no_
+:
+        lda     bossIT
+        cmp     #BI_END
+        bcc     :+
+        jmp     @no_
+:
+        inc     bossIT
+        stz     phaseT                  ; (the usual intro waits)
+        lda     bossIT
+        cmp     #1
+        bne     :+
+        MA8                             ; (no "ROUND 1" yet)
+        stz     msgBuf
+        MA16
+        lda     #1
+        sta     hudChg
+        lda     #1                      ; gone: the arena empty
+        sta     fHid+2
+        lda     #60
+        sta     shakeT
+        lda     #SFX_THUD
+        jsl     playSfxL
+        jmp     @yes_
+:       cmp     #BI_OUT
+        bcs     @out
+        cmp     #BI_TEAR
+        beq     :+
+        jmp     @yes_
+:       lda     fX+2                    ; the tear opens just behind where he will stand
+        sec
+        sbc     fX
+        bmi     :+
+        lda     fX+2
+        clc
+        adc     #22
+        bra     :++
+:       lda     fX+2
+        sec
+        sbc     #22
+:       jsr     portOpen
+        lda     #20
+        sta     shakeT
+        lda     #SFX_OVRUP
+        jsl     playSfxL
+        jmp     @yes_
+@out:   bne     @o2
+        lda     #420                    ; he steps out of it, toward them
+        sta     fPush+2
+        lda     fFace+2
+        and     #$00FF
+        sta     fPushA+2
+        stz     fHid+2
+        lda     #10
+        sta     fFlash+2
+        lda     #24
+        sta     shakeT
+        lda     #SFX_THUD
+        jsl     playSfxL
+        jmp     @yes_
+@o2:    cmp     #BI_OUT + 40            ; the tear closes behind him
+        bne     :+
+        jsr     portClose
+        jmp     @yes_
+:       cmp     #BI_LINE + 44           ; (and back to his opponent)
+        bne     :+
+        phx
+        ldx     #2
+        lda     #AN_IDLE
+        jsl     setAnimL
+        plx
+        jmp     @yes_
+:       cmp     #BI_LINE
+        bne     @nl
+        phx                             ; he looks out at the camera as he speaks
+        ldx     #2
+        lda     #NBASEANIM + BOSS_LEAVE
+        jsl     setAnimL
+        lda     #52
+        sta     fFrame+2
+        plx
+        phx                             ; "Let us see how long your world survives."
+        MA8
+        ldx     #0
+@c1:    lda     f:txtIn2,x
+        sta     msgBuf,x
+        beq     @c1e
+        inx
+        bra     @c1
+@c1e:   MA16
+        plx
+        phx
+        MA8
+        ldx     #0
+@c2:    lda     f:txtIn1,x            ; (the combo line sits above the message line)
+        sta     comboBuf,x
+        beq     @c3
+        inx
+        bra     @c2
+@c3:    MA16
+        plx
+        lda     #BI_END - BI_LINE
+        sta     comboT
+        lda     #1
+        sta     hudChg
+@nl:    lda     bossIT
+        cmp     #BI_END - 1
+        beq     :+
+        jmp     @yes_
+:
+        MA8                             ; (the line comes down: the usual "ROUND 1" next)
+        stz     msgBuf
+        MA16
+        lda     #1
+        sta     hudChg
+@yes_:   sec
+        rtl
+@no_:    clc
+        rtl
+txtIn1: .byte   "LET US SEE HOW LONG", 0
+txtIn2: .byte   "YOUR WORLD SURVIVES.", 0
+
+.segment "BANK3"
+; ---------------------------------------------------------------- BEYOND THE FOURTH WALL
+; The Sovereign's Fatality: the body hurled at the camera grows until it hits the glass - a
+; dark mass rushing in, the screen filled, then the burst: a pink-red mist over everything
+; (domTint 3..5, colour math) and the blood left on the glass, a BG3 overlay on top of it
+; all (tools/splat.py: SPL_NMAP maps, tiles from SPL_T0 over the title logo's).  The
+; finisher script drives it through ("ext", n) steps (engine.s fopExt -> finExt).
+SPL_NTC = (SPL_TB + 255) / 256          ; tile chunks (16 tiles a frame)
+SPL_HURL = 12                           ; ticks in flight before it reaches the glass
+SPL_LAST = SPL_TB - (SPL_NTC - 1) * 256
+
+; ("ext", n, p): A16, X = the killer, Y = the victim, finP1 = n.  C set: it takes time
+finExt:
+        .a16
+        lda     finP1
+        bne     :+
+        lda     #SPL_NTC                ; 0: the glass's blood goes up to VRAM (over a few frames)
+        sta     splTC
+        stz     splM
+        stz     splS
+        clc
+        rtl
+:       cmp     #1
+        bne     :+
+        lda     #1                      ; 1: the body is thrown at the camera
+        sta     splS
+        stz     splT
+        clc
+        rtl
+:       cmp     #2
+        bne     @n3
+        phx                             ; 2: "...You were never beyond my reach."
+        MA8
+        ldx     #0
+:       lda     f:txtFat1,x
+        sta     comboBuf,x
+        beq     :+
+        inx
+        bra     :-
+:       ldx     #0
+:       lda     f:txtFat2,x
+        sta     msgBuf,x
+        beq     :+
+        inx
+        bra     :-
+:       MA16
+        plx
+        lda     #900
+        sta     comboT
+        lda     #1
+        sta     hudChg
+        clc
+        rtl
+@n3:    cmp     #3
+        bne     :+
+        lda     #1                      ; 3: the fade to black
+        sta     splF
+        clc
+        rtl
+:       cmp     #4
+        bne     :+
+        jsr     splClear                ; 4: (in the black) the glass wiped, the light back
+        MA8
+        stz     dimLvl
+        stz     comboBuf
+        MA16
+        stz     comboT
+        lda     #1
+        sta     hudChg
+        clc
+        rtl
+:       cmp     #5
+        bne     :+
+        lda     #1                      ; 5: (in the black) he is gone - when the light comes
+        sta     bossGone                ; back the arena is empty but for "FATALITY"
+        sta     fHid,x
+:       clc
+        rtl
+
+txtFat1: .byte  "...YOU WERE NEVER", 0
+txtFat2: .byte  "BEYOND MY REACH.", 0
+
+; the overlay cleared (the next NMIs), the fade and the mist off.  A16
+splClear:
+        .a16
+        lda     splM
+        beq     :+
+        stz     splM
+        lda     #3
+        sta     splR
+:       stz     splS
+        stz     splF
+        stz     domTint
+        rts
+
+; X = fighter, every tick of a finisher (finPhase 2+; from bossTick).  A16
+splTick:
+        .a16
+        cpx     finSlot
+        beq     :+
+        rts
+:       lda     splF                    ; the fade: a step darker every 4 ticks
+        beq     @nf
+        inc     splF
+        lsr     a
+        lsr     a
+        cmp     #16
+        bcc     :+
+        lda     #15
+:       MA8
+        sta     dimLvl
+        MA16
+        stz     dimT
+@nf:    lda     splS
+        bne     :+
+        stz     domTint                 ; (no Dominion light over a finisher)
+        rts
+:       lda     splT
+        cmp     #240
+        bcs     :+
+        inc     splT
+:       txa
+        eor     #2
+        tay                             ; Y = the thrown body
+        lda     splT
+        cmp     #SPL_HURL
+        bcs     @glass
+        lsr     a                       ; in flight: at the camera, faster and faster, and up
+        clc
+        adc     #3
+        clc
+        adc     fZ,y
+        sta     fZ,y
+        lda     fY,y
+        clc
+        adc     #2
+        sta     fY,y
+        rts
+@glass: bne     @e1
+        tya                             ; it reaches the glass: out of sight, the mass rushing in
+        inc     a
+        sta     splHid
+        lda     #1
+        sta     fHid,y
+        lda     #1
+        bra     @map
+@e1:    cmp     #SPL_HURL + 3
+        bne     :+
+        lda     #2
+        bra     @map
+:       cmp     #SPL_HURL + 6
+        bne     :+
+        lda     #24                     ; it fills the screen: the impact
+        sta     shakeT
+        lda     #SFX_HITHV
+        jsl     playSfxL
+        lda     #3
+        bra     @map
+:       cmp     #SPL_HURL + 9
+        bne     :+
+        lda     #3                      ; the burst: the mist, the blood on the glass
+        sta     domTint
+        lda     #SFX_SPLASH
+        jsl     playSfxL
+        lda     #4
+        bra     @map
+:       cmp     #SPL_HURL + 15
+        bne     :+
+        lda     #5
+        bra     @map
+:       cmp     #SPL_HURL + 24
+        bne     :+
+        lda     #4                      ; the mist thins ...
+        sta     domTint
+        rts
+:       cmp     #SPL_HURL + 38
+        bne     :+
+        lda     #5
+        sta     domTint
+        rts
+:       cmp     #SPL_HURL + 56
+        bne     :+
+        stz     domTint                 ; ... and is gone
+        rts
+:       cmp     #SPL_HURL + 100
+        bne     :+
+        lda     #6                      ; the streaks run on down the glass
+        bra     @map
+:       rts
+@map:   sta     splM
+        lda     #3
+        sta     splR
+        rts
+
+; NMI, every fight frame (A8, X16): one piece of the overlay to VRAM - a chunk of its tiles,
+; or a third of the current map (BG3 rows SPL_ROW0..)
+splNmi:
+        .a8
+        lda     scene
+        ora     selDisp
+        beq     :+
+        rtl
+:       rep     #$20
+        .a16
+        lda     splTC
+        beq     @map
+        dec     splTC
+        lda     #SPL_NTC - 1
+        sec
+        sbc     splTC                   ; chunk k
+        pha
+        xba                             ; k * 256 bytes
+        and     #$FF00
+        clc
+        adc     #.loword(spl_tiles)
+        sta     A1T0L
+        pla
+        pha
+        asl     a                       ; k * 128 words ($5000 + tile * 8)
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        clc
+        adc     #$5000 + SPL_T0 * 8
+        sta     VMADDL
+        pla
+        cmp     #SPL_NTC - 1
+        lda     #256
+        bcc     :+
+        lda     #SPL_LAST
+:       sta     DAS0L
+        sep     #$20
+        .a8
+        lda     #^spl_tiles
+        bra     @go
+@map:   .a16
+        lda     splR
+        beq     @r16
+        dec     splR
+        lda     #2
+        sec
+        sbc     splR                    ; third j (0..2)
+        pha
+        xba                             ; j * 256 words: 8 rows
+        and     #$FF00
+        clc
+        adc     #$5800 + SPL_ROW0 * 32
+        sta     VMADDL
+        lda     splM                    ; map m: m * SPL_MAPB
+        tax
+        lda     #0
+:       cpx     #0
+        beq     :+
+        clc
+        adc     #SPL_MAPB
+        dex
+        bra     :-
+:       sta     ntmp1
+        pla
+        pha
+        xba                             ; + j * 512 bytes
+        asl     a
+        and     #$FE00
+        clc
+        adc     ntmp1
+        clc
+        adc     #.loword(spl_maps)
+        sta     A1T0L
+        pla
+        cmp     #2
+        lda     #512
+        bcc     :+
+        lda     #SPL_MAPB - 1024
+:       sta     DAS0L
+        sep     #$20
+        .a8
+        lda     #^spl_maps
+@go:    .a8
+        sta     A1B0
+        ldx     #$1801
+        stx     DMAP0
+        lda     #$80
+        sta     VMAIN
+        lda     #$01
+        sta     MDMAEN
+@r8:    rtl
+@r16:   sep     #$20
+        .a8
+        rtl
+
+.segment "BANK3"
+; ---------------------------------------------------------------- the Sovereign's portal
+; A magenta tear standing in the air (OBJ, behind the fighters: render.s -> portSpr), 32x80
+; from two 16x16 cells per stage, flipped (gen_assets.py PORT_*).  It opens in three stages
+; (a slit, opening, open) and closes the same way.
+PORT_LIFT = 88                          ; its top: this far above the feet line
+
+; A = world x: the portal opens there.  A16
+portOpen:
+        .a16
+        sta     portWX
+        lda     #1
+        sta     portT
+        stz     portC
+        lda     #FEET_Y - PORT_LIFT
+        sta     portSY
+        rts
+
+portClose:
+        .a16
+        lda     portT
+        beq     :+
+        lda     portC
+        bne     :+
+        inc     portC
+:       rts
+
+; every tick (from bossTick).  A16
+portTick:
+        .a16
+        lda     portT
+        beq     @r
+        lda     portC
+        bne     @cl
+        lda     portT
+        cmp     #255
+        bcs     @r
+        inc     portT
+@r:     rts
+@cl:    inc     portC
+        lda     portC
+        cmp     #14
+        bcc     @r
+        stz     portT
+        stz     portC
+        rts
+
+; render (A16): its eight sprites, behind the bodies
+portSpr:
+        php
+        rep     #$30
+        .a16
+        .i16
+        lda     portT
+        bne     :+
+        plp
+        rtl
+:       ldy     #2                      ; stage: open 0, 1, 2 ...
+        lda     portC
+        beq     @op
+        ldy     #1                      ; ... closing 1, 0
+        cmp     #7
+        bcc     @st
+        ldy     #0
+        bra     @st
+@op:    lda     portT
+        cmp     #12
+        bcs     @st
+        ldy     #1
+        cmp     #6
+        bcs     @st
+        ldy     #0
+@st:    tya
+        asl     a
+        tax
+        lda     f:portCaps,x
+        sta     portCap
+        lda     f:portMids,x
+        sta     portMid
+        ; its centre on screen: 128 + (x - camX) * STAGE_SC / 256  (201/256 ~ 1 - 1/4 + 1/32)
+        lda     portWX
+        sec
+        sbc     camX
+        sta     portTmp
+        cmp     #$8000
+        ror     a
+        cmp     #$8000
+        ror     a                       ; /4
+        eor     #$FFFF
+        inc     a
+        clc
+        adc     portTmp
+        sta     portTmp+2
+        lda     portTmp
+        ldy     #5
+:       cmp     #$8000
+        ror     a
+        dey
+        bne     :-
+        clc
+        adc     portTmp+2
+        clc
+        adc     #128 - 16
+        sta     portTmp                 ; left edge
+        ldy     #0                      ; cell: rows 0..3, columns 0..1
+@cell:  phy
+        tya
+        and     #1
+        beq     :+
+        lda     #16
+:       clc
+        adc     portTmp
+        sta     tmp0
+        tya
+        lsr     a
+        asl     a
+        asl     a
+        asl     a
+        asl     a                       ; row * 16
+        clc
+        adc     portSY
+        sta     tmp1
+        tya
+        lsr     a                       ; row
+        beq     @cap
+        cmp     #4
+        beq     @capv
+        lda     frameCount              ; (the middle shimmers: flipped every few frames)
+        and     #4
+        beq     :+
+        lda     #$8000
+:       ora     portMid
+        bra     @fl
+@capv:  lda     portCap
+        ora     #$8000                  ; (the bottom: the cap upside down)
+        bra     @fl
+@cap:   lda     portCap
+@fl:    sta     tmp2
+        tya
+        and     #1
+        beq     :+
+        lda     #$4000                  ; (the right half: the left mirrored)
+:       ora     tmp2
+        ora     #(2 << 9) | $3000       ; OBJ palette 2 (colours 4-7: game.s flashPal)
+        sta     tmp2
+        stz     tmp3
+        lda     tmp0                    ; (off the screen's edges: skipped)
+        cmp     #.loword(-16)
+        bcs     :+
+        cmp     #256
+        bcs     @nx
+:       jsl     emitSprL
+@nx:    ply
+        iny
+        cpy     #10
+        bne     @cell
+        plp
+        rtl
+portCaps: .word PORT_CAP0, PORT_CAP1, PORT_CAP2
+portMids: .word PORT_MID0, PORT_MID1, PORT_MID2
+
+; ---------------------------------------------------------------- his victory, his defeat
+; X = the boss, his victory (ST_WIN): he turns away, a gesture of the hand opens a portal
+; behind him, and he walks through it and is gone.  A16
+BW_OPEN = 34
+BW_WALK = 52
+BW_GONE = 104
+bossWin:
+        .a16
+        lda     bossWT
+        cmp     #250
+        bcs     :+
+        inc     bossWT
+:       txa
+        eor     #2
+        tay                             ; Y = the beaten opponent
+        lda     bossWT
+        cmp     #BW_OPEN
+        bne     @w1
+        lda     fX,x                    ; the gesture: behind him, away from them
+        sec
+        sbc     fX,y
+        bpl     :+
+        lda     fX,x
+        sec
+        sbc     #40
+        bra     :++
+:       lda     fX,x
+        clc
+        adc     #40
+:       jsr     portOpen
+        lda     #9 * 2                  ; (a flare at his hand)
+        cpx     #0
+        beq     :+
+        clc
+        adc     #JBASE
+:       sta     muzJ
+        lda     #7
+        sta     muzT
+        lda     #SFX_OVRUP
+        jsl     playSfxL
+        rts
+@w1:    cmp     #BW_WALK
+        bne     @w2
+        lda     #NBASEANIM + BOSS_LEAVE ; he walks into it (the Fatality's walk away)
+        jsl     setAnimL
+        lda     #110
+        sta     fFrame,x
+@push:  lda     #560
+        sta     fPush,x
+        lda     fFace,y                 ; (along their facing: away from them)
+        and     #$00FF
+        sta     fPushA,x
+        rts
+@w2:    cmp     #BW_WALK + 26
+        beq     @push
+        cmp     #BW_GONE
+        bne     @w3
+        lda     #1                      ; through, and gone
+        sta     bossGone
+        sta     fHid,x
+        lda     #SFX_OVRUP
+        jsl     playSfxL
+        jsr     portClose
+        rts
+@w3:    rts
+
+; X = the boss, knocked out (ST_KO): his incarnation destabilises - he flickers between the
+; physical and nothing, more and more, with flares breaking out of him.  A16
+bossLose:
+        .a16
+        lda     finPhase                ; (not after a Fatality)
+        cmp     #2
+        bcc     :+
+        rts
+:       lda     bossKT
+        cmp     #1000
+        bcs     :+
+        inc     bossKT
+:       lda     bossKT
+        ldy     #0                      ; out of sight this tick?
+        cmp     #24
+        bcc     @hd
+        cmp     #90
+        bcs     :+
+        and     #7
+        bne     @hd
+        iny
+        bra     @hd
+:       cmp     #170
+        bcs     :+
+        and     #3
+        bne     @hd
+        iny
+        bra     @hd
+:       and     #1
+        beq     @hd
+        iny
+@hd:    sty     bossGone
+        tya
+        sta     fHid,x
+        lda     bossKT                  ; a flare breaks out of him
+        cmp     #20
+        bcc     @r
+        and     #$000F
+        bne     @r
+        jsl     rngStepL
+        lda     rng
+        and     #$000F                  ; (joints 0..15)
+        asl     a
+        cpx     #0
+        beq     :+
+        clc
+        adc     #JBASE
+:       sta     muzJ
+        lda     #6
+        sta     muzT
+        lda     #4
+        sta     fFlash,x
+        lda     #6
+        sta     shakeT
+        lda     bossKT
+        and     #$001F
+        bne     @r
+        lda     #SFX_OVRUP
+        jsl     playSfxL
+@r:     rts

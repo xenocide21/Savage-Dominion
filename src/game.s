@@ -79,7 +79,8 @@ onePal:
         bne     :-
         rts
 flashPal: .word 0, $0A3F, $2B9F, $73FF     ; muzzle flash: orange, yellow, white
-        .repeat 12
+        .word   $2C27, $5879, $71FF, $7F7F     ; the Sovereign's portal: void, magenta, pink, white-hot
+        .repeat 8
         .word   0
         .endrepeat
 

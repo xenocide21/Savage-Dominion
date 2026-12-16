@@ -135,6 +135,21 @@ def runs(n, a, b):
         k = min(127, n); out += bytes([k, a, b]); n -= k
     return out
 blob("math_fight", runs(FLOORTOP, 0x00, 0xE0) + runs(1, 0x50, 0xE0) + b"\0")
+# Absolute Dominion: the arena's light turns - every line adds a fixed magenta-violet (red and
+# blue) to the backgrounds and backdrop (not the fighters, not the HUD); two strengths, pulsed
+blob("math_dom1", runs(1, 0x23, 0xA0 | 4) + b"\0")
+blob("math_dom2", runs(1, 0x23, 0xA0 | 8) + b"\0")
+# BEYOND THE FOURTH WALL: the pink-red mist when the body bursts on the glass - everything but
+# the HUD's BG3 gets a fixed red added (green and blue are set once by domNmi); three strengths
+for i, r in enumerate((24, 15, 8)):
+    blob("math_mist%d" % (i + 1), runs(1, 0x3B, 0x20 | r) + b"\0")
+# ... and the blood on the glass: BG3 overlays (tools/splat.py), tiles and maps in BANK16
+import splat as _splat
+_st, _sm, _sn, _sp = _splat.build()
+blob("spl_tiles", _st, 16)
+blob("spl_maps", b"".join(_sm), 16)
+_sp.save(os.path.join(PREV, "splat.png"))
+consts.update(SPL_T0=_splat.SPL_T0, SPL_TB=len(_st), SPL_ROW0=_splat.SPL_ROW0, SPL_MAPB=len(_sm[0]), SPL_NMAP=len(_sm))
 BAND = 176
 blob("math_title", runs(FLOORTOP, 0x00, 0xE0) + runs(BAND - FLOORTOP, 0x50, 0xE0) +
      runs(2, 0x20, 0x60 | 22) + runs(2, 0x20, 0x60 | 9) + runs(1, 0x00, 0xE0) + b"\0")
@@ -331,6 +346,29 @@ for f in range(2):
             if r < spike:
                 p[x, y] = 3 if r < spike * 0.35 else (2 if r < spike * 0.7 else 1)
     place(16, obj_tiles(im), ("MZ", f, 0))
+# THE SOVEREIGN's portal (a magenta tear standing in the air): 32x64 from two 16x16 cells per
+# stage - the top cap and the middle, left half; the right half is the same flipped, the
+# bottom the cap flipped, the middle used twice.  Colours 4-7 of OBJ palette 2 (game.s
+# flashPal: deep violet void, magenta, pink, white-hot rim).  Three stages: a slit, opening, open
+for st, W in enumerate((2.5, 8.0, 14.5)):
+    for part in ("cap", "mid"):
+        im = Image.new("P", (16, 16), 0); p = im.load()
+        for y in range(16):
+            if part == "cap":
+                w = W * math.sqrt(max(0.0, (y + 0.5) / 16.0))
+            else:
+                w = W * (1.0 + 0.06 * math.sin(y * 1.7 + st))
+            w += 0.8 * math.sin(y * 2.3 + st * 1.3)                       # (ragged)
+            for x in range(16):
+                d = 16 - x - 0.5
+                if d < w - 3.2: v = 4 if st else 6
+                elif d < w - 1.4: v = 5
+                elif d < w: v = 6
+                elif d < w + 1.0 and (x + y + st) % 3 == 0: v = 7
+                else: v = 0
+                if st == 0 and 0 < v and d < w - 0.6: v = 7
+                p[x, y] = v
+        place(16, obj_tiles(im), ("PT", st, part))
 objvram = bytearray()
 for gy in range(32):
     for gx in range(16):
@@ -367,6 +405,9 @@ consts["MUZ_TILE1"] = objtile[("MZ", 1, 0)]
 for _st in range(4):
     for _k in range(4): consts["POOL_%d_%d" % (_st, _k)] = objtile[("PL", _st, _k)]
 consts["SPARK_TILE1"] = objtile[("SP", 1, 0)]
+for _st in range(3):
+    consts["PORT_CAP%d" % _st] = objtile[("PT", _st, "cap")]
+    consts["PORT_MID%d" % _st] = objtile[("PT", _st, "mid")]
 consts["SPARK_TILE2"] = objtile[("SP", 2, 0)]
 
 # ------------------------------------------------------------------ math tables

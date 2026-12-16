@@ -1,0 +1,40 @@
+# THE SOVEREIGN's victory (portal behind him, he walks through) and, from 990, his defeat (he flickers out)
+# - run to 1500 for the round he loses; test/sovereign_fatality.txt for the match he wins
+poke 200 bossDbg 1
+220 222 S
+280 280 S
+320 320 S
+340 342 D
+350 352 R
+358 360 R
+364 366 R
+370 372 R
+376 378 R
+382 384 a
+poke 990 fHP+2 1
+1000 1003 y
+1008 1011 y
+1016 1019 y
+1024 1027 y
+1032 1035 y
+1040 1043 y
+1048 1051 y
+1056 1059 y
+1064 1067 y
+1072 1075 y
+1080 1083 y
+1088 1091 y
+1096 1099 y
+1104 1107 y
+1112 1115 y
+1120 1123 y
+1128 1131 y
+1136 1139 y
+1144 1147 y
+1152 1155 y
+1160 1163 y
+1168 1171 y
+1176 1179 y
+1184 1187 y
+1192 1195 y
+1200 1203 y

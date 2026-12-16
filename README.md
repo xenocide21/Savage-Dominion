@@ -6,7 +6,7 @@
 
 ![menu, fight and Fatality](preview/screens.png)
 
-- **In development.** All twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park, Diego Santos, Bjorn Halvorsen, Akari Kenji, Kato, Vark, AEGIS-09 and Malachi). Six arenas so far, **The Pit**, **The Caldera**, **The Cathedral**, **The Laboratory**, **The Foundry** and **The Rooftop**.
+- **In development.** All twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park, Diego Santos, Bjorn Halvorsen, Akari Kenji, Kato, Vark, AEGIS-09 and Malachi), and the final boss, **The Sovereign**, is built: model, move set, three phases, Fatality, entrance, victory and defeat. Six arenas so far, **The Pit**, **The Caldera**, **The Cathedral**, **The Laboratory**, **The Foundry** and **The Rooftop**.
 - **Mature content:** every hit draws blood, and matches end in on-screen Fatalities.
 - Concept and direction by Xenocide21. Code, art, sound and documents written with
   [Claude](https://claude.ai), an AI model made by Anthropic.
@@ -24,8 +24,8 @@ Use an emulator with Super FX support (snes9x, bsnes / ares, Mesen-S, or RetroAr
 and PRESS START opens the main menu.
 
 **Main menu:**
-- **TOURNAMENT:** pick a fighter and fight every playable character in turn (8 fights now, the last a
-  mirror match against yourself; the boss joins at the end once he's built). Your time and combo count are recorded.
+- **TOURNAMENT:** pick a fighter and fight every playable character in turn, the last a mirror match
+  against yourself, then the final boss, The Sovereign. Your time and combo count are recorded.
   Between fights an **intermission** shows the last fight's stats and the ladder (below).
 - **PRACTICE:** pick a fighter, then a sparring dummy. The dummy never fights back and there's no clock.
   SELECT leaves it dizzy so you can practise your Fatality.
@@ -216,6 +216,49 @@ that knocks them across the arena.
 
 ![Malachi](preview/malachi_model.png)
 
+### The Sovereign
+
+The final boss, the **Emperor Beyond Reality**: tall and regal in violet-black armour trimmed in aged gold,
+a crown of spikes, a pale face, asymmetric pauldrons and a long cape that floats up when he exerts his power.
+He carries **the Scepter**, a trident-headed staff, planted at his side; the open lead hand does most of the
+work - a palm, a backhand, a gesture that throws force. He is fought last in the tournament, alone, and isn't
+on the select screen (on the select screen SELECT is a test shortcut that opens the tournament on him).
+
+**Entrance.** The arena stands empty, the floor shakes, a magenta tear opens in the air and he steps out of
+it toward his opponent. The tear closes behind him; he turns his head to the camera: *"Let us see how long
+your world survives."*
+
+**Six specials:**
+- **Rift Lance (-> Y):** the trident flashes and a lance comes out of a second rift at them: a long hitscan,
+  blockable, mid height (jump it). Two lances in Absolute Dominion.
+- **Imperial Grasp (L, -> L):** a grapple at range; they hang in the air before his open hand, then are
+  driven down (L) or cast away behind him (-> L).
+- **Fracture (<- Y):** a tear opens under them; on a clean hit they drop out of sight and fall out of a
+  second tear in front of him, open to a juggle.
+- **Gravitational Edict (Down A):** his hand closes and a grounded opponent is dragged toward him through the
+  wind-up, then a shockwave throws them away.
+- **Sovereign Passage (<- A):** he folds space - gone, and out again behind them with the Passage Strike.
+- **Absolute Ruin (<- B):** a long, visible gather in the palm (the floor shakes), then a massive blast:
+  heavy damage, armored, a long recovery.
+
+**Absolute Dominion (<- L)** is his power state: his colours change, the cape floats, the arena turns
+magenta, his moves get faster and heavier and the Lance, Edict and Ruin become their enhanced versions. It
+runs out and has to recharge.
+
+**Three phases** by his health, each announced on screen with a hit-stop and a shake:
+- **I, The Emperor (100-65%):** measured and economical; the processional theme.
+- **II, Dominion Unleashed (65-30%):** the CPU calls up Absolute Dominion whenever it's ready and folds space
+  now and then; the music turns to the full metal boss theme.
+- **III, Beyond Reality (30-0%):** faster; his incarnation flickers; more Passages, Rift Lances from range;
+  the music becomes an overwhelming metal onslaught. Nothing he does is unblockable or unavoidable, and the
+  Passage has a cooldown.
+
+**Victory:** he turns away, the cape lifts, a gesture of the hand opens a portal behind him and he walks
+through it and is gone. **Defeat:** no ordinary fall - lying there, his incarnation destabilises, flickering
+between the physical and nothing, faster and faster, flares breaking out of him.
+
+![The Sovereign](preview/sovereign_model.png)
+
 ### The Iron Lotus
 
 Akari carries a sai in each fist. The rear one usually lies reversed along her forearm, blocking and backing up
@@ -337,6 +380,7 @@ hit just knocks them out.
 | Vark | Predator's Dominion | Down -> Down Y | He circles low on all fours, the blades sliding out, then springs onto them and drives them to their knees. The blades rake them through, he takes the head in both claws, and he bites it off: the jaws close with a crunch, he wrenches back and the head is gone, blood fountaining from the neck. He rears up to his full height and roars |
 | Bjorn Halvorsen | Skull Splitter | Down Down <- X | A boot to the gut drops them to their knees. He pulls the axe from his belt, raises it high over his head and brings it straight down through the skull; blood fountains up and the body topples forward. He raises the axe in triumph |
 | Min-jae Park | The Last Lesson | <- <- -> X | He steps back, draws and gives them one last chance. They charge; a flick of the sword knocks the blow aside, one thrust to the throat and time stands still, the blood hanging in the air. He draws the sword out, they fall, and he bows to them before sheathing it |
+| The Sovereign | Beyond the Fourth Wall | <- -> <- Y | He takes them by the throat and lifts them off their feet; they kick and claw at his wrist. He turns his head to the camera and pauses. Then he draws them back and hurls them at the screen: the body grows until it fills the display and bursts on the glass in a pink-red mist, leaving the blood running down the screen in streaks and droplets. Behind it he settles his armour, looks out at the audience, turns and walks away. *"...You were never beyond my reach."* The blood lingers, then everything fades to black. (The CPU always performs it.) |
 
 ![Bjorn's Skull Splitter](preview/bjorn_fatality.gif)
 
@@ -347,6 +391,8 @@ hit just knocks them out.
 ![Vark's Predator's Dominion](preview/vark_fatality.gif)
 
 ![Malachi's The Execution](preview/malachi_fatality.gif)
+
+![The Sovereign's Beyond the Fourth Wall](preview/sovereign_fatality.gif)
 
 ![AEGIS-09's Termination Protocol](preview/aegis_fatality.gif)
 
@@ -401,7 +447,7 @@ style and a permanent signature weapon.
 | **AEGIS-09, The Machine** | Mechanical combat system | Integrated plasma blades | Done: a combat android, almost human at rest; independent plasma blades, hydraulic blows, System Override (a palette-glow power state with speed, damage and extra follow-ups, a vent and a recharge), Compression Slam and Piston Breaker, the dismembering Termination Protocol, a synthetic voice, a machine-metal theme |
 | **Min-jae Park, The Last Lesson** | Taekwondo and Korean Gumdo | Hwando (Korean sword) | Done: model, kick-based move set with the sword drawn and sheathed in his moves, a parrying sword counter, Fatality |
 | **Malachi, The Hollow** | Brutal pankration | Executioner's flail | Done: an undead executioner, the biggest frame; a flail on a swinging chain (its head trails, carries through and settles), armored heavy blows and a tough hide, grounded follow-ups on a fallen opponent, Grave Judgement (the floor shakes), Grave Lift and Pankration Hip Throw, The Execution, a funeral-doom theme |
-| The Sovereign (boss) | | Dominion Greatblade | To build |
+| **The Sovereign, Emperor Beyond Reality** (boss) | Imperial dominion | The Scepter | Done: a regal model with a floating cape and a trident scepter; six specials (Rift Lance, Imperial Grasp, Fracture, Gravitational Edict, Sovereign Passage, Absolute Ruin), Absolute Dominion, three phases with their own music, Beyond the Fourth Wall, a portal entrance and exit, a destabilising defeat |
 
 ![models](preview/models.png)
 

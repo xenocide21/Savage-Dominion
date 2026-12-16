@@ -20,6 +20,7 @@
 .import gsu_code, gsu_circ, sin8, cos8, recip, atan64, scale8
 .import palTab, ballListTab, moveTab, segTab, partTab, shapeTab, animTabLo, animTabBk
 .import ch0_inputs
+.import finBank
 .import inTab, aiTab, aiChTab, finTab, finNameTab, finLoTab, finHiTab, finSeqTab, radTab, grapPtr, summonTab, rageTab, defTab, punishTab, aiTacTab, voiceTab, fragTab, evadeTab, inTabO, ovrTab, ovrMask
 .import fighterNames, animLoop, ballCount, segCount
 .export frameCount
@@ -190,6 +191,7 @@ nmiWork:
         lda     selDisp                 ; the arena's animated colours (not on the select screen)
         bne     :+
         jsr     stgNmi
+        jsl     splNmi                  ; (BEYOND THE FOURTH WALL: the blood on the glass)
 :
         lda     selDisp
         beq     :+
@@ -469,6 +471,7 @@ fxUpload:
         stz     palPend
         jsr     loadFighterPalettes
 :       jsl     ovrNmi                  ; (System Override: its colours, with the frame, screen blanked)
+        jsl     domNmi                  ; (Absolute Dominion: the arena's light)
         lda     #1
         sta     scrPend
         stz     upState

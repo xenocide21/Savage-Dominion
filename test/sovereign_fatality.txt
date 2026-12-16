@@ -1,0 +1,15 @@
+# THE SOVEREIGN's Fatality, BEYOND THE FOURTH WALL: P1 Malachi vs the boss (bossDbg), the boss a round up
+# and P1 at 1 HP: the CPU boss knocks them dizzy and always takes his Fatality (finPhase 3 by ~1600)
+poke 200 bossDbg 1
+220 222 S
+280 280 S
+320 320 S
+340 342 D
+350 352 R
+358 360 R
+364 366 R
+370 372 R
+376 378 R
+382 384 a
+poke 1000 fWins+2 1
+poke 1000 fHP 1
