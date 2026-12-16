@@ -68,11 +68,11 @@ def tiles4(img, w, h):
 # BG2 = far brick wall and crowd (slow parallax); BG1 = lamps, cage barrier and the
 # concrete floor.  Both maps are 512 x 256 and repeat every 128 px (BG1) / 256 px (BG2).
 # The floor's pseudo-perspective comes from a per-line BG1 scroll table (HDMA).
-import stage_pit, stage_caldera, stage_cathedral, stage_lab, stage_foundry, stage_rooftop, stage_rooffall
+import stage_pit, stage_caldera, stage_cathedral, stage_lab, stage_foundry, stage_rooftop, stage_graveyard, stage_rooffall
 # every arena: (name shown in the arena select, generator).  Arena 0 keeps its data in the
 # original banks; arena k >= 1 has its tiles and its maps, palette and palette animations in
 # the banks STAGE_BANKS gives it.
-STAGES = [("THE PIT", stage_pit), ("THE CALDERA", stage_caldera), ("THE CATHEDRAL", stage_cathedral), ("THE LABORATORY", stage_lab), ("THE FOUNDRY", stage_foundry), ("THE ROOFTOP", stage_rooftop)]
+STAGES = [("THE PIT", stage_pit), ("THE CALDERA", stage_caldera), ("THE CATHEDRAL", stage_cathedral), ("THE LABORATORY", stage_lab), ("THE FOUNDRY", stage_foundry), ("THE ROOFTOP", stage_rooftop), ("THE GRAVEYARD", stage_graveyard)]
 # hidden arenas after them: loaded by the game itself, not offered in the arena select
 HIDDEN_STAGES = [("THE DROP", stage_rooffall)]          # the Rooftop's stage Fatality (src/inter.s roofSeq)
 STAGE_BANKS = [(20, 21), (22, 23), (24, 25), (26, 27), (28, 31), (6, 7), (8, 9)]   # (tiles, maps etc.) for arenas 1..7

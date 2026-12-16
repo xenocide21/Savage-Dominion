@@ -6,7 +6,7 @@
 
 ![menu, fight and Fatality](preview/screens.png)
 
-- **In development.** All twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park, Diego Santos, Bjorn Halvorsen, Akari Kenji, Kato, Vark, AEGIS-09 and Malachi), and the final boss, **The Sovereign**, is built: model, move set, three phases, Fatality, entrance, victory and defeat. Six arenas so far, **The Pit**, **The Caldera**, **The Cathedral**, **The Laboratory**, **The Foundry** and **The Rooftop**.
+- **In development.** All twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park, Diego Santos, Bjorn Halvorsen, Akari Kenji, Kato, Vark, AEGIS-09 and Malachi), and the final boss, **The Sovereign**, is built: model, move set, three phases, Fatality, entrance, victory and defeat. Seven arenas, **The Pit**, **The Caldera**, **The Cathedral**, **The Laboratory**, **The Foundry**, **The Rooftop** and **The Graveyard**; the boss arena is next.
 - **Mature content:** every hit draws blood, and matches end in on-screen Fatalities.
 - Concept and direction by Xenocide21. Code, art, sound and documents written with
   [Claude](https://claude.ai), an AI model made by Anthropic.
@@ -406,6 +406,7 @@ hit just knocks them out.
 | **The Laboratory** | A sealed sublevel research lab: steel wall panels, glass specimen tanks of glowing green fluid (one holds a dark clawed shape, one is smashed open and empty), monitor banks, hazard-striped columns with warning beacons, a diamond-plate floor with a coolant spill | Bubbles rise in the tanks and the fluid pulses, the monitors and status lights blink, the beacons turn, the spill glows; once every five seconds the power browns out and flickers back | Electronic industrial, 130 BPM: a sequencer arpeggio, a sixteenth-note bass pulse, four-on-the-floor kicks, a power-down breakdown |
 | **The Foundry** | A steelworks casting hall on the night shift: a blast furnace's glowing tapping hole and runner, a ladle on a gantry crane pouring molten steel into a mould, a conveyor of glowing ingots, smokestacks through the roof trusses, riveted I-beams with chains and hooks, a steam pipe, soot-black deck plates with a rail | The pour flows and throws sparks, the ingots roll along the conveyor, the furnace and the walls' warm light breathe, the steam pipe's joint glows, the heat flickers across the floor; every five seconds the furnace surges | Mechanical industrial metal, 110 BPM: toms and kicks hammering like a press, anvil clangs, a grinding half-time riff |
 | **The Rooftop** | The roof of a skyscraper in a neon city at night: towers with lit windows, a magenta chevron and a cyan ring sign, an elevated highway, lattice antenna masts with aircraft lights, an AC unit, a tar roof with a helipad stripe and rain-wet patches.  The roof ends: its two edges are drops, and from the middle of the stage neither edge is in view | Traffic streams along the highway, the neon buzzes (one sign stutters out and back), windows twinkle, the aircraft lights blink, the fan turns, the wet patches shimmer | Synthwave metal, 143 BPM: a bright arpeggio, a driving bass, a soaring lead |
+| **The Graveyard** | An old cemetery on a hill at night, the full moon breaking through the storm clouds: a chapel and dead trees on the far hills, a pillared mausoleum behind an iron gate, rows of leaning headstones in a low fog, tall celtic crosses and iron lamp posts with lanterns, a muddy path through wet grass with puddles, and an open grave in the foreground | The rain falls, the fog swells and thins, lightning strikes twice every five seconds and shows the chapel and the trees on the hills, the lanterns flicker, the puddles catch the flash | Horror-punk / deathrock, 160 BPM: a music box in the rain, a down-picked riff, a gang "whoa" on the choir, a wavering theremin lead, a half-time bridge with a tolling bell |
 
 ![The Caldera](preview/stage_caldera.png)
 
@@ -416,6 +417,8 @@ hit just knocks them out.
 ![The Foundry](preview/foundry.gif)
 
 ![The Rooftop's drop](preview/rooftop_drop.gif)
+
+![The Graveyard](preview/graveyard.gif)
 
 Each arena is a generator in `tools/stage_*.py` (procedural, original art) listed in `tools/gen_assets.py`
 `STAGES`; the build exports its tiles, maps, palette and palette animations, and the game loads the chosen one
