@@ -6,7 +6,7 @@
 
 ![menu, fight and Fatality](preview/screens.png)
 
-- **In development.** All twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park, Diego Santos, Bjorn Halvorsen, Akari Kenji, Kato, Vark, AEGIS-09 and Malachi), and the final boss, **The Sovereign**, is built: model, move set, three phases, Fatality, entrance, victory and defeat. Seven arenas, **The Pit**, **The Caldera**, **The Cathedral**, **The Laboratory**, **The Foundry**, **The Rooftop** and **The Graveyard**; the boss arena is next.
+- **In development.** All twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park, Diego Santos, Bjorn Halvorsen, Akari Kenji, Kato, Vark, AEGIS-09 and Malachi), and the final boss, **The Sovereign**, is built: model, move set, three phases, Fatality, entrance, victory and defeat. Seven arenas, **The Pit**, **The Caldera**, **The Cathedral**, **The Laboratory**, **The Foundry**, **The Rooftop** and **The Graveyard**, plus The Sovereign's own, **The Throne of Eternity**, with its introduction.
 - **Mature content:** every hit draws blood, and matches end in on-screen Fatalities.
 - Concept and direction by Xenocide21. Code, art, sound and documents written with
   [Claude](https://claude.ai), an AI model made by Anthropic.
@@ -224,9 +224,7 @@ He carries **the Scepter**, a trident-headed staff, planted at his side; the ope
 work - a palm, a backhand, a gesture that throws force. He is fought last in the tournament, alone, and isn't
 on the select screen (on the select screen SELECT is a test shortcut that opens the tournament on him).
 
-**Entrance.** The arena stands empty, the floor shakes, a magenta tear opens in the air and he steps out of
-it toward his opponent. The tear closes behind him; he turns his head to the camera: *"Let us see how long
-your world survives."*
+**Entrance.** He is only ever fought in his Great Hall, and the first fight there opens with his introduction (see The Throne of Eternity under Arenas): the castle, the hall, his rise from the throne, words, and the surge of his power.
 
 **Six specials:**
 - **Rift Lance (-> Y):** the trident flashes and a lance comes out of a second rift at them: a long hitscan,
@@ -407,6 +405,7 @@ hit just knocks them out.
 | **The Foundry** | A steelworks casting hall on the night shift: a blast furnace's glowing tapping hole and runner, a ladle on a gantry crane pouring molten steel into a mould, a conveyor of glowing ingots, smokestacks through the roof trusses, riveted I-beams with chains and hooks, a steam pipe, soot-black deck plates with a rail | The pour flows and throws sparks, the ingots roll along the conveyor, the furnace and the walls' warm light breathe, the steam pipe's joint glows, the heat flickers across the floor; every five seconds the furnace surges | Mechanical industrial metal, 110 BPM: toms and kicks hammering like a press, anvil clangs, a grinding half-time riff |
 | **The Rooftop** | The roof of a skyscraper in a neon city at night: towers with lit windows, a magenta chevron and a cyan ring sign, an elevated highway, lattice antenna masts with aircraft lights, an AC unit, a tar roof with a helipad stripe and rain-wet patches.  The roof ends: its two edges are drops, and from the middle of the stage neither edge is in view | Traffic streams along the highway, the neon buzzes (one sign stutters out and back), windows twinkle, the aircraft lights blink, the fan turns, the wet patches shimmer | Synthwave metal, 143 BPM: a bright arpeggio, a driving bass, a soaring lead |
 | **The Graveyard** | An old cemetery on a hill at night, the full moon breaking through the storm clouds: a chapel and dead trees on the far hills, a pillared mausoleum behind an iron gate, rows of leaning headstones in a low fog, tall celtic crosses and iron lamp posts with lanterns, a muddy path through wet grass with puddles, and an open grave in the foreground | The rain falls, the fog swells and thins, lightning strikes twice every five seconds and shows the chapel and the trees on the hills, the lanterns flicker, the puddles catch the flash | Horror-punk / deathrock, 160 BPM: a music box in the rain, a down-picked riff, a gang "whoa" on the choir, a wavering theremin lead, a half-time bridge with a tolling bell |
+| **The Throne of Eternity** (The Sovereign's) | His Great Hall: black marble and gold under gothic vaults, four stained-glass windows of the Emperor's victories and a great rose window, statues of past emperors in niches, the black-and-gold throne on its stepped platform at the far end, gold braziers, a polished floor with the long crimson carpet running to the throne | The light through the glass breathes, the braziers flicker and their light plays on the marble; in his introduction the glass cracks, energy runs down the walls and rings the throne, the far wall ripples | His own themes, by phase |
 
 ![The Caldera](preview/stage_caldera.png)
 
@@ -419,6 +418,37 @@ hit just knocks them out.
 ![The Rooftop's drop](preview/rooftop_drop.gif)
 
 ![The Graveyard](preview/graveyard.gif)
+
+### The Throne of Eternity
+
+The last fight of the tournament, against The Sovereign, always takes place in his Great Hall, and the
+first time you get there it opens with an introduction that plays in the game engine itself, straight into
+the fight:
+
+1. **The castle.** In a storm, the Emperor's castle stands black and gold above a long crimson carpet:
+   spired towers, a crowned crest, colossal statues of past emperors flanking a great stair, two guards with
+   halberds either side of the doors. The camera drifts in and tilts down as lightning breaks; your fighter
+   steps into view from below it and walks up the carpet, seen from behind. The guards step aside and the
+   doors swing open on darkness; the camera follows you in. (Mode 7: the castle's front scales with the
+   camera's distance and the ground is in perspective line by line, three HDMA channels built every frame;
+   the guards and the doors change in the Mode 7 map itself.)
+2. **The Great Hall.** Out of the dark, the side view: you walk the length of the hall, black marble and
+   gold under gothic vaults, stained glass of the Emperor's victories, statues of past emperors, braziers.
+   He sits on the throne at the far end, motionless. Silence. He rises (his theme begins), steps down off
+   the platform and walks the length of the hall to you.
+3. **Words.** *"So... you have finally arrived."* ... *"Tell me... do you truly believe you have the power to
+   end my reign?"* Each fighter answers in their own voice, then: *"Then let eternity bear witness... I AM THE
+   SOVEREIGN. AND THIS IS WHERE YOU END."* (A or B hurries the text.)
+4. **The surge.** The hall answers his power: the light turns magenta, cracks spread through the stained glass,
+   violet energy runs down the walls and rings the throne, the far wall ripples, debris drifts up, the braziers
+   flare. He raises one hand and it all stills.
+5. **The fight.** You step in, the camera settles on the usual framing, the HUD returns: THE SOVEREIGN,
+   ROUND 1, FIGHT!, in the same hall, the throne behind you both.
+
+After you've seen it once (remembered in the battery RAM with the records), START skips it straight to the
+fight. (`src/throne.s`, `tools/stage_throne.py`, `tools/castle_m7.py`, `tools/throne_text.py`.)
+
+![The castle and the Great Hall](preview/throne_intro.gif)
 
 Each arena is a generator in `tools/stage_*.py` (procedural, original art) listed in `tools/gen_assets.py`
 `STAGES`; the build exports its tiles, maps, palette and palette animations, and the game loads the chosen one

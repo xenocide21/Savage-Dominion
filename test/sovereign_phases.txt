@@ -16,3 +16,4 @@ poke 200 bossDbg 1
 540 556 R
 poke 900 fHP+2 120
 poke 1400 fHP+2 55
+poke 300 thrS 14

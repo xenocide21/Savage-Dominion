@@ -1082,6 +1082,12 @@ ANIMS = {
                  (12, P(py=-3, lean=-4, head=16, twist=-16, nsh=-5, fsh=-20, nel=10, fel=25, nkn=14, fkn=28, px=1)),
                  (10, P(py=-1))],
     "ko":       [(1, P(py=-36, lean=-90, nhp=80, fhp=85, nkn=30, fkn=10, nsh=170, fsh=160, px=-16, head=10))],
+    # THE THRONE OF ETERNITY's introduction (src/inter.s throneIntro): only The Sovereign has
+    # real ones (tools/anim_sovereign.py); everyone else's are a single standing frame
+    "throne_sit":  [(1, P())],
+    "throne_rise": [(1, P())],
+    "throne_walk": [(1, P())],
+    "throne_hand": [(1, P())],
 }
 # ---- Fatality victims (every fighter can be killed, so these are shared) ----
 # Written as absolute joint angles (every fighter's stance differs) and planted: the
@@ -1673,7 +1679,7 @@ def fin_script(ch, base, ms):
             out += [op, 0, 0, 0]
     return out + [0, 0, 0, 0]
 
-LOOPING = {"idle", "walkf", "walkb", "sidestep", "win", "dizzy"}   # (v_*: held on the last frame)
+LOOPING = {"idle", "walkf", "walkb", "sidestep", "win", "dizzy", "throne_sit", "throne_rise", "throne_walk", "throne_hand"}   # (v_*: held on the last frame)
 BTN = {"Y": 1, "X": 2, "B": 3, "A": 4, "L": 5}
 DIRC = {"": 0, "f": 1, "b": 2, "d": 3, "j": 4, "a": 5}     # a: the auto-double for that button
 BTNPAD = {"Y": "PAD_Y", "X": "PAD_X", "B": "PAD_B", "A": "PAD_A", "L": "PAD_L"}

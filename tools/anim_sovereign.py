@@ -90,6 +90,22 @@ def build(F):
     w0 = gd(at(px=1.4, py=-1.0, nhp=-18, nkn=10, fhp=22, fkn=10), rot=-8, cape=12)
     w1 = gd(at(px=2.8, py=0.0, nhp=6, nkn=18, fhp=-6, fkn=14), rot=2, cape=8)
     A["walkf"] = keys((9, w0), (9, w1))
+    # THE THRONE OF ETERNITY: seated facing the hall (the camera), the hands on the armrests;
+    # he rises without hurry, walks down toward them, and raises one hand to still the hall
+    SPIN = -90
+    sit = gd(at(spin=SPIN, py=-26, lean=-6, head=-2, nhp=88, fhp=86, nkn=92, fkn=90, nhr=8, fhr=-8,
+                nsh=24, nsr=26, nel=70, fsh=24, fsr=26, fel=70), cape=0)
+    A["throne_sit"] = keys((40, sit), (40, ab(sit, py=sit["py"] - 0.4)))
+    r1 = gd(at(spin=SPIN, py=-18, lean=24, head=-10, nhp=60, fhp=58, nkn=70, fkn=68, nsh=30, nsr=24, nel=60, fsh=30, fsr=24, fel=60), cape=10)
+    r2 = gd(at(spin=SPIN, py=-4, lean=6, head=-2, nhp=10, fhp=10, nkn=12, fkn=12), cape=16)
+    r3 = gd(at(spin=SPIN), cape=8)
+    A["throne_rise"] = keys((0, sit), (26, r1), (22, r2), (16, r3), (40, r3))
+    tw0 = gd(at(spin=SPIN, px=1.4, py=-1.0, nhp=-16, nkn=10, fhp=20, fkn=10), rot=-6, cape=12)
+    tw1 = gd(at(spin=SPIN, px=2.8, py=0.0, nhp=6, nkn=18, fhp=-6, fkn=14), rot=2, cape=8)
+    A["throne_walk"] = keys((14, tw0), (14, tw1))
+    hd0 = sc(arm(at(head=-4, lean=-2), "f", 18, 112, bend=10), S["gunrot"], 40)
+    hd1 = sc(arm(at(head=-6, lean=-3), "f", 16, 120, bend=4), S["gunrot"], 50)
+    A["throne_hand"] = keys((0, ST), (16, hd0), (30, hd1), (20, hd1), (24, gd(at(), cape=10)))
     A["walkb"] = keys((9, gd(at(px=-1.4, py=-0.8, nhp=-12, nkn=12, fhp=16, fkn=8), rot=6, cape=4)),
                       (9, gd(at(px=-2.8, py=0.0, nhp=4, nkn=10, fhp=-2, fkn=16), rot=-2, cape=6)))
     A["sidestep"] = keys((4, gd(at(py=-2, pz=6), cape=16)), (4, gd(at(py=-1), cape=8)))

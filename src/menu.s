@@ -146,6 +146,7 @@ enterMenuDisplay:
 
 enterFightDisplay:
         .a16
+        jsl     throneArena             ; (the tournament's last fight: the Great Hall)
         lda     dispMode
         ora     selDisp
         bne     :+
@@ -780,7 +781,13 @@ loadRecords:
         cmp     tmp0
         beq     @ok
         bra     @fresh
-@ok:    lda     #4                      ; difficulty: 3 stars unless one was saved
+@ok:    stz     thrSeen                 ; the throne room's introduction seen?
+        lda     f:$700000 + REC_ADDR + 38
+        cmp     #$4854
+        bne     :+
+        lda     #2
+        sta     thrSeen
+:       lda     #4                      ; difficulty: 3 stars unless one was saved
         sta     diffLv
         lda     f:$700000 + REC_ADDR + 36
         tax
@@ -834,6 +841,11 @@ saveRecords:
         lda     diffLv
         ora     #$D100
         sta     f:$700000 + REC_ADDR + 36
+        lda     #0                      ; the throne room's introduction seen ("TH")
+        ldx     thrSeen
+        beq     :+
+        lda     #$4854
+:       sta     f:$700000 + REC_ADDR + 38
         rts
 
 ; tournament won: insert (tTime, tCombos, fChar) by time -> recNew = slot (or $FF)

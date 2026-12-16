@@ -192,6 +192,7 @@ nmiWork:
         bne     :+
         jsr     stgNmi
         jsl     splNmi                  ; (BEYOND THE FOURTH WALL: the blood on the glass)
+        jsl     thrNmi                  ; (THE THRONE OF ETERNITY: the surge)
 :
         lda     selDisp
         beq     :+
@@ -713,7 +714,10 @@ stgDma:
 ; each tick (fight display): step the arena's palette animations; the NMI uploads them
 stgAnimTick:
         .a16
-        ldx     #0
+        lda     thrExt                  ; (outside the castle: its colours are Mode 7's)
+        beq     :+
+        rts
+:       ldx     #0
 @ch:    cpx     stgN2
         bcs     @done
         dec     stgT,x
