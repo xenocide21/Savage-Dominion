@@ -74,10 +74,13 @@ Roadmap (in order; details in `docs/audio-and-presentation.md`):
   Jack's text in the preview; the overlay tiles are merged down to 183 (from ~600), so some edges repeat.
 - Combat milestone: authored chain lists per fighter (cancels only into specials), one special meter (enhanced
   specials, combo breaker), aerial follow-ups, grapple chains, true counters, one distinct mechanic per fighter.
-- Arenas: The Pit, The Caldera, The Cathedral, The Laboratory, The Foundry, The Rooftop and The Graveyard
-  done (the Rooftop with its stage Fatality, the drop, and the hidden arena THE DROP); the boss arena is
-  left.  STAGE_BANKS is now full (the Graveyard took the last free pair): add another bank pair for the
-  boss arena.  The drop's pool is the Fatality pool drawn four times (`poolWide`); a real splash of its own
+- Arenas: all done - The Pit, The Caldera, The Cathedral, The Laboratory, The Foundry, The Rooftop and The
+  Graveyard (the Rooftop with its stage Fatality and the hidden arena THE DROP), and The Sovereign's hidden
+  arena, THE THRONE OF ETERNITY, with its introduction (src/throne.s: the Mode 7 castle, the Great Hall,
+  the dialogue, the surge; skippable once seen).  Its limits: the castle is 255 Mode 7 tiles, merged down
+  from ~640, so some small details (the guards' edges, the spires' tips) are approximate; the 3D-to-2D
+  step goes through the dark of the doorway rather than turning the camera; his seated pose is small at
+  the throne's distance; no character portraits in the dialogue (names instead).  The drop's pool is the Fatality pool drawn four times (`poolWide`); a real splash of its own
   would read better.  The Graveyard's theme isn't in the credits medley (the credits song is at its size
   limit, like the Sovereign's).
   Each arena has its own animation and music (`tools/stage_*.py`, `STAGES`).

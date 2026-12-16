@@ -50,6 +50,8 @@ sc:     .res 1
 mp:     .res 3          ; long pointer: current move record
 inP:    .res 4          ; long pointer: a fighter's input table (BANK3)
 finL:   .res 4          ; long pointer: the running finisher's script step (BANK3)
+dlgL:   .res 4          ; long pointers: the dialogue page (throne.s) ...
+dlgQ:   .res 4          ; ... a word or a name in its tables
 oi:     .res 2
 tickN:  .res 1
 npt:    .res 3          ; NMI-only long pointer
@@ -185,6 +187,35 @@ portCap: .res 2
 portMid: .res 2
 portTmp: .res 4
 bossGone: .res 2        ; ... he has stepped through the portal / flickered out this tick
+thrS:   .res 2          ; THE THRONE OF ETERNITY's introduction (throne.s): its state
+thrT:   .res 2          ; ... the tick in it
+thrOn:  .res 2          ; ... running: the HUD hidden, the camera at thrCX
+thrCX:  .res 2
+thrMid: .res 2          ; ... the fighters' midpoint (where the camera settles)
+thrLv:  .res 2          ; ... the surge's light, 0..15 (thrNmi -> CGRAM)
+thrLvC: .res 2          ; ... the level last written
+thrWave: .res 2         ; ... the far wall's ripple on (HDMA ch4)
+thrWaveC: .res 2
+thrSeen: .res 2         ; ... seen once: START skips it (kept with the records)
+thrPX:  .res 16         ; ... debris (8: x, y on screen; y 240 = none)
+thrPY:  .res 16
+thrWTab: .res 112 * 3 + 2  ; ... the ripple's HDMA table
+dlgI:   .res 2          ; the dialogue: the script's index
+dlgR:   .res 2          ; ... the page of the fighter's answer
+dlgC:   .res 2          ; ... characters typed
+dlgT:   .res 2          ; ... ticks since the page was typed
+dlgLen: .res 2          ; ... the page's characters
+thrExt: .res 2          ; THE THRONE OF ETERNITY outside (Mode 7): on
+thrYaw: .res 2          ; ... the camera's yaw (cameraFollow)
+thrD:   .res 2          ; ... the camera's distance from the castle's front (hu)
+thrHz:  .res 2          ; ... the horizon's screen line
+thrSpl: .res 2          ; ... the facade's foot's screen line
+thrFS:  .res 2          ; ... the facade's Mode 7 scale (8.8)
+thrVofs: .res 2         ; ... M7VOFS
+thrFl:  .res 2          ; ... lightning: frames of flash left
+thrPat: .res 2          ; ... a map patch for the NMI ($0n doors n, $1n guards n)
+thrHdma: .res 2         ; ... HDMAEN while outside
+thrHid: .res 2          ; ... kept out of sight: bit 0 the fighter, bit 1 The Sovereign
 ovrDirty: .res 2        ; ... palettes for the NMI (bit 0 fighter 0, bit 1 fighter 2)
 ovrBuf: .res 64
 fRage:  .res 4          ; a berserker in his rage          ; a summoned weapon was drawn last frame (for its flash)
@@ -402,4 +433,7 @@ sndTest: .res 2         ; OPTIONS sound test: the track shown
 .segment "BSS7E"
 scrBuf: .res 32 * 28 * 2
 bandBuf: .res 7 * 32 * 2         ; home-screen band: the 6-row logo + PRESS START
+thrM7A: .res 224 * 3 + 1        ; THE THRONE OF ETERNITY outside: HDMA, M7A per line
+thrM7D: .res 224 * 3 + 1        ; ... M7D
+thrM7Y: .res 224 * 3 + 1        ; ... M7Y
 .segment "BSS"

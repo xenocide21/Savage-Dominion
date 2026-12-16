@@ -68,14 +68,15 @@ def tiles4(img, w, h):
 # BG2 = far brick wall and crowd (slow parallax); BG1 = lamps, cage barrier and the
 # concrete floor.  Both maps are 512 x 256 and repeat every 128 px (BG1) / 256 px (BG2).
 # The floor's pseudo-perspective comes from a per-line BG1 scroll table (HDMA).
-import stage_pit, stage_caldera, stage_cathedral, stage_lab, stage_foundry, stage_rooftop, stage_graveyard, stage_rooffall
+import stage_pit, stage_caldera, stage_cathedral, stage_lab, stage_foundry, stage_rooftop, stage_graveyard, stage_rooffall, stage_throne
 # every arena: (name shown in the arena select, generator).  Arena 0 keeps its data in the
 # original banks; arena k >= 1 has its tiles and its maps, palette and palette animations in
 # the banks STAGE_BANKS gives it.
 STAGES = [("THE PIT", stage_pit), ("THE CALDERA", stage_caldera), ("THE CATHEDRAL", stage_cathedral), ("THE LABORATORY", stage_lab), ("THE FOUNDRY", stage_foundry), ("THE ROOFTOP", stage_rooftop), ("THE GRAVEYARD", stage_graveyard)]
 # hidden arenas after them: loaded by the game itself, not offered in the arena select
-HIDDEN_STAGES = [("THE DROP", stage_rooffall)]          # the Rooftop's stage Fatality (src/inter.s roofSeq)
-STAGE_BANKS = [(20, 21), (22, 23), (24, 25), (26, 27), (28, 31), (6, 7), (8, 9)]   # (tiles, maps etc.) for arenas 1..7
+HIDDEN_STAGES = [("THE DROP", stage_rooffall),         # the Rooftop's stage Fatality (src/inter.s roofSeq)
+                 ("THE THRONE OF ETERNITY", stage_throne)]   # The Sovereign's Great Hall (the last fight)
+STAGE_BANKS = [(20, 21), (22, 23), (24, 25), (26, 27), (28, 31), (6, 7), (8, 9), (10, 11)]   # (tiles, maps etc.) for arenas 1..8
                                                     # (banks 32-63 are the fighters')
 
 def stage_layer(img, name, pal_of_row, limit, seg_t, seg_m):
@@ -121,6 +122,7 @@ for si, (sname, gen) in enumerate(STAGES + HIDDEN_STAGES):
 consts["NARENA"] = len(STAGES)
 consts["ARENA_ROOF"] = [n for n, _ in STAGES].index("THE ROOFTOP")
 consts["ARENA_FALL"] = len(STAGES)
+consts["ARENA_THRONE"] = len(STAGES) + 1
 consts["NEAR_TILES"], consts["FAR_TILES"] = n_near, n_far
 
 # per 2-line floor band: horizontal scroll factor * 128 (1.0 at the feet line)
@@ -150,6 +152,24 @@ blob("spl_tiles", _st, 16)
 blob("spl_maps", b"".join(_sm), 16)
 _sp.save(os.path.join(PREV, "splat.png"))
 consts.update(SPL_T0=_splat.SPL_T0, SPL_TB=len(_st), SPL_ROW0=_splat.SPL_ROW0, SPL_MAPB=len(_sm[0]), SPL_NMAP=len(_sm))
+# THE THRONE OF ETERNITY, outside: the castle as a Mode 7 plane (tools/castle_m7.py)
+import castle_m7 as _m7
+_mc, _mm, _mp, _mpal, _mprev = _m7.build()
+_m7.preview(_mprev.crop((256, 0, 768, 512)), os.path.join(PREV, "castle_m7.png"))
+blob("m7_chr", _mc, 124)
+blob("m7_map", _mm, 125)
+_fa, _fz = _m7.tables()
+blob("m7_floorA", _fa, 126)
+blob("m7_floorZ", _fz, 126)
+blob("m7_split", _m7.split_table(), 126)
+blob("m7_pal", _mpal, 126)
+blob("m7_sky", _m7.sky(), 126)
+blob("m7_skyL", _m7.sky_flash(), 126)
+for (_k, _st), (_r, _d) in _mp.items():
+    blob("m7_%s%d" % (_k, _st), _d, 126)
+    consts.update({"M7_%s_X" % _k.upper(): _r[0] // 8, "M7_%s_Y" % _k.upper(): _r[1] // 8,
+                   "M7_%s_W" % _k.upper(): (_r[2] - _r[0]) // 8, "M7_%s_H" % _k.upper(): (_r[3] - _r[1]) // 8})
+consts.update(M7_CHRB=len(_mc), M7_NCOL=len(_mpal) // 2, M7_FB=_m7.MAP_FB)
 BAND = 176
 blob("math_title", runs(FLOORTOP, 0x00, 0xE0) + runs(BAND - FLOORTOP, 0x50, 0xE0) +
      runs(2, 0x20, 0x60 | 22) + runs(2, 0x20, 0x60 | 9) + runs(1, 0x00, 0xE0) + b"\0")
@@ -369,6 +389,19 @@ for st, W in enumerate((2.5, 8.0, 14.5)):
                 if st == 0 and 0 < v and d < w - 0.6: v = 7
                 p[x, y] = v
         place(16, obj_tiles(im), ("PT", st, part))
+# THE THRONE OF ETERNITY's surge: floating debris - a shard of stone edged in violet light,
+# and a mote of the dimensional energy (OBJ palette 2, colours 4-7, as the portal)
+im = Image.new("P", (16, 16), 0); p = im.load()
+for (x, y) in [(6, 5), (7, 5), (8, 5), (5, 6), (6, 6), (7, 6), (8, 6), (9, 6), (5, 7), (6, 7), (7, 7), (8, 7), (9, 7), (10, 7),
+               (6, 8), (7, 8), (8, 8), (9, 8), (10, 8), (7, 9), (8, 9), (9, 9), (8, 10)]:
+    p[x, y] = 4
+for (x, y) in [(6, 5), (5, 6), (5, 7), (6, 8), (7, 9), (8, 10)]: p[x, y] = 6
+for (x, y) in [(10, 7), (10, 8), (9, 9)]: p[x, y] = 5
+place(16, obj_tiles(im), ("DB", 0))
+im = Image.new("P", (16, 16), 0); p = im.load()
+for (x, y) in [(7, 6), (8, 6), (6, 7), (9, 7), (6, 8), (9, 8), (7, 9), (8, 9)]: p[x, y] = 5
+for (x, y) in [(7, 7), (8, 7), (7, 8), (8, 8)]: p[x, y] = 7
+place(16, obj_tiles(im), ("DB", 1))
 objvram = bytearray()
 for gy in range(32):
     for gx in range(16):
@@ -405,6 +438,8 @@ consts["MUZ_TILE1"] = objtile[("MZ", 1, 0)]
 for _st in range(4):
     for _k in range(4): consts["POOL_%d_%d" % (_st, _k)] = objtile[("PL", _st, _k)]
 consts["SPARK_TILE1"] = objtile[("SP", 1, 0)]
+consts["DEBRIS_TILE0"] = objtile[("DB", 0)]
+consts["DEBRIS_TILE1"] = objtile[("DB", 1)]
 for _st in range(3):
     consts["PORT_CAP%d" % _st] = objtile[("PT", _st, "cap")]
     consts["PORT_MID%d" % _st] = objtile[("PT", _st, "mid")]

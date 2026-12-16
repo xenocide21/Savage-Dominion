@@ -68,6 +68,10 @@ rngStepL:       jsr     rngStep
                 rtl
 musicPlayL:     jsr     musicPlay
                 rtl
+musicStopL:     jsr     musicStop
+                rtl
+saveRecordsL:   jsr     saveRecords
+                rtl
 championL:      jsr     champion
                 rtl
 toMenuL:        stz     mSel
@@ -792,6 +796,8 @@ fracHit:
 ; dizzy) is on the floor - whatever left them up in the air (a tear, a grapple cut short)
 floatGuard:
         .a16
+        lda     thrOn                   ; (the throne room's introduction: up on the platform)
+        bne     @r
         lda     fY,x
         beq     @r
         lda     fState,x
@@ -881,7 +887,15 @@ fracTick:
 ; X = a shadow's pelvis joint index (0: fighter 0, else fighter 2): C set to skip it
 shadowHide:
         .a16
-        phx
+        lda     thrOn                   ; (the throne room's introduction: up on the platform,
+        beq     :+                      ;  no shadow on the floor below)
+        cpx     #0
+        beq     :+
+        lda     fY+2
+        beq     :+
+        sec
+        rtl
+:       phx
         cpx     #0
         beq     :+
         ldx     #2
@@ -1610,6 +1624,15 @@ statRound:
 interEnter:
         .a16
         stz     bossIT                  ; (the next fight with the boss: his entrance again)
+        stz     thrS
+        lda     thrSeen                 ; (the introduction seen: kept in battery RAM)
+        beq     :+
+        cmp     #2
+        beq     :+
+        lda     #2
+        sta     thrSeen
+        jsl     saveRecordsL
+:
         lda     fWins
         sta     isWins
         lda     fWins+2
@@ -2395,7 +2418,9 @@ bossTick:
 :       stz     bossWT
         stz     bossKT
         stz     bossGone
-       lda     #0                      ; the arena's light: Dominion's magenta while it's on
+        lda     thrOn                   ; (the throne room's introduction: its light is its own)
+        bne     :++
+        lda     #0                      ; the arena's light: Dominion's magenta while it's on
         jsr     ovrOn
         bcc     :+
         lda     frameCount
@@ -2405,7 +2430,7 @@ bossTick:
         and     #1
         inc     a
 :       sta     domTint
-        lda     phase
+:       lda     phase
         cmp     #PH_FIGHT
         beq     :+
         rts
@@ -2621,7 +2646,14 @@ domNmi:
 ; X = fighter: C set while the boss's entrance keeps him out of sight
 bossHidden:
         .a16
-        lda     bossGone                ; (through his portal / flickering out)
+        lda     thrHid                  ; (the throne room's introduction: kept out of sight)
+        beq     :++
+        cpx     #0
+        beq     :+
+        lsr     a
+:       lsr     a
+        bcs     @yes
+:       lda     bossGone                ; (through his portal / flickering out)
         beq     :+
         lda     fChar,x
         and     #$00FF
@@ -2684,6 +2716,11 @@ bossIntro:
         cmp     #1
         beq     :+
         jmp     @no_
+:
+        lda     arena                   ; (in his Great Hall: the throne room's introduction)
+        cmp     #ARENA_THRONE
+        bne     :+
+        jmp     throneIntro
 :
         lda     bossIT
         cmp     #BI_END
@@ -3151,6 +3188,7 @@ portSpr:
         rep     #$30
         .a16
         .i16
+        jsr     thrSpr                  ; (the throne room's debris and flares)
         lda     portT
         bne     :+
         plp
@@ -3385,3 +3423,21 @@ bossLose:
         lda     #SFX_OVRUP
         jsl     playSfxL
 @r:     rts
+
+.segment "BANK3"
+; ---------------------------------------------------------------- THE THRONE OF ETERNITY
+; The Sovereign is only ever fought in his Great Hall (tools/stage_throne.py: a hidden arena,
+; not in the arena select).  From enterFightDisplay, A16.
+throneArena:
+        .a16
+        lda     gmode                   ; (the tournament)
+        bne     @r
+        lda     fChar+2
+        and     #$00FF
+        cmp     #BOSS
+        bne     @r
+        lda     #ARENA_THRONE
+        sta     arena
+@r:     rtl
+
+.include "throne.s"

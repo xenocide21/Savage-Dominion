@@ -31,7 +31,7 @@ Status: **built** (branch `character-select`). See `preview/select_screen.png` a
 ## Still open
 
 - Turntable / presentation rotation of the previews (the cut-out models only look right side-on).
-- Boss arena for the tournament's last fight, once The Sovereign and his arena exist.
+- Boss arena for the tournament's last fight: done (THE THRONE OF ETERNITY, a hidden arena; src/throne.s).
 - About 8 frames between a cursor move and the new model appearing (the Super FX frame latency).
 
 ## Original specification

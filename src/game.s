@@ -197,7 +197,15 @@ cameraFollow:
         stz     camYaw
         lda     camDist
         sta     camZ
-        lda     fX
+        lda     thrOn                   ; (the throne room's introduction: its own camera;
+        beq     @norm                   ;  outside, behind the fighter, looking up the path)
+        lda     thrYaw
+        sta     camYaw
+        beq     @hall
+        stz     camZ
+@hall:  lda     thrCX
+        bra     @st
+@norm:  lda     fX
         clc
         adc     fX+2
         cmp     #$8000

@@ -2747,10 +2747,13 @@ bounds:
         lda     roofT                   ; (the Rooftop's drop: off the edge)
         beq     :+
         rts
-:       lda     splS                    ; (BEYOND THE FOURTH WALL: off the plane, at the camera)
+:       lda     splS                    ; (BEYOND THE FOURTH WALL: off the plane, at the camera;
+        ora     thrOn                   ;  the throne room's introduction: down the hall)
         bne     :+
         stz     fZ,x
-:       lda     fX,x
+:       lda     thrExt                  ; (outside the castle: no arena walls)
+        bne     @sep
+        lda     fX,x
         bmi     @left
         cmp     #STAGE_HALF + 1
         bcc     @sep
@@ -2760,7 +2763,9 @@ bounds:
         bcs     @sep
         lda     #.loword(-STAGE_HALF)
 @wall:  sta     fX,x
-@sep:   txa
+@sep:   lda     thrOn                   ; (the throne room's introduction: they're far apart)
+        bne     @done
+        txa
         eor     #2
         tay
         lda     fX,x
@@ -4390,7 +4395,10 @@ hudCompose:
         inx
         cpx     #256
         bne     :-
-        lda     scene
+        lda     thrOn                   ; (the throne room's introduction: no HUD, the band its own)
+        beq     :+
+        jmp     @out
+:       lda     scene
         cmp     #SC_TITLE
         bne     :+
         jsr     bandCompose
