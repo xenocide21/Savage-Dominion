@@ -605,6 +605,66 @@ def rooftop():
 
 _rooftop = rooftop()
 
+# ================================================================== THE GRAVEYARD (arena theme)
+def graveyard():
+    """THE GRAVEYARD: horror-punk / deathrock.  G minor, ~160 BPM: a music box picking out the
+    tune over the rain, a bell, then a driving down-picked riff, a gang-chorus "whoa" on the
+    choir, and the lead a wavering theremin-like line (wide, slow vibrato).  A creeping
+    half-time bridge with the bell tolling, and back in at full tilt"""
+    pats = {
+        "ra": "@i:chug G1:1 G1 G1 G1 G1 G1 @i:power A#1:2 @i:chug G1:1 G1 G1 G1 @i:power F1:2 D#1:2",
+        "rb": "@i:chug G1:1 G1 G1 G1 G1 G1 @i:power A#1:2 @i:chug C2:1 C2 C2 C2 @i:power D2:4",
+        "ba": "G1:1 G1 G1 G1 G1 G1 A#1:2 G1:1 G1 G1 G1 F1:2 D#1:2",
+        "bb": "G1:1 G1 G1 G1 G1 G1 A#1:2 C2:1 C2 C2 C2 D2:4",
+    }
+    riff_g = "[ra] [rb] [ra] [rb]"
+    riff_b = "[ba] [bb] [ba] [bb]"
+    tune = ["G5:2 A#5:2 D6:4 C6:2 A#5:2 A5:4", "A#5:2 A5:2 G5:4 F#5:4 D5:4",
+            "G5:2 A#5:2 D6:4 D#6:2 D6:2 C6:4", "A#5:2 A5:2 F#5:4 G5:8"]
+    # intro (4 bars): the music box alone in the rain, a bell, a roll
+    i_d = J("@i:kit r:48", D["roll"])
+    i_b = "r:48 G1:8 D2:8"
+    i_g = "r:64"
+    i_l = J("@i:pluck", *tune)
+    i_c = J("@i:bell", "G4:16 r:16 D4:16 r:16")
+    # main (8 bars): the riff at full tilt, the music box over it
+    m_d = drums("beat", "beat", "beat", "fill", "beat2", "beat2", "beat2", "fill")
+    m_g, m_b = J(riff_g, riff_g), J(riff_b, riff_b)
+    m_l = J("@i:pluck", *tune, *tune)
+    m_c = "@i:pad G3:32 D#3:32 G3:32 D3:32"
+    # chorus (8 bars): i - VI - III - VII, the gang "whoa" on the choir, the theremin wailing
+    chord = lambda r: "@i:power %s:4 @i:chug %s:2 %s:2 @i:power %s:4 @i:chug %s:2 %s:2" % ((r,) * 6)
+    c_g = J(*[chord(r) for r in "G1 G1 D#1 D#1 A#1 A#1 F1 F1".split()])
+    c_b = eighths("G1 G1 D#1 D#1 A#1 A#1 F1 F1")
+    c_d = drums("crashk", "beat", "beat", "beat", "crashk", "beat", "beat2", "fill")
+    c_l = J("@i:lead @vib:24,20,6", "D5:8 G5:8", "F#5:4 G5:4 D#5:8", "D5:4 F5:4 A#5:8", "A5:6 G5:2 F5:8",
+            "D5:8 G5:8", "A#5:4 A5:4 G5:8", "D#5:4 F5:4 G5:4 A5:4", "G5:16")
+    c_c = "@i:choir @v:110 G3:16 A#3:16 D#3:16 G3:16 D3:16 F3:16 F3:16 A3:16"
+    # bridge (8 bars): half time, the bell tolls, the music box creeps
+    b_d = J("@i:kit", x("k:4 r:4 s:4 r:4", 6), D["roll"], D["fill"])
+    b_g = "@i:power G1:32 D#1:32 r:32 @i:power D2:16 @i:chug D2:2 D2 D2 D2 D2 D2 D2 D2"
+    b_b = "G1:32 D#1:32 C2:32 D2:32"
+    b_l = J("@i:pluck", "G5:4 r:4 D5:4 r:4", "D#5:4 r:4 C5:4 r:4", "A#4:4 r:4 G4:4 r:4", "F#4:16",
+            "G5:4 r:4 D5:4 r:4", "D#5:4 r:4 D5:4 r:4", "C5:4 r:4 A4:4 r:4", "F#4:16")
+    b_c = J("@i:bell", x("G4:4 r:12", 8))
+    # return (8 bars): double kick, the theremin an octave up over the riff
+    r_d = drums("dbl", "dbl", "dbl", "dbl2", "dbl", "dbl", "blast", "fill")
+    r_g, r_b = J(riff_g, riff_g), J(riff_b, riff_b)
+    r_l = J("@i:lead @vib:24,20,6", "D6:8 G6:8", "F#6:4 G6:4 D#6:8", "D6:4 F6:4 A#6:8", "A6:6 G6:2 F6:8",
+            "D6:8 G6:8", "A#6:4 A6:4 G6:8", "F#6:4 G6:4 A6:4 F#6:4", "G6:16")
+    r_c = "@i:choir @v:110 G3:32 D#3:32 A#3:32 D3:32"
+    ch = [
+        (J(i_d, "@loop", m_d, c_d, b_d, r_d), 0),
+        (J("@i:bass", i_b, "@loop", m_b, c_b, b_b, r_b), 0),
+        (J(i_g, "@loop", m_g, c_g, b_g, r_g), 1),
+        (J("@e:1", i_l, "@loop", m_l, c_l, b_l, r_l), 2),
+        (J("@e:1", i_c, "@loop", m_c, c_c, b_c, r_c), 3),
+    ]
+    PARTS["graveyard"] = (19, [c_d, c_b, c_g, c_l, c_c], pats, "lead")
+    return song(19, ch, pats, echo=30)
+
+_graveyard = graveyard()
+
 # ================================================================== AEGIS-09 (fighter theme)
 def aegis():
     """AEGIS-09: cold, precise machine metal.  B minor (with the flat second), ~136 BPM:
@@ -1573,6 +1633,7 @@ add("vark", _vark)
 add("lab", _lab)
 add("foundry", _foundry)
 add("rooftop", _rooftop)
+add("graveyard", _graveyard)
 add("aegis", _aegis)
 add("malachi", _malachi)
 add("sovereign", _sovereign)
@@ -1613,7 +1674,7 @@ STINGERS["final_round"] = sting(20, ["@i:orch E3:4 F3:4 r:8", "@i:power E2:4 F2:
 STINGERS["game_over"] = sting(30, ["@e:1 @i:choir @vib:6,10,20 A4:8 B4:8 F4:8 E4:16", "@i:pad A3:8 B3:8 F3:8 E3:16", "@i:power r:24 E2:16"])
 
 # ------------------------------------------------------------------ sound test names (OPTIONS)
-TITLES = {"menu": "MAIN MENU", "select": "SELECT", "pit": "THE PIT", "caldera": "THE CALDERA", "cathedral": "THE CATHEDRAL", "lab": "THE LABORATORY", "foundry": "THE FOUNDRY", "rooftop": "THE ROOFTOP", "diego": "DIEGO SANTOS", "jack": "JACK MERCER",
+TITLES = {"menu": "MAIN MENU", "select": "SELECT", "pit": "THE PIT", "caldera": "THE CALDERA", "cathedral": "THE CATHEDRAL", "lab": "THE LABORATORY", "foundry": "THE FOUNDRY", "rooftop": "THE ROOFTOP", "graveyard": "THE GRAVEYARD", "diego": "DIEGO SANTOS", "jack": "JACK MERCER",
           "vera": "VERA VOLKOVA", "luna": "LUNA REYES", "nalin": "NALIN SORAYA", "minjae": "MIN-JAE PARK", "bjorn": "BJORN HALVORSEN", "akari": "AKARI KENJI", "kato": "KATO", "vark": "VARK", "aegis": "AEGIS-09", "malachi": "MALACHI", "sovereign": "THE EMPEROR",
           "boss": "THE SOVEREIGN", "tourn_intro": "TOURNAMENT", "results": "RESULTS", "end_win": "VICTORY",
           "end_lose": "DEFEAT", "credits": "CREDITS",
@@ -1632,5 +1693,5 @@ TITLES = {"menu": "MAIN MENU", "select": "SELECT", "pit": "THE PIT", "caldera": 
 # ------------------------------------------------------------------ what plays where
 CONTEXT_SONG = {"MENU": "menu", "SELECT": "select", "TOURN_INTRO": "tourn_intro", "RESULTS": "results", "BOSS": "boss",
                 "END_WIN": "end_win", "END_LOSE": "end_lose", "CREDITS": "credits"}
-ARENA_THEME = ["pit", "caldera", "cathedral", "lab", "foundry", "rooftop"]
+ARENA_THEME = ["pit", "caldera", "cathedral", "lab", "foundry", "rooftop", "graveyard"]
 DEFAULT_MUSIC = dict(theme="pit", intro="final_round", win="perfect")

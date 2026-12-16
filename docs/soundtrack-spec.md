@@ -35,9 +35,10 @@ manager in `src/sound.s` (see `docs/audio-and-presentation.md`). Every track can
 | 26 | Malachi | 100 (half time), D phrygian | 77 s loop |
 | 27 | The Sovereign, phase I (The Emperor) | 115, D harmonic minor | about 70 s loop |
 | 28 | The Sovereign, phase III (Beyond Reality) | 170, D harmonic minor | about 45 s loop |
+| 29 | The Graveyard (arena) | 160, G minor | about 55 s loop |
 
 Stingers: intro and victory for Diego, Jack, Vera, Luna, Nalin, Min-jae, Bjorn, Akari, Kato, Vark, AEGIS-09, Malachi and The Sovereign; perfect, final round, game over.
-Still to write: the last arenas' themes (and the boss arena's). The credits run about 2 minutes, not 3; they grow as more themes are written.
+Still to write: the boss arena's theme. The Graveyard and The Sovereign's themes aren't in the credits medley, which is at its size limit. The credits run about 2 minutes, not 3; they grow as more themes are written.
 
 ## 1. Identity
 
