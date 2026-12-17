@@ -5110,8 +5110,8 @@ aiTactic:
         rts
 
 ; CPU level 0..15, the row of aiParam: the OPTIONS difficulty (diffLv 0..10, 1 to 6
-; stars by halves) plus half the tournament ladder position, rounded up (8 fights:
-; +0 .. +4); the attract demo plays at 7
+; stars by halves) through starLv, plus half the tournament ladder position, rounded up
+; (+0 .. +6); the attract demo plays at 7
 aiLevel:
         .a16
         lda     scene
@@ -5120,15 +5120,29 @@ aiLevel:
         rts
 :       lda     gmode
         beq     :+
-        lda     #3                      ; (outside the tournament: no ladder)
+        lda     #.loword(-1)            ; (outside the tournament: no ladder)
         bra     :++
 :       lda     ladder
         inc     a
         lsr     a
-:       clc
-        adc     diffLv
+:       phx                             ; + the stars' opening level (starLv)
+        pha
+        ldx     diffLv
+        lda     f:starLv,x
+        and     #$00FF
+        clc
+        adc     1,s
+        sta     1,s
+        pla
+        plx
         cmp     #AI_LEVELS
         bcc     :+
         lda     #AI_LEVELS - 1
 :       rts
+
+; the CPU level each difficulty opens the tournament on (diffLv: 1 to 6 stars in half
+; stars).  Playtested (issue 29): the scale squeezed between the old 3 stars (now 1 star:
+; still a fight) and the old 6 stars (still 6: IMPOSSIBLE stays where it was); 3 stars
+; now opens where the old 4.5 did.  The ladder adds a half step a fight on top.
+starLv: .byte   4, 5, 5, 6, 7, 7, 8, 8, 9, 9, 10
 

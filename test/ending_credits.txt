@@ -1,5 +1,6 @@
 # THE ENDING: The Sovereign's last round (P1 a round up, him at 1 HP): THE SOVEREIGN HAS FALLEN,
 # the results (~1780 on its own, or A), A: the scrolling credits, THANK YOU FOR PLAYING, the main menu
+poke 200 diffLv 0
 poke 200 bossDbg 1
 220 222 S
 280 280 S
