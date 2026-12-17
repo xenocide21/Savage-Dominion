@@ -193,7 +193,7 @@ def welcome(c, n):
 @page("Getting started")
 def start(c, n):
     flow(c, [P("What you need", H2),
-             B("The <b>snes9x</b> emulator (standalone, or the RetroArch core). Savage Dominion is a 4 MB Super FX (GSU-2) cartridge, larger than any real one: it does <b>not</b> run in Mesen, and not on original hardware or flash cartridges. See <b>Emulator compatibility</b> on the Saving page."),
+             B("The <b>snes9x</b> emulator (standalone, or the RetroArch core). Savage Dominion is a 4 MB Super FX (GSU-2) cartridge, larger than any released one: it does <b>not</b> run in Mesen. On original hardware only the FXPAK Pro flash cartridge might run it (untested). See <b>Emulator compatibility</b> on the Saving page."),
              B("The ROM file: 4 MB LoROM, with 64 KB of battery-backed Game Pak RAM for the records."),
              B("One controller, or two for the 2 Player mode."),
              P("Starting the game", H2),
@@ -278,9 +278,9 @@ def finish(c, n):
     flow(c, [P("When a knockout would <b>decide the match</b>, the loser is left <b>dizzy</b> at a sliver of health for 5 seconds, stars circling their head: <b>FINISH THEM!</b> The clock stops.", body),
              P("Get close and enter your fighter's code, one press per step, quickly. The screen darkens and the kill plays out: the victim takes part in their own death, blood pools under the body, <b>FATALITY</b>, and the winner strikes a victory pose over them.", body),
              tbl(rows, [0.7 * inch, 1.5 * inch, W - 2.2 * inch]), Sp(5),
-             P("<b>Ten Count:</b> Jack drops them to their knees and beats the face in with the brass knuckles; one last overhand caves the skull.", body),
              P("<b>The Sovereign</b> has his own, <b>Beyond the Fourth Wall</b>, and he never passes up the chance.", body),
-             P("Any normal hit just knocks the dizzy fighter out, and if nobody acts in 5 seconds they drop on their own. Arrows are relative to your opponent. In Practice mode, press SELECT to make the dummy dizzy and practise.", small)])
+             P("<b>SECOND WIND!</b> Dizzy? Mash the buttons and D-pad for about 3 seconds to break free with a sliver of health. The CPU does it too.", small),
+             P("Any normal hit knocks the dizzy fighter out; untouched for 5 seconds, they drop. Arrows are relative to your opponent. Practice: SELECT makes the dummy dizzy.", small)])
 
 @page("The roster")
 def roster(c, n):
@@ -324,13 +324,13 @@ def records(c, n):
     flow(c, [P("Saving", H2),
              P("This is an arcade game: the only things saved are the <b>records</b> (the leaderboard and each fighter's record), written once each time you win the tournament, in the cartridge's battery-backed RAM with a version number and a checksum. The difficulty is saved too; the volumes are not. If the records are ever damaged, they start over empty.", body),
              P("Emulator compatibility", H2),
-             P("Real Super FX cartridges top out at 2 MB, and Savage Dominion is 4 MB: the fighters' animations are kept at full rate rather than cut to fit. Play it in <b>snes9x</b> (standalone or the RetroArch core); on a multi-emulator front end, make snes9x this game's default.", body),
+             P("No Super FX game was ever released above 2 MB, and Savage Dominion is 4 MB: the animations are kept at full rate. Play it in <b>snes9x</b> (standalone or the RetroArch core); on a multi-emulator front end, make snes9x this game's default.", body),
              B("<b>snes9x:</b> supported; every build is tested in it."),
              B("<b>Mesen / Mesen2:</b> does not run (it maps only 2 MB of a Super FX cartridge, as the hardware does)."),
-             B("<b>bsnes / ares / higan:</b> untested."),
-             B("<b>Original hardware and flash cartridges:</b> not supported."),
+             B("<b>bsnes / ares / higan:</b> untested. <b>Black screen at start</b> means the emulator can't map 4 MB: use snes9x."),
+             B("<b>FXPAK Pro (formerly SD2SNES):</b> untested; the only flash cart that might run it."),
+             B("<b>Super EverDrive and other flash carts:</b> no Super FX support, so it won't run."),
              P("Troubleshooting", H2),
-             B("<b>Black screen at start:</b> the emulator can't map a 4 MB Super FX cartridge. Use snes9x."),
              B("<b>No records after reopening the emulator:</b> make sure your emulator saves cartridge (battery) RAM."),
              B("<b>Slow or stuttering:</b> the fighters are drawn at about 18-20 frames per second on accurate emulation, with full 60 Hz game logic; that is normal."),
              B("<b>No music:</b> check the volume in OPTIONS (it resets to default every time)."),

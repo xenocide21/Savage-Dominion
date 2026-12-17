@@ -11,7 +11,7 @@
 - Concept and direction by Xenocide21. Code, art, sound and documents written with
   [Claude](https://claude.ai) (Claude Opus 5.5 and Claude Haiku 5.5), AI models made by Anthropic;
   the detailed prompts and design documents drafted with ChatGPT (GPT-6) by OpenAI.
-- **Runs in snes9x.** A 4 MB Super FX cartridge, larger than any real one: see
+- **Runs in snes9x.** A 4 MB Super FX cartridge, larger than any released one: see
   [Emulator compatibility](#emulator-compatibility).
 - MIT License (see [LICENSE](LICENSE)). Not affiliated with or endorsed by Nintendo.
 - Build it with `./build.sh` (needs cc65 and Python 3 with Pillow) → `savage_dominion.sfc`.
@@ -24,15 +24,19 @@
 
 ### Emulator compatibility
 
-Real Super FX cartridges top out at 2 MB of ROM, and Savage Dominion is 4 MB: the fighters' animations are
-kept at full rate rather than cut to fit. That is a deliberate choice, and it decides where the game runs:
+No Super FX game was ever released above 2 MB, and Savage Dominion is 4 MB: the fighters' animations are kept
+at full rate rather than cut to fit. The chip's own design allows more ROM (up to 8 MB, of which only the first
+2 MB is shared with the Super FX), and the game keeps to that: everything the Super FX reads is in the first
+2 MB, and the upper 2 MB is fighter data read by the SNES CPU alone. Whether a setup maps that upper half
+decides where the game runs:
 
 | Emulator | Status |
 | --- | --- |
 | **snes9x** (standalone or the RetroArch core) | **Supported.** Every build is developed and tested here. |
 | **Mesen / Mesen2** | **Does not run.** It maps only the first 2 MB of a Super FX cartridge (as the real hardware does), so the game can't start. |
 | bsnes / ares / higan | Untested. |
-| Original hardware, flash cartridges | **Not supported:** no Super FX cartridge or flash cart maps 4 MB for the chip. |
+| **FXPAK Pro** (formerly SD2SNES) on original hardware | **Untested, the one to try.** It runs the Super FX itself and loads ROMs well past 4 MB, but it isn't known whether its Super FX mode maps the upper 2 MB for the CPU or only mirrors the first 2 MB. Reports welcome. |
+| Super EverDrive (X5, X6) and other flash carts | **Does not run:** they have no Super FX support. |
 
 On a multi-emulator front end, set **snes9x** as this game's default emulator.
 
@@ -381,6 +385,12 @@ When a K.O. would decide the match, the loser is left **dizzy** at a sliver of h
 ("FINISH THEM!"). Get close and enter your fighter's code, one press per step, quickly. The victim takes part
 in their own death on screen, blood pools under the body, and the winner strikes a victory pose. Any ordinary
 hit just knocks them out.
+
+**SECOND WIND.** The dizzy fighter isn't done yet: mash any buttons and the D-pad to shake it off. About
+3 seconds of steady mashing (24 presses, `REC_NEED` in `src/inter.s`) breaks them free with a sliver of
+health (5%) and the round goes on, so a winner who fumbles the code can still lose. The CPU mashes too, by
+its level: barely at 1 star, nearly always in time at IMPOSSIBLE and in the late tournament. The practice
+dummy never gets up. If nobody acts at all, the dizzy fighter drops when the 5 seconds run out.
 
 | Fighter | Fatality | Code | What happens |
 |---|---|---|---|
