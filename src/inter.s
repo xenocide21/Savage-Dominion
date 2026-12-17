@@ -72,7 +72,15 @@ musicStopL:     jsr     musicStop
                 rtl
 saveRecordsL:   jsr     saveRecords
                 rtl
-championL:      jsr     champion
+enterMenuL:     jsr     enterMenuDisplay
+                rtl
+menuLookL:      jsr     menuLook
+                rtl
+scrLogoL:       jsr     scrLogo
+                rtl
+fadeSetL:       jsr     fadeSet
+                rtl
+scrClearL:      jsr     scrClear
                 rtl
 toMenuL:        stz     mSel
                 jsr     toMenu
@@ -796,7 +804,8 @@ fracHit:
 ; dizzy) is on the floor - whatever left them up in the air (a tear, a grapple cut short)
 floatGuard:
         .a16
-        lda     thrOn                   ; (the throne room's introduction: up on the platform)
+        lda     thrOn                   ; (the throne room's introduction: up on the platform;
+        ora     selDisp                 ;  the select screen: lifted onto their panels' discs)
         bne     @r
         lda     fY,x
         beq     @r
@@ -1617,6 +1626,7 @@ statRound:
         cmp     #HPMAX
         bne     @r
         inc     isPerf
+        inc     tPerf
 @r:     rtl
 
 ; ---------------------------------------------------------------- entry
@@ -1625,6 +1635,9 @@ interEnter:
         .a16
         stz     bossIT                  ; (the next fight with the boss: his entrance again)
         stz     thrS
+        stz     splHid                  ; (his Fatality's thrown body: back on its panel)
+        stz     fHid
+        stz     fHid+2
         lda     thrSeen                 ; (the introduction seen: kept in battery RAM)
         beq     :+
         cmp     #2
@@ -1642,13 +1655,16 @@ interEnter:
         bcs     @won
         lda     #IM_LOST
         sta     interMode
+        inc     tLoss
         bra     @show
 @won:   inc     ladder
         lda     ladder
         cmp     #LADDER_LEN + 1         ; (after the last of the ladder: the Sovereign)
         bcc     :+
-        jsl     championL               ; the last one: the records
-        rtl
+        lda     #IM_CHAMP               ; the last one: the champion (ending.s)
+        sta     interMode
+        stz     chPh
+        bra     @show
 :       lda     #IM_WON
         sta     interMode
         jsl     oppCharL
@@ -1681,32 +1697,44 @@ interEnter:
         MA16
         jsl     newRoundL
         jsl     enterSelL               ; (its hook loads the intermission's art: interVram)
-        jsl     selPlaceL
+        lda     interMode               ; the champion: the result kept (battery RAM: the GSU
+        cmp     #IM_CHAMP               ;  is idle after the display switch)
+        bne     :+
+        jsr     recAdd
+        lda     #1                      ; (and the Sovereign's panel is the results')
+        sta     selHide+2
+:       jsl     selPlaceL
         ldx     #0                      ; the winner celebrates, the other waits
         lda     #AN_WIN
         ldy     interMode
-        cpy     #IM_WON
-        beq     :+
+        cpy     #IM_LOST
+        bne     :+
         lda     #AN_IDLE
 :       jsl     setAnimL
         ldx     #2
         lda     #AN_IDLE
         ldy     interMode
-        cpy     #IM_WON
-        beq     :+
+        cpy     #IM_LOST
+        bne     :+
         lda     #AN_WIN
 :       jsl     setAnimL
-        lda     #CTX_SELECT
-        jsl     audioContextL
+        jsr     interMusic
         stz     iT
         stz     iSel
         lda     #INT_SECS * 60
-        sta     iCount
+        ldy     interMode
+        cpy     #IM_CHAMP
+        bne     :+
+        lda     #0                      ; (the champion: no countdown)
+:       sta     iCount
         lda     ladder                  ; the marker: beside the opponent just beaten,
         ldy     interMode               ; then up to the next
         cpy     #IM_WON
         bne     :+
         dec     a
+:       cpy     #IM_CHAMP
+        bne     :+
+        lda     #LADDER_LEN             ; (the champion: on the Sovereign's own cell)
 :       jsr     cellY
         sta     iY
         jsl     selPulseL
@@ -1934,7 +1962,11 @@ interSprites:
 interTick:
         .a16
         inc     iT
-        lda     interMode               ; won: the marker climbs first
+        lda     interMode
+        cmp     #IM_CHAMP
+        bne     :+
+        jmp     champTick
+:        lda     interMode               ; won: the marker climbs first
         cmp     #IM_WON
         bne     @count
         lda     iT
@@ -2011,7 +2043,11 @@ interTick:
         jsl     playSfxL
         lda     iSel
         bne     @quit
-@go:    stz     interMode               ; FIGHT! (a random arena, as from the select screen)
+@go:    lda     interMode               ; FIGHT! (a random arena, as from the select screen)
+        cmp     #IM_LOST
+        bne     :+
+        inc     tCont                   ; (a retry: counted against the tournament)
+:       stz     interMode
         stz     selPhase
         stz     selDone
         stz     selDone+2
@@ -2171,7 +2207,11 @@ interDraw:
         inx
         cpx     #32 * 28 * 2
         bne     :-
-        ; title
+        lda     interMode
+        cmp     #IM_CHAMP
+        bne     :+
+        jmp     champDraw               ; (the champion's screen: ending.s)
+:       ; title
         lda     #ATT_G
         sta     scrAttr
         lda     interMode
@@ -2188,7 +2228,11 @@ interDraw:
         bra     @names
 :       ldx     #.loword(itDefeat)
         lda     #1 * 32 + 12
-        jsr     iStr
+        jsr     isFinal
+        bne     :+
+        ldx     #.loword(itUnbroken)    ; (the Sovereign: THE DOMINION REMAINS UNBROKEN)
+        lda     #1 * 32 + 2
+:       jsr     iStr
 @names: lda     #ATT_R                  ; the panels' name plates
         sta     scrAttr
         ldy     fChar
@@ -2248,7 +2292,11 @@ interDraw:
         ldy     #20
         jsr     iStat
         ; the right panel: who's next (or who won), the stage
-        lda     #ATT_W
+        jsr     isFinal                 ; (lost to the Sovereign: the tournament so far)
+        bne     :+
+        jsr     tourStats
+        brl     @cnt
+:       lda     #ATT_W
         sta     scrAttr
         ldx     #.loword(itNext)
         lda     interMode
@@ -2264,17 +2312,27 @@ interDraw:
         jsr     iName
         lda     #ATT_W
         sta     scrAttr
-        ldx     #.loword(itStage)       ; "STAGE n/N"
+        lda     fChar+2                 ; (the Sovereign: the final stage)
+        and     #$00FF
+        cmp     #NFIGHTER - 1
+        bne     :+
+        ldx     #.loword(itFinal)
+        lda     #19 * 32 + 20
+        jsr     iStr
+        bra     @stg
+:       ldx     #.loword(itStage)       ; "STAGE n/N"
         lda     #19 * 32 + 20
         jsr     iStr
         lda     ladder
-        clc
-        adc     #'1' - 32
-        ora     scrAttr
-        sta     f:scrBuf + (19 * 32 + 26) * 2
-        lda     #LADDER_LEN + '0' - 32
-        ora     scrAttr
-        sta     f:scrBuf + (19 * 32 + 28) * 2
+        inc     a
+        jsl     numStrL
+        lda     #19 * 32 + 26
+        jsr     iNumR
+        lda     #LADDER_LEN
+        jsl     numStrL
+        lda     #19 * 32 + 29
+        jsr     iNumR
+@stg:
         lda     isPerf
         beq     :+
         lda     #ATT_G
@@ -2363,6 +2421,7 @@ itDefeat:  .byte "DEFEATED", 0
 itNext:    .byte "NEXT FIGHTER", 0
 itBeat:    .byte "DEFEATED BY", 0
 itStage:   .byte "STAGE  /", 0
+itFinal:   .byte "FINAL STAGE", 0
 itPerf:    .byte "PERFECT!", 0
 itNextIn:  .byte "FIGHT IN", 0
 itCont:    .byte "CONTINUE?", 0
@@ -3441,3 +3500,4 @@ throneArena:
 @r:     rtl
 
 .include "throne.s"
+.include "ending.s"

@@ -13,6 +13,7 @@ SC_MENU    = 4
 SC_OPTIONS = 5
 SC_RECORDS = 6
 SC_MOVES   = 7
+SC_CREDITS = 8
 ML_ICON_T0 = 2          ; OBJ tile of the first move list icon (tools/menu_art.py ICON_T0)
 
 GM_TOURN = 0
@@ -39,9 +40,15 @@ dispOff:
         sta     INIDISP
         lda     #$01
         sta     NMITIMEN                ; joypad only
-:       lda     GSU_SFR
+        phy                             ; the GSU's last job: let it finish, but never wait
+        ldy     #0                      ; forever (a runaway job is stopped: its picture is
+:       lda     GSU_SFR                 ;  being thrown away with the display anyway)
         and     #$20
+        beq     :+
+        dey
         bne     :-
+        stz     GSU_SFR
+:       ply
         lda     #SCMR_CPU
         sta     GSU_SCMR
         stz     upState
@@ -218,6 +225,29 @@ menuNmi:
         stx     DAS0L
         lda     #$01
         sta     MDMAEN
+:       lda     crOn                    ; the end credits: a new line into the map, the scroll
+        beq     :+
+        lda     crRowF
+        beq     :++
+        stz     crRowF
+        lda     #$80
+        sta     VMAIN
+        ldx     crRowA
+        stx     VMADDL
+        ldx     #$1801
+        stx     DMAP0
+        ldx     #crRow
+        stx     A1T0L
+        lda     #$80
+        sta     A1B0
+        ldx     #64
+        stx     DAS0L
+        lda     #$01
+        sta     MDMAEN
+:       lda     crVofs
+        sta     BG3VOFS
+        lda     crVofs+1
+        sta     BG3VOFS
 :       lda     bright
         sta     INIDISP
         rts
@@ -848,54 +878,6 @@ saveRecords:
 :       sta     f:$700000 + REC_ADDR + 38
         rts
 
-; tournament won: insert (tTime, tCombos, fChar) by time -> recNew = slot (or $FF)
-addRecord:
-        .a16
-        lda     #$FF
-        sta     recNew
-        ldx     #0
-        ldy     #0
-@f:     lda     tTime
-        cmp     recs,x
-        bcc     @ins
-        txa
-        clc
-        adc     #6
-        tax
-        iny
-        cpx     #30
-        bne     @f
-        rts
-@ins:   sty     recNew
-        ; shift slots down from the end
-        stx     tmp0
-        ldx     #24
-:       cpx     tmp0
-        beq     :+
-        lda     recs-6,x
-        sta     recs,x
-        lda     recs-4,x
-        sta     recs+2,x
-        lda     recs-2,x
-        sta     recs+4,x
-        txa
-        sec
-        sbc     #6
-        tax
-        bra     :-
-:       lda     tTime
-        sta     recs,x
-        lda     tCombos
-        sta     recs+2,x
-        lda     fChar
-        and     #$00FF
-        sta     tmp0
-        lda     diffLv                  ; (the difficulty it was won on, in the pad byte)
-        xba
-        ora     tmp0
-        sta     recs+4,x
-        rts
-
 ; =============================================================================
 ; scenes
 ; =============================================================================
@@ -911,7 +893,10 @@ menuSceneTick:
         lda     @tab,x
         sta     tmp6
         jmp     (tmp6)
-@tab:   .word   .loword(splashTick), .loword(mainTick), .loword(optTick), .loword(recTick), .loword(movesTick)
+@tab:   .word   .loword(splashTick), .loword(mainTick), .loword(optTick), .loword(recTick), .loword(movesTick), .loword(crTickB)
+
+crTickB: jsl     crTick                  ; (the end credits: ending.s)
+        rts
 
 ; any of these pressed on either pad (newly)
 anyPress:
@@ -1259,6 +1244,7 @@ goVs:   .a16
 goSel:  sta     gmode
         stz     tTime
         stz     tCombos
+        jsl     tReset                  ; (the tournament's totals: ending.s)
         lda     #DEF_P1                 ; the cursors open on JACK and NALIN
         sta     fChar
         lda     #DEF_P2
@@ -1556,129 +1542,16 @@ sndTestTick:
 @r:     rts
 
 ; ---------------------------------------------------------------- records
+; (the leaderboard and the fighters' records: drawn by recDraw, ending.s; L / R: the page)
 toRecords:
         .a16
         lda     #SC_RECORDS
         sta     scene
         jsr     enterMenuDisplay
         jsr     menuLook
-        jsr     scrClear
-        lda     #1
-        jsr     scrLogo
-        lda     #$2000 | (3 << 10)
-        sta     scrAttr
-        ldy     #.loword(txtRecT)
-        lda     #7
-        jsr     scrCenter
-        lda     #$2000
-        sta     scrAttr
-        ldy     #.loword(txtRecH)
-        lda     #9 * 32 + 3
-        jsr     scrStr
-        ldx     #0
-        stz     tmp7                    ; slot
-@r:     phx
-        lda     #$2000
-        ldy     tmp7
-        cpy     recNew
-        bne     :+
-        lda     #$2000 | (3 << 10)
-:       sta     scrAttr
-        lda     tmp7
-        asl     a
-        clc
-        adc     #11
-        asl     a
-        asl     a
-        asl     a
-        asl     a
-        asl     a
-        sta     tmp6                    ; row base
-        ; rank
-        lda     tmp7
-        clc
-        adc     #'1'
-        sta     nameBuf
-        lda     tmp6
-        clc
-        adc     #4
-        ldy     #.loword(nameBuf)
-        jsr     scrStr
-        plx
-        phx
-        lda     recs,x
-        cmp     #$FFFF
-        bne     :+
-        ldy     #.loword(txtNoRec)
-        lda     tmp6
-        clc
-        adc     #8
-        jsr     scrStr
-        bra     @nx
-:       jsr     timeStr
-        ldy     #.loword(numBuf)
-        lda     tmp6
-        clc
-        adc     #8
-        jsr     scrStr
-        plx
-        phx
-        lda     recs+2,x
-        jsr     numStr
-        ldy     #.loword(numBuf)
-        lda     tmp6
-        clc
-        adc     #16
-        jsr     scrStr
-        plx
-        phx
-        lda     recs+4,x
-        and     #$00FF
-        sta     tmp0
-        asl     a
-        asl     a
-        asl     a
-        sec
-        sbc     tmp0
-        clc
-        adc     #.loword(fighterNames)
-        tay
-        MA8
-        ldx     #0
-:       lda     a:0,y
-        sta     nameBuf,x
-        iny
-        inx
-        cpx     #7
-        bne     :-
-        stz     nameBuf,x
-        MA16
-        lda     tmp6
-        clc
-        adc     #23
-        ldy     #.loword(nameBuf)
-        jsr     scrStr
-@nx:    plx
-        txa
-        clc
-        adc     #6
-        tax
-        inc     tmp7
-        cpx     #30
-        beq     :+
-        jmp     @r
-:       lda     #$2000
-        sta     scrAttr
-        lda     recNew
-        cmp     #$FF
-        beq     :+
-        ldy     #.loword(txtNewRec)
-        lda     #22
-        jsr     scrCenter
-:       ldy     #.loword(txtBackHelp)
-        lda     #26
-        jsr     scrCenter
+        stz     recPg
         stz     mT
+        jsl     recDraw
         rts
 
 recTick:
@@ -1687,6 +1560,16 @@ recTick:
         cmp     #20
         bcc     :+
         lda     padP
+        and     #(PAD_L | PAD_R | PAD_LEFT | PAD_RIGHT)
+        beq     @x
+        lda     recPg
+        eor     #1
+        sta     recPg
+        lda     #SFX_SELECT
+        jsr     playSfx
+        jsl     recDraw
+        rts
+@x:     lda     padP
         and     #(PAD_A | PAD_B | PAD_START)
         beq     :+
         lda     #$FF

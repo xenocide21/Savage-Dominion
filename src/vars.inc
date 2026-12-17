@@ -408,6 +408,29 @@ musLv:  .res 2
 sfxLv:  .res 2
 recs:   .res 32
 recNew: .res 2
+recPg:  .res 2          ; the records screen's page: 0 leaderboard, 1 the fighters
+tLoss:  .res 2          ; this tournament: matches lost
+tPerf:  .res 2          ; ... perfect rounds
+tFatal: .res 2          ; ... Fatalities
+tCont:  .res 2          ; ... continues (RETRY after a defeat)
+tDone:  .res 2          ; ... its completion recorded (never twice)
+tScore: .res 2          ; ... its score (on completion)
+chPh:   .res 2          ; the champion's screen: 0 the victory, 1 the results
+crOn:   .res 2          ; the end credits: scrolling (the menu NMI takes crVofs / crRow)
+crVofs: .res 2          ; BG3 v-scroll
+crRowF: .res 2          ; a line ready in crRow for VRAM crRowA
+crRowA: .res 2
+crRow:  .res 64
+crY:    .res 2          ; pixels scrolled
+crPh:   .res 2          ; 0 scrolling, 1 the last words, 2 THANK YOU FOR PLAYING
+crT:    .res 2
+crSrc:  .res 2          ; the next credits line
+eI:     .res 2          ; (ending.s: loop and layout scratch)
+eJ:     .res 2
+eK:     .res 2
+eL:     .res 2
+chRank: .res 2
+rec2:   .res 128        ; the leaderboard and fighters' records (battery RAM block 2)
 tTime:  .res 2
 tCombos: .res 2
 mlChar: .res 2

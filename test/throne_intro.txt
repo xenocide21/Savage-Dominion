@@ -1,4 +1,4 @@
-# THE THRONE OF ETERNITY: select-screen SELECT (bossDbg) opens the tournament on The Sovereign; the full introduction runs to ~3000, FIGHT! at ~3030
+# THE THRONE OF ETERNITY: the bossDbg poke opens the tournament on The Sovereign; the full introduction runs to ~3000, FIGHT! at ~3030
 poke 200 bossDbg 1
 # MALACHI's Fatality (THE EXECUTION) vs Jack: P1 picks MALACHI at the tournament select, then
 # versus mode with P1 a round up and P2 at 3 HP; a Short Chain Strike decides it, then D <- D Y
