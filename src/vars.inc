@@ -129,6 +129,7 @@ fWins:  .res 4
 fVin:   .res 4
 fVinP:  .res 4
 fVinO:  .res 4
+fRecov: .res 4          ; dizzy at FINISH THEM: mashes toward breaking free
 fBuf:   .res 4
 fBufT:  .res 4
 fSideD: .res 4
