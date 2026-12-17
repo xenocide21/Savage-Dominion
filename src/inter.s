@@ -234,6 +234,65 @@ dmgScale:
 :       sta     tmp0
 @mr:    rts
 
+; ---------------------------------------------------------------- the way back from FINISH THEM
+; X = the dizzy fighter, every tick: a human mashes (a tick with any new press, button or
+; direction, counts), the CPU mashes by its level (aiLv * 3 / 256 a tick: barely at 1 star,
+; nearly always in time at IMPOSSIBLE; the practice dummy never).  REC_NEED of them before
+; the dizzy runs out and they break free: a sliver of health, the round goes on.  C set then.
+REC_NEED = 24           ; about 3 seconds of honest mashing (the dizzy lasts 5)
+REC_HP   = HPMAX * 5 / 100
+dizzyMash:
+        .a16
+        cpx     #0
+        beq     @human
+        lda     p2Human
+        bne     @human
+        lda     gmode
+        cmp     #GM_PRACT
+        beq     @no                     ; (the practice dummy stays down)
+        jsl     rngStepL
+        lda     rng
+        and     #$00FF
+        sta     tmp0
+        lda     aiLv
+        asl     a
+        adc     aiLv
+        cmp     tmp0
+        bcc     @no
+        beq     @no
+        bra     @count
+@human: lda     fVinP,x
+        beq     @no
+@count: inc     fRecov,x
+        lda     fRecov,x
+        cmp     #REC_NEED
+        bcs     @free
+@no:    clc
+        rtl
+@free:  stz     fRecov,x                ; SECOND WIND!
+        lda     #REC_HP
+        sta     fHP,x
+        stz     fState,x
+        stz     fTimer,x
+        stz     fBufT,x
+        stz     finPhase
+        lda     #AN_IDLE
+        jsl     setAnimL
+        lda     #8
+        sta     fFlash,x
+        lda     #12
+        sta     shakeT
+        lda     #1
+        sta     hudChg
+        lda     #SFX_BREAKER
+        jsl     playSfxL
+        phx
+        ldy     #.loword(txtFree)
+        jsl     setMsgL
+        plx
+        sec
+        rtl
+
 ; X = attacker, Y = defender: C set when the defender is in a Shadow Step's slip (a dash
 ; with its timer still above their evadeTab: the first part of it only)
 evadeCheck:

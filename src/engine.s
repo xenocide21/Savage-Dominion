@@ -1461,6 +1461,7 @@ tryDizzy:
         stz     fPush,x
         stz     fCrouch,x
         stz     fGuard,x
+        stz     fRecov,x                ; (the way back: mashed, from nothing)
         lda     #AN_DIZZY
         jsr     setAnim
         lda     #14
@@ -1480,7 +1481,10 @@ tryDizzy:
 
 stDizzy:
         .a16
-        dec     fTimer,x
+        jsl     dizzyMash               ; mashing out of it (inter.s): C set, back in the fight
+        bcc     :+
+        rts
+:       dec     fTimer,x
         bne     :+
         stz     fHP,x                   ; nobody finished them: they drop
         ldy     #0
@@ -4408,6 +4412,7 @@ txtBerserk: .byte "BERSERK!", 0
 txtPunish: .byte "PUNISH!", 0
 txtFin:   .byte "FATALITY", 0
 txtFinish: .byte "FINISH THEM!", 0
+txtFree:   .byte "SECOND WIND!", 0
 txtOver:  .byte "DEFEATED", 0
 txtChamp: .byte "CHAMPION!", 0
 txtTitle: .byte "SAVAGE DOMINION", 0
