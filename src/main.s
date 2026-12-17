@@ -56,6 +56,7 @@ reset:
         jsr     gsuInit
         rep     #$20
         jsr     loadRecords
+        jsl     recLoad                 ; (the leaderboard: ending.s)
         sep     #$20
         jsr     setupHdma
         jsr     gameInit

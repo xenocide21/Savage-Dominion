@@ -94,6 +94,20 @@ enterSelectDisplay:
         stz     dispMode                ; (the fight display's NMI and render loop)
         lda     #1
         sta     selDisp
+        ldx     #0                      ; no sprites left over from the fight (#32): every
+:       lda     #224 << 8               ;  one parked below the screen, the high table clear
+        sta     oamBuf,x
+        inx
+        inx
+        inx
+        inx
+        cpx     #512
+        bne     :-
+:       stz     oamBuf,x
+        inx
+        inx
+        cpx     #544
+        bne     :-
         jsr     scrClear
         lda     selPhase
         cmp     #2
@@ -320,15 +334,7 @@ selInput:
         jmp     selDraw
 @r:     rts
 @browse:
-        lda     tmp4                    ; (playtest: SELECT - the tournament opens on the boss)
-        and     #PAD_SEL
-        beq     :+
-        lda     bossDbg
-        eor     #1
-        sta     bossDbg
-        lda     #SFX_CONFIRM
-        jmp     playSfx
-:       lda     tmp4
+        lda     tmp4
         and     #PAD_B
         beq     @dir
         cpx     #0

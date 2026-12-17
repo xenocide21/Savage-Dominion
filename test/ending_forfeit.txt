@@ -1,0 +1,18 @@
+# THE FINAL DEFEAT, then FORFEIT: back to the main menu (~2200), nothing recorded
+poke 200 bossDbg 1
+220 222 S
+280 280 S
+320 320 S
+340 342 D
+350 352 R
+358 360 R
+364 366 R
+370 372 R
+376 378 R
+382 384 a
+poke 300 thrS 14
+poke 390 ladder 12
+poke 700 fWins+2 1
+poke 700 fHP 1
+2100 2102 D
+2130 2132 a

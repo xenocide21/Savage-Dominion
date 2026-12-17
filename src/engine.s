@@ -87,6 +87,8 @@ MR_LVL  = 3
 MR_DMG  = 4
 MR_REACT = 5
 KD_ENDER = 4            ; an ender knocks down from this combo hit on (opener + a double first)
+COMBO_CAP = 12          ; the hit that knocks down whatever it is (a combo can go no longer)
+COMBO_DECAY = 2         ; stagger lost per combo hit past the fourth
 KD_LAUNCH = 4           ; a launcher launches from this combo hit on
 MR_ADV  = 7
 MR_AIR  = 6             ; 1 = air attack
@@ -1544,6 +1546,7 @@ startFinisher:
         stz     fVY,x
         lda     #ST_FINISH
         sta     fState,x
+        jsl     statFatal               ; (the tournament's count: ending.s)
         txa
         eor     #2
         tay
@@ -2265,12 +2268,29 @@ stHit:
 stBlock:
         .a16
         dec     fTimer,x
-        bne     :+
+        bne     @r
         lda     fHP,x
         beq     @ko                     ; the combo that emptied the bar is over
         stz     fState,x
-:       rts
+        jmp     guardNow
+@r:     rts
 @ko:    jmp     toDown
+
+; X = fighter, back in neutral this tick: a guard held through a stagger or a get-up is up
+; at once (a blow landing before the neutral state has run is blocked, not a free reset)
+guardNow:
+        .a16
+        stz     fCrouch,x
+        lda     fVin,x
+        and     #PAD_DOWN
+        beq     :+
+        inc     fCrouch,x
+:       lda     fVin,x
+        and     #(BACK | PAD_R)
+        beq     :+
+        lda     #1
+        sta     fGuard,x
+:       rts
 
 stFall:
         .a16
@@ -2569,6 +2589,7 @@ stGetup:
         lda     fAnimEnd,x
         beq     :+
         stz     fState,x
+        jsr     guardNow
         lda     gmode
         cmp     #GM_PRACT
         bne     :+
@@ -3457,6 +3478,12 @@ resolveHit:
         stz     tmp1
 @rdone: lda     fCombo,x
         sta     tmp4
+        cmp     #COMBO_CAP              ; a string this long: its last blow knocks them down
+        bcc     :+                      ; (the combo is over; they get up and play again)
+        lda     tmp1
+        bne     :+
+        inc     tmp1
+:
         lda     fLevel,x
         sta     tmp2
         phx
@@ -3537,10 +3564,12 @@ resolveHit:
 :
         lda     tmp1
         cmp     #1
-        beq     @knock
-        cmp     #2
-        beq     @launch
-        ; stagger: long enough to link the next hit; little push inside a combo
+        bne     :+
+        brl     @knock
+:       cmp     #2
+        bne     :+
+        brl     @launch
+:       ; stagger: long enough to link the next hit; little push inside a combo
         lda     #ST_HIT
         sta     fState,x
         lda     tmp6
@@ -3563,6 +3592,23 @@ resolveHit:
         sec
         adc     tmp3
         sta     tmp3
+        ; and the longer the combo, the shorter each stagger (COMBO_DECAY a hit past the
+        ; fourth): mashed strings fall apart, timed ones still run long before the cap
+        lda     tmp4
+        sec
+        sbc     #4
+        bcc     @stg
+        beq     @stg
+        tay
+        lda     tmp3
+:       sec
+        sbc     #COMBO_DECAY
+        dey
+        bne     :-
+        cmp     #6
+        bpl     :+
+        lda     #6
+:       sta     tmp3
 @stg:   lda     tmp3
         sta     fTimer,x
         lda     #300
@@ -3939,14 +3985,6 @@ phMatch:
         jmp     toSelect                ; versus: back to the select screen
 :       jsl     interEnter              ; tournament: the intermission (or the records)
         rts
-
-; tournament cleared: record time + combos, show the table
-champion:
-        .a16
-        jsr     enterMenuDisplay        ; (GSU idle: the save RAM is ours)
-        jsr     addRecord
-        jsr     saveRecords
-        jmp     toRecords
 
 ; ---------------------------------------------------------------- pause menu
 ; items: RESUME, MOVE LIST (not in 2 player), FORFEIT / EXIT
