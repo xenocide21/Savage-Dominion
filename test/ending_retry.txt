@@ -1,5 +1,6 @@
 # THE FINAL DEFEAT, then RETRY and the win: THE DOMINION REMAINS UNBROKEN (~1800), RETRY (A), START
 # skips the throne's introduction, the champion's screen with 1 loss / 1 continue (~3450)
+poke 200 diffLv 0
 poke 200 bossDbg 1
 220 222 S
 280 280 S

@@ -1,4 +1,5 @@
 # THE FINAL DEFEAT, then FORFEIT: back to the main menu (~2200), nothing recorded
+poke 200 diffLv 0
 poke 200 bossDbg 1
 220 222 S
 280 280 S

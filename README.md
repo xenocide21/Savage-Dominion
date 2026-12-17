@@ -9,30 +9,48 @@
 - **In development.** All twelve fighters are finished (Jack Mercer, Vera Volkova, Luna Reyes, Nalin Soraya, Min-jae Park, Diego Santos, Bjorn Halvorsen, Akari Kenji, Kato, Vark, AEGIS-09 and Malachi), and the final boss, **The Sovereign**, is built: model, move set, three phases, Fatality, entrance, victory and defeat. Seven arenas, **The Pit**, **The Caldera**, **The Cathedral**, **The Laboratory**, **The Foundry**, **The Rooftop** and **The Graveyard**, plus The Sovereign's own, **The Throne of Eternity**, with its introduction.
 - **Mature content:** every hit draws blood, and matches end in on-screen Fatalities.
 - Concept and direction by Xenocide21. Code, art, sound and documents written with
-  [Claude](https://claude.ai), an AI model made by Anthropic.
+  [Claude](https://claude.ai) (Claude Opus 5.5 and Claude Haiku 5.5), AI models made by Anthropic;
+  the detailed prompts and design documents drafted with ChatGPT (GPT-6) by OpenAI.
+- **Runs in snes9x.** A 4 MB Super FX cartridge, larger than any real one: see
+  [Emulator compatibility](#emulator-compatibility).
 - MIT License (see [LICENSE](LICENSE)). Not affiliated with or endorsed by Nintendo.
 - Build it with `./build.sh` (needs cc65 and Python 3 with Pillow) → `savage_dominion.sfc`.
 - Move lists: [MOVELIST.md](MOVELIST.md). Known issues and plans: [TODO.md](TODO.md).
 
 ## Playing
 
-`savage_dominion.sfc` is a 4 MB Super FX (GSU-2) cartridge: LoROM, 64 KB Game Pak RAM with battery. The upper 2 MB
-(fighter animation data only) is read by the 65816 through banks $C0-$FF; the Super FX only reads the first 2 MB.
-Use an emulator with Super FX support (snes9x, bsnes / ares, Mesen-S, or RetroArch cores based on those).
+`savage_dominion.sfc` is a 4 MB Super FX (GSU-2) cartridge: LoROM, 64 KB Game Pak RAM with battery. Play it in
+**snes9x** (or a RetroArch core based on it); see [Emulator compatibility](#emulator-compatibility) below.
+
+### Emulator compatibility
+
+Real Super FX cartridges top out at 2 MB of ROM, and Savage Dominion is 4 MB: the fighters' animations are
+kept at full rate rather than cut to fit. That is a deliberate choice, and it decides where the game runs:
+
+| Emulator | Status |
+| --- | --- |
+| **snes9x** (standalone or the RetroArch core) | **Supported.** Every build is developed and tested here. |
+| **Mesen / Mesen2** | **Does not run.** It maps only the first 2 MB of a Super FX cartridge (as the real hardware does), so the game can't start. |
+| bsnes / ares / higan | Untested. |
+| Original hardware, flash cartridges | **Not supported:** no Super FX cartridge or flash cart maps 4 MB for the chip. |
+
+On a multi-emulator front end, set **snes9x** as this game's default emulator.
 
 **Title.** The fighters stand in a ruined city under a blood moon, the blood-red SAVAGE DOMINION logo drips,
 and PRESS START opens the main menu.
 
 **Main menu:**
 - **TOURNAMENT:** pick a fighter and fight every playable character in turn, the last a mirror match
-  against yourself, then the final boss, The Sovereign. Your time and combo count are recorded.
+  against yourself, then the final boss, The Sovereign. Beat him for the ending, your results, the
+  leaderboard and the end credits; lose to him and you can RETRY the fight or FORFEIT.
   Between fights an **intermission** shows the last fight's stats and the ladder (below).
 - **PRACTICE:** pick a fighter, then a sparring dummy. The dummy never fights back and there's no clock.
   SELECT leaves it dizzy so you can practise your Fatality.
 - **2 PLAYER:** both players pick a fighter.
 - **OPTIONS:** music and effects volume, **DIFFICULTY** (1 to 6 stars in half stars: EASY, NORMAL, HARD,
   BRUTAL, IMPOSSIBLE; default 3 stars, saved with the records), and a **SOUND TEST** (every song and
-  stinger). **RECORDS:** the five fastest tournament clears.
+  stinger). **RECORDS:** the five best tournament clears (scored on difficulty, time, perfect rounds,
+  Fatalities and continues) and, on L / R, each fighter's clears, fastest time and best score.
 
 **Difficulty.** The stars set where the CPU starts and each tournament opponent adds a half step, rounded up (16 CPU levels,
 `aiParam` in `src/inter.s`). 1 star is slow and passive: long reactions, few attacks, no parries or combo
