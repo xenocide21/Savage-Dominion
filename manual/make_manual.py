@@ -193,8 +193,8 @@ def welcome(c, n):
 @page("Getting started")
 def start(c, n):
     flow(c, [P("What you need", H2),
-             B("A setup that can run a <b>Super FX (GSU-2)</b> cartridge: original hardware with a flash cartridge that supports the Super FX chip, or an emulator such as snes9x, bsnes, Mesen-S or ares."),
-             B("The ROM file: 2 MB LoROM, with 64 KB of battery-backed Game Pak RAM for the records table."),
+             B("The <b>snes9x</b> emulator (standalone, or the RetroArch core). Savage Dominion is a 4 MB Super FX (GSU-2) cartridge, larger than any real one: it does <b>not</b> run in Mesen, and not on original hardware or flash cartridges. See <b>Emulator compatibility</b> on the Saving page."),
+             B("The ROM file: 4 MB LoROM, with 64 KB of battery-backed Game Pak RAM for the records."),
              B("One controller, or two for the 2 Player mode."),
              P("Starting the game", H2),
              B("Load the ROM and power on. The fighters step out one by one under the blood moon and the dripping <b>SAVAGE DOMINION</b> logo appears."),
@@ -220,13 +220,13 @@ def controls(c, n):
 
 @page("Game modes")
 def modes(c, n):
-    flow(c, [P("<b>TOURNAMENT</b> - pick a fighter and fight every playable character in turn, ending with a mirror match against yourself, to become champion. The CPU gets tougher with each opponent. Your total fighting time and the number of combos (3+ hits) you land are recorded. Between fights the <b>intermission</b> shows the last fight's stats and the ladder, with your portrait climbing beside it; it counts down to the next fight (<b>A</b> skips) or you can FORFEIT. Lose and you can RETRY the same opponent before the count runs out.", body),
+    flow(c, [P("<b>TOURNAMENT</b> - pick a fighter and fight every playable character in turn, ending with a mirror match against yourself, then the final boss, <b>The Sovereign</b>. The CPU gets tougher with each opponent. Between fights the <b>intermission</b> shows the last fight's stats and the ladder; it counts down to the next fight (<b>A</b> skips), or you can FORFEIT. Lose and you can RETRY. Beat The Sovereign for the ending, your results and the credits.", body),
              P("<b>PRACTICE</b> - pick your fighter, then a sparring dummy. The dummy never fights back, heals between combos and there's no clock. Press <b>SELECT</b> to leave the dummy dizzy so you can practise your Fatality.", body),
              P("<b>2 PLAYER</b> - both players choose a fighter. The move list is locked out in the pause menu: fight from memory.", body),
              P("<b>OPTIONS</b> - music and sound effects volume, 0 to 10; <b>DIFFICULTY</b>, 1 to 6 stars in half stars (EASY to IMPOSSIBLE, 3 stars to start, saved); and a <b>SOUND TEST</b>: left / right picks any song or stinger, <b>A</b> plays it.", body),
              P("Character select", H2),
              P("Each player moves their own cursor over the portrait grid; their panel shows the fighter, full name, origin, style, weapon and story. <b>A</b> locks in, <b>B</b> takes it back until both players are in (or goes back to the menu). Locked slots are fighters still to come. In 2 player and practice you then choose the arena with left / right and <b>A</b>; the tournament picks it for you.", body),
-             P("<b>RECORDS</b> - the five fastest tournament clears with time, combos and fighter.", body),
+             P("<b>RECORDS</b> - the five best tournament clears, scored; <b>L / R</b> shows each fighter's record.", body),
              P("Pause menu", H2),
              P("Press <b>START</b> during a fight: <b>RESUME</b>, <b>MOVE LIST</b> (that fighter's moves, strings and Fatality code; not in 2 player) or <b>FORFEIT</b> (<b>EXIT PRACTICE</b> in practice), which returns you to the main menu.", body)])
 
@@ -322,9 +322,15 @@ def tips(c, n):
 @page("Records and help")
 def records(c, n):
     flow(c, [P("Saving", H2),
-             P("This is an arcade game: the only thing saved is the <b>records table</b> (fastest tournament times and the combos landed), in the cartridge's battery-backed RAM with a checksum. The difficulty is saved with it; the volumes are not. If the table is ever damaged, it starts over empty.", body),
+             P("This is an arcade game: the only things saved are the <b>records</b> (the leaderboard and each fighter's record), written once each time you win the tournament, in the cartridge's battery-backed RAM with a version number and a checksum. The difficulty is saved too; the volumes are not. If the records are ever damaged, they start over empty.", body),
+             P("Emulator compatibility", H2),
+             P("Real Super FX cartridges top out at 2 MB, and Savage Dominion is 4 MB: the fighters' animations are kept at full rate rather than cut to fit. Play it in <b>snes9x</b> (standalone or the RetroArch core); on a multi-emulator front end, make snes9x this game's default.", body),
+             B("<b>snes9x:</b> supported; every build is tested in it."),
+             B("<b>Mesen / Mesen2:</b> does not run (it maps only 2 MB of a Super FX cartridge, as the hardware does)."),
+             B("<b>bsnes / ares / higan:</b> untested."),
+             B("<b>Original hardware and flash cartridges:</b> not supported."),
              P("Troubleshooting", H2),
-             B("<b>Black screen or crash:</b> the ROM needs <b>Super FX (GSU-2)</b> support. Use an emulator or flash cart that supports it."),
+             B("<b>Black screen at start:</b> the emulator can't map a 4 MB Super FX cartridge. Use snes9x."),
              B("<b>No records after reopening the emulator:</b> make sure your emulator saves cartridge (battery) RAM."),
              B("<b>Slow or stuttering:</b> the fighters are drawn at about 18-20 frames per second on accurate emulation, with full 60 Hz game logic; that is normal."),
              B("<b>No music:</b> check the volume in OPTIONS (it resets to default every time)."),
@@ -333,7 +339,8 @@ def records(c, n):
 @page("Credits")
 def credits(c, n):
     flow(c, [P("<b>Game design and direction:</b> Xenocide21", body),
-             P("<b>Programming, art, sound and manual:</b> Claude (an AI model made by Anthropic), working from Xenocide21's ideas.", body),
+             P("<b>Programming, art, sound and manual:</b> Claude (Claude Opus 5.5 and Claude Haiku 5.5, AI models made by Anthropic), working from Xenocide21's ideas.", body),
+             P("<b>Prompts and design documents:</b> drafted by Xenocide21 with ChatGPT (GPT-6), an AI model made by OpenAI.", body),
              P("<b>Technical notes</b>", H2),
              B("Written in 65816 assembly (ca65 / ld65) for the SNES CPU, with the polygon renderer in <b>Super FX (GSU-2)</b> assembly."),
              B("The Super FX transforms and fills about 60-70 shaded polygons per fighter each frame into sprite tiles; the SNES CPU builds the next frame meanwhile."),
